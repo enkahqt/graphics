@@ -108,6 +108,9 @@
     hero.addEventListener('pointerleave', () => { mx = 0; my = 0; });
   }
 
+  const statement = reduce ? null : $('.statement');
+  const stLines = statement ? $$('.statement__line', statement) : [];
+
   /* ---------- Fairway-Linie ---------- */
   const fairway = $('.fairway');
 
@@ -129,12 +132,24 @@
     lastY = y;
 
     // Parallax im Hero
-    if (heroLayers.length && y < h * 1.2) {
+    if (heroLayers.length && y < h * 3.6) {
       tx += (mx - tx) * 0.06; ty += (my - ty) * 0.06;
+      const sy = Math.min(y, h * 3.4) * 0.05;
       heroLayers.forEach(l => {
         const d = parseFloat(l.dataset.depth);
-        l.style.transform = `translate3d(${(-tx * 40 * d).toFixed(2)}px, ${(y * d * 0.18 - ty * 16 * d).toFixed(2)}px, 0)`;
+        l.style.transform = `translate3d(${(-tx * 40 * d).toFixed(2)}px, ${(sy * d - ty * 16 * d).toFixed(2)}px, 0)`;
       });
+    }
+    // Typo-Band: Zeilen laufen gegeneinander
+    if (statement) {
+      const r = statement.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < h) {
+        const t = (h - r.top) / (h + r.height);
+        stLines.forEach(l => {
+          const d = +l.dataset.drift;
+          l.style.setProperty('--x', (d > 0 ? -40 + t * 34 : -t * 34).toFixed(2) + 'vw');
+        });
+      }
     }
     // Linie zeichnen
     if (fairway) {

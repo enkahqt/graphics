@@ -5,8 +5,30 @@ path: /
 -->
 <main id="inhalt">
 
-<!-- ============ HERO ============ -->
-<section class="hero" id="start">
+<!-- ============ BALL (folgt dem Scrollen) ============ -->
+<div class="ballfx" aria-hidden="true">
+  <svg class="ballfx__tracer" width="100%" height="100%"><polyline points=""/></svg>
+  <div class="ballfx__ball">
+    <svg viewBox="-50 -50 100 100">
+      <defs>
+        <radialGradient id="ball-shade" cx=".36" cy=".3" r=".78">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".55" stop-color="#5b5a4f" stop-opacity=".08"/>
+          <stop offset="1" stop-color="#1d2a24" stop-opacity=".55"/>
+        </radialGradient>
+        <clipPath id="ball-clip"><circle r="48"/></clipPath>
+      </defs>
+      <circle r="48" fill="#f7f5ef"/>
+      <g clip-path="url(#ball-clip)"><g class="ballfx__spin"></g></g>
+      <circle r="48" fill="url(#ball-shade)"/>
+      <ellipse cx="-16" cy="-20" rx="13" ry="8" fill="#fff" opacity=".75" transform="rotate(-30 -16 -20)"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ============ HERO: Auspacken + Abschlag ============ -->
+<section class="opener" id="start" data-scene="opener">
+<div class="hero">
   {{LANDSCAPE}}
   <div class="iris" aria-hidden="true">
     <svg viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice"><g class="iris__blades"></g></svg>
@@ -31,7 +53,23 @@ path: /
       <a class="btn btn--ghost" href="#leistungen">Leistungen ansehen</a>
     </div>
   </div>
+  <div class="opener__abs" aria-hidden="true">
+    <p class="opener__hole">Loch 1 · Par 4 · 362 m</p>
+    <p class="opener__word">Abschlag.</p>
+    <p class="opener__sub">Ihre Website ist der erste Abschlag jeder Runde.</p>
+  </div>
+  <div class="box" aria-hidden="true">
+    <div class="box__mouth"></div>
+    <div class="box__lid"><span>F18 · Tour</span></div>
+    <div class="box__front">
+      <img src="assets/img/f18-bildmarke-hell.svg" alt="">
+      <span class="box__name">F18 Studio</span>
+      <span class="box__meta">1 Ball · Premium</span>
+    </div>
+  </div>
+  <svg class="tee" viewBox="0 0 40 60" aria-hidden="true"><path d="M4 4 Q20 10 36 4 Q30 12 23 14 L21 56 Q20 60 19 56 L17 14 Q10 12 4 4Z" fill="#efe9da"/><path d="M17 14 L19 56 Q20 60 21 56 L23 14Z" fill="#000" opacity=".12"/></svg>
   <a class="hero__scroll" href="#unterschied" aria-label="Weiter nach unten"><span></span></a>
+</div>
 </section>
 
 <!-- ============ LAUFBAND ============ -->
@@ -54,27 +92,27 @@ path: /
       </figure>
     </div>
     <ol class="diff__list">
-      <li class="diff__item rv">
+      <li class="diff__item rv"><span class="ball-spot diff__spot" data-ball></span>
         <span class="diff__num">01</span>
         <h3>Echte Bilder statt Bilddatenbank</h3>
         <p>Ihr Platz, Ihr Clubhaus, Ihre Mitglieder. Bilder, die keine KI und keine Stockfoto-Seite liefern kann, weil es sie nur bei Ihnen gibt.</p>
       </li>
-      <li class="diff__item rv">
+      <li class="diff__item rv"><span class="ball-spot diff__spot" data-ball></span>
         <span class="diff__num">02</span>
         <h3>Drohne und Film</h3>
         <p>Jede Bahn von oben, als Foto und kurzer Clip. Dazu ein Platzfilm, der in neunzig Sekunden Lust auf eine Runde macht.</p>
       </li>
-      <li class="diff__item rv">
+      <li class="diff__item rv"><span class="ball-spot diff__spot" data-ball></span>
         <span class="diff__num">03</span>
         <h3>Wir sprechen Golf</h3>
         <p>Greenfee, Platzreife, Wettspiele, Vorstand, PC CADDIE oder Albatros. Sie müssen uns nichts übersetzen.</p>
       </li>
-      <li class="diff__item rv">
+      <li class="diff__item rv"><span class="ball-spot diff__spot" data-ball></span>
         <span class="diff__num">04</span>
         <h3>Ein Ansprechpartner</h3>
         <p>Fotos, Texte, Website und Pflege in einer Hand. Keine zweite Agentur, keine Abstimmungsschleifen zwischen Dienstleistern.</p>
       </li>
-      <li class="diff__item rv">
+      <li class="diff__item rv"><span class="ball-spot diff__spot" data-ball></span>
         <span class="diff__num">05</span>
         <h3>Schnell und ohne Ballast</h3>
         <p>Schlanke Websites ohne Plugins, ohne Cookie-Banner und ohne Lizenzkosten. Sie laden auch auf dem Platz mit schlechtem Netz.</p>
@@ -83,12 +121,19 @@ path: /
   </div>
 </section>
 
+<!-- ============ TYPO-BAND ============ -->
+<section class="statement" aria-label="Echte Bilder, echter Platz, echte Menschen">
+  <p class="statement__line" data-drift="-1">Echte Bilder. Echte Bilder.</p>
+  <p class="statement__line statement__line--gold" data-drift="1"><em>Echter Platz. Echter Platz.</em></p>
+  <p class="statement__line" data-drift="-1">Echte Menschen. Echte Menschen.</p>
+</section>
+
 <!-- ============ ZAHLEN ============ -->
 <section class="stats" aria-label="F18 Studio in Zahlen">
   <div class="wrap stats__grid">
     <div class="stat rv"><span class="stat__n" data-count="18">18</span><span class="stat__l">Bahnen von oben, als Foto und Clip</span></div>
     <div class="stat rv"><span class="stat__n" data-count="1">1</span><span class="stat__l">Ansprechpartner für alles</span></div>
-    <div class="stat rv"><span class="stat__n" data-count="0">0</span><span class="stat__l">Cookies, Tracker und Plugins</span></div>
+    <div class="stat rv"><span class="stat__n stat__n--zero">0<span class="ball-spot" data-ball data-ball-scale="1.35"></span></span><span class="stat__l">Cookies, Tracker und Plugins</span></div>
     <div class="stat rv"><span class="stat__n">6–8</span><span class="stat__l">Wochen vom Gespräch bis live</span></div>
   </div>
 </section>
@@ -97,6 +142,7 @@ path: /
 <section class="section services" id="leistungen">
   <div class="wrap">
     <header class="section__head">
+      <span class="ball-spot" data-ball="hide"></span>
       <p class="label rv">Leistungen</p>
       <h2 class="h2 rv">Drei Dinge, die <em>zusammengehören.</em></h2>
     </header>
@@ -180,7 +226,7 @@ path: /
         <span class="card__price r" role="cell"><small>ab</small> 6.900 €</span>
       </div>
       <div class="card__row card__row--best" role="row">
-        <span class="card__hole" role="cell">3</span>
+        <span class="card__hole" role="cell">3<span class="ball-spot" data-ball data-ball-size="30"></span></span>
         <span class="card__name" role="cell">Club + Saison <span class="card__tag">Empfehlung</span></span>
         <span class="card__info" role="cell"><span class="card__k">Für</span>Anlagen und Vereine mit Anspruch · alles aus „Club“</span>
         <span class="card__info" role="cell"><span class="card__k">Fotos</span>ganzer Tag + Luftbilder</span>
@@ -245,11 +291,11 @@ path: /
     <div class="fairway">
       <svg class="fairway__line" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 20 H1000"/></svg>
       <ol class="fairway__steps">
-        <li class="step rv"><span class="step__dot"></span><span class="step__n">Loch 1</span><h3>Website-Check</h3><p>Wir sehen uns Ihren Auftritt als Gast an und schicken eine Seite mit konkreten Verbesserungen. Kostenlos.</p></li>
-        <li class="step rv"><span class="step__dot"></span><span class="step__n">Loch 2</span><h3>Gespräch</h3><p>Was soll die Seite leisten: mehr Greenfee-Gäste, neue Mitglieder, weniger Anrufe? Danach ein klares Angebot.</p></li>
-        <li class="step rv"><span class="step__dot"></span><span class="step__n">Loch 3</span><h3>Konzept &amp; Shooting</h3><p>Struktur, Texte und ein Tag mit Kamera und Drohne auf Ihrem Platz, im besten Licht.</p></li>
-        <li class="step rv"><span class="step__dot"></span><span class="step__n">Loch 4</span><h3>Livegang</h3><p>Umzug, Weiterleitungen, Einweisung fürs Sekretariat. Ohne Ausfall, ohne Stress.</p></li>
-        <li class="step rv"><span class="step__dot step__dot--flag"></span><span class="step__n">Loch 5</span><h3>Pflege</h3><p>Wir bleiben da: Hosting, Änderungen, Saisonstart-Check und neue Bilder, wenn der Platz sich verändert.</p></li>
+        <li class="step rv"><span class="step__dot"><span class="ball-spot" data-ball data-ball-size="24" data-ball-arc="0"></span></span><span class="step__n">Loch 1</span><h3>Website-Check</h3><p>Wir sehen uns Ihren Auftritt als Gast an und schicken eine Seite mit konkreten Verbesserungen. Kostenlos.</p></li>
+        <li class="step rv"><span class="step__dot"><span class="ball-spot" data-ball data-ball-size="24" data-ball-arc="0"></span></span><span class="step__n">Loch 2</span><h3>Gespräch</h3><p>Was soll die Seite leisten: mehr Greenfee-Gäste, neue Mitglieder, weniger Anrufe? Danach ein klares Angebot.</p></li>
+        <li class="step rv"><span class="step__dot"><span class="ball-spot" data-ball data-ball-size="24" data-ball-arc="0"></span></span><span class="step__n">Loch 3</span><h3>Konzept &amp; Shooting</h3><p>Struktur, Texte und ein Tag mit Kamera und Drohne auf Ihrem Platz, im besten Licht.</p></li>
+        <li class="step rv"><span class="step__dot"><span class="ball-spot" data-ball data-ball-size="24" data-ball-arc="0"></span></span><span class="step__n">Loch 4</span><h3>Livegang</h3><p>Umzug, Weiterleitungen, Einweisung fürs Sekretariat. Ohne Ausfall, ohne Stress.</p></li>
+        <li class="step rv"><span class="step__dot step__dot--flag"><span class="ball-spot" data-ball data-ball-size="24" data-ball-arc="0"></span></span><span class="step__n">Loch 5</span><h3>Pflege</h3><p>Wir bleiben da: Hosting, Änderungen, Saisonstart-Check und neue Bilder, wenn der Platz sich verändert.</p></li>
       </ol>
     </div>
   </div>
@@ -257,6 +303,7 @@ path: /
 
 <!-- ============ COCKPIT ============ -->
 <section class="section cockpit" id="cockpit">
+  <span class="ball-spot" data-ball="hide"></span>
   <div class="wrap cockpit__grid">
     <div class="cockpit__text">
       <p class="label rv">F18 Cockpit</p>
@@ -367,6 +414,34 @@ path: /
       <details class="rv"><summary>Wie steht es um den Datenschutz?</summary><p>Unsere Websites setzen keine Cookies, binden keine Tracker und keine Drittanbieter ein und brauchen deshalb kein Cookie-Banner. Schriften und Videos liegen auf dem eigenen Server.</p></details>
       <details class="rv"><summary>Darf über dem Platz eine Drohne fliegen?</summary><p>Ja, mit Zustimmung des Betreibers. Wir fliegen nach EU-Drohnenverordnung, mit Kenntnisnachweis und Haftpflichtversicherung, und nie über Spielern. Am besten früh am Morgen, bevor der Spielbetrieb startet, dann ist auch das Licht am schönsten.</p></details>
       <details class="rv"><summary>Arbeiten Sie bundesweit?</summary><p>Ja. Wir sitzen in Südniedersachsen und sind für Shootings in ganz Deutschland unterwegs. Gespräche und Abstimmungen laufen gern per Telefon oder Video.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LOCH 18 ============ -->
+<section class="finale" data-scene="finale" aria-labelledby="finale-title">
+  <div class="finale__pin">
+    <p class="finale__num" aria-hidden="true">18</p>
+    <svg class="finale__green" viewBox="0 0 1600 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <pattern id="fin-mow" width="160" height="600" patternUnits="userSpaceOnUse" patternTransform="skewX(-30)">
+          <rect width="80" height="600" fill="#3f6a49"/><rect x="80" width="80" height="600" fill="#386142"/>
+        </pattern>
+        <radialGradient id="fin-light" cx=".62" cy=".3" r=".7"><stop offset="0" stop-color="#f2dca6" stop-opacity=".22"/><stop offset="1" stop-color="#f2dca6" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path d="M0 140 C 300 60 1300 40 1600 120 L1600 600 L0 600Z" fill="#24402f"/>
+      <path d="M-100 600 C -40 260 400 130 900 120 C 1400 110 1720 260 1700 600Z" fill="url(#fin-mow)"/>
+      <path d="M-100 600 C -40 260 400 130 900 120 C 1400 110 1720 260 1700 600Z" fill="url(#fin-light)"/>
+    </svg>
+    <div class="finale__hole" aria-hidden="true"><span class="finale__ring"></span></div>
+    <div class="finale__flag" aria-hidden="true"><span>18</span></div>
+    <div class="finale__type wrap">
+      <p class="label">Loch 18 · Par 3</p>
+      <h2 class="finale__title" id="finale-title">
+        <span class="finale__a">Das letzte <em>Grün.</em></span>
+        <span class="finale__b">Eingelocht.</span>
+      </h2>
+      <p class="finale__sub">Website und Bilder, fertig zum Saisonstart. Fehlt nur noch Ihr Platz.</p>
     </div>
   </div>
 </section>
