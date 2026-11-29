@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e4a3a"/><stop offset=".55" stop-color="#4f7a52"/><stop offset="1" stop-color="#1c3027"/></linearGradient>
+    <radialGradient id="ball" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#ece8dc"/><stop offset="1" stop-color="#a9a594"/></radialGradient>
+    <pattern id="dimp" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="5" fill="#000" opacity=".07"/></pattern>
+    <radialGradient id="bok" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f6e3b0" stop-opacity=".6"/><stop offset=".8" stop-color="#f6e3b0" stop-opacity=".25"/><stop offset="1" stop-color="#f6e3b0" stop-opacity="0"/></radialGradient>
+    <filter id="b1"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="b2"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <g filter="url(#b1)"><circle cx="180" cy="160" r="70" fill="url(#bok)"/><circle cx="340" cy="90" r="40" fill="url(#bok)"/><circle cx="980" cy="140" r="90" fill="url(#bok)"/><circle cx="1110" cy="300" r="50" fill="url(#bok)"/><circle cx="820" cy="80" r="36" fill="url(#bok)"/><circle cx="60" cy="330" r="46" fill="url(#bok)"/></g>
+  <g filter="url(#b2)" stroke="#2f4f37" stroke-width="5" stroke-linecap="round">
+    <path d="M0 640 C 300 600 900 600 1200 640 L1200 800 L0 800Z" fill="#355a3c" stroke="none"/>
+  </g>
+  <path d="M560 560 L640 560 L626 610 L610 760 L590 760 L574 610Z" fill="#e9e3d3"/>
+  <ellipse cx="600" cy="560" rx="44" ry="10" fill="#d8d0bc"/>
+  <circle cx="600" cy="470" r="96" fill="url(#ball)"/>
+  <circle cx="600" cy="470" r="96" fill="url(#dimp)"/>
+  <ellipse cx="560" cy="430" rx="30" ry="20" fill="#fff" opacity=".55"/>
+  <g stroke="#3f6a45" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M90 800 Q 100 700 80 640"/><path d="M130 800 Q 120 690 150 620"/><path d="M1080 800 Q 1070 700 1100 650"/><path d="M1120 800 Q 1130 720 1110 660"/><path d="M420 800 Q 430 730 410 690"/><path d="M780 800 Q 770 720 800 690"/>
+  </g>
+</svg>

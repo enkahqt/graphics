@@ -1,0 +1,66 @@
+<div class="scape" aria-hidden="true">
+  <svg class="scape__layer scape__sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color: var(--sky-0, #13231e)"/>
+        <stop offset=".38" style="stop-color: var(--sky-1, #3a5445)"/>
+        <stop offset=".6" style="stop-color: var(--sky-2, #a3915e)"/>
+        <stop offset=".74" style="stop-color: var(--sky-3, #e3bd74)"/>
+        <stop offset=".84" style="stop-color: var(--sky-4, #f2dca6)"/>
+      </linearGradient>
+      <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#fff3d6"/>
+        <stop offset=".25" stop-color="#f1d9a0" stop-opacity=".95"/>
+        <stop offset="1" stop-color="#cdae6e" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <g class="scape__rays" opacity=".22" fill="#f6e3b0">
+      <path d="M1080 640 L560 0 L700 0Z"/><path d="M1080 640 L860 0 L960 0Z"/><path d="M1080 640 L1140 0 L1260 0Z"/><path d="M1080 640 L1420 0 L1600 0 L1600 60Z"/>
+    </g>
+    <circle class="scape__sun" cx="1080" cy="640" r="300" fill="url(#sun)"/>
+  </svg>
+  <svg class="scape__layer scape__far" data-depth="0.15" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+    <path d="M0 640 C 180 590 320 600 470 615 S 760 560 930 585 S 1250 620 1400 590 S 1560 600 1600 605 L1600 900 L0 900Z" style="fill: var(--haze, #a8925f)" opacity=".75"/>
+    <path d="M0 668 C 220 630 380 650 560 640 S 900 610 1100 640 S 1450 628 1600 640 L1600 900 L0 900Z" style="fill: var(--far, #6c7052)"/>
+  </svg>
+  <svg class="scape__layer scape__mid" data-depth="0.35" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+    <g style="fill: var(--mid, #2f4a3c)">
+      <path d="M0 700 C 260 668 520 690 760 676 S 1240 660 1600 690 L1600 900 L0 900Z"/>
+      <g class="scape__trees">
+        <ellipse cx="90" cy="668" rx="46" ry="62"/><ellipse cx="150" cy="676" rx="34" ry="48"/>
+        <ellipse cx="210" cy="660" rx="52" ry="76"/><ellipse cx="282" cy="675" rx="30" ry="44"/>
+        <ellipse cx="1180" cy="652" rx="56" ry="82"/><ellipse cx="1250" cy="664" rx="40" ry="60"/>
+        <ellipse cx="1312" cy="668" rx="30" ry="46"/><ellipse cx="1370" cy="650" rx="60" ry="86"/>
+        <ellipse cx="1452" cy="666" rx="38" ry="56"/><ellipse cx="1520" cy="656" rx="50" ry="74"/>
+        <rect x="207" y="700" width="6" height="24"/><rect x="1367" y="700" width="6" height="24"/>
+      </g>
+    </g>
+  </svg>
+  <svg class="scape__layer scape__near" data-depth="0.6" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <pattern id="mow" width="120" height="900" patternUnits="userSpaceOnUse" patternTransform="skewX(-38)">
+        <rect width="60" height="900" style="fill: var(--mow-a, #557e57)"/><rect x="60" width="60" height="900" style="fill: var(--mow-b, #4b724e)"/>
+      </pattern>
+      <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset=".2" stop-color="#152621" stop-opacity="0"/><stop offset="1" stop-color="#152621" stop-opacity=".7"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 738 C 300 712 560 728 820 716 S 1300 700 1600 728 L1600 900 L0 900Z" style="fill: var(--near, #3b5c45)"/>
+    <path d="M380 900 C 520 820 700 760 860 724 C 960 706 1080 716 1160 742 C 1230 766 1210 830 1120 900Z" fill="url(#mow)"/>
+    <ellipse cx="990" cy="728" rx="92" ry="16" style="fill: var(--green-c, #6f9a68)"/>
+    <rect y="690" width="1600" height="210" fill="url(#fade)"/>
+  </svg>
+  <svg class="scape__layer scape__front" data-depth="1" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+    <path d="M0 820 C 240 790 420 808 640 800 S 1100 790 1300 812 S 1520 806 1600 812 L1600 900 L0 900Z" fill="#14231e"/>
+    <g class="scape__flag">
+      <line x1="1290" y1="812" x2="1290" y2="540" stroke="#efe9da" stroke-width="5" stroke-linecap="round"/>
+      <path d="M1292 542 L1386 570 L1292 598Z" fill="#cdae6e"/>
+      <ellipse cx="1290" cy="814" rx="22" ry="5" fill="#0c1512"/>
+    </g>
+    <g fill="#0f1b17" opacity=".9">
+      <path d="M1460 900 C 1470 830 1500 780 1540 760 C 1560 800 1580 850 1600 870 L1600 900Z"/>
+      <path d="M40 900 C 50 860 70 840 96 832 C 104 860 120 880 130 900Z"/>
+    </g>
+  </svg>
+</div>
