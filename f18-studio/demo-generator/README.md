@@ -1,4 +1,4 @@
-# f/18 Demo-Generator
+# F18 Demo-Generator
 
 Erzeugt aus der Website eines Golfclubs automatisch einen **Turnierkalender 2027 im Look des Clubs** – für das Mailing (PDF, A4) und die Online-Demo (PNG).
 

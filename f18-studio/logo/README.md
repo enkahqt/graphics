@@ -1,6 +1,13 @@
-# f/18 Studio – Logo
+# F18 Studio – Logo
 
 Stand: Entwurf (29.11.2026). Der goldene Kreis ist noch eine digitale Kurve und soll für die Reinzeichnung von Hand gezeichnet, gescannt und vektorisiert werden.
+
+## Schreibweise
+
+- **Im Text immer: F18 Studio** – großes F, kein Schrägstrich, Leerzeichen vor „Studio“.
+- **Kleingeschrieben nur in Adressen:** f18studio.de, hallo@f18studio.de, @f18studio.
+- **Rechtlich:** F18 Studio ist eine Marke der GbR (Name, Gesellschafter und Anschrift gehören in Impressum und Rechnungen).
+- **Die Geschichte dahinter:** F18 wie die Blende f/18, bei der vom Vordergrund bis zum Horizont alles scharf ist – und wie 18 Löcher. Der goldene Kreis erinnert an eine Blendenöffnung und an das eingekreiste Birdie auf der Scorekarte.
 
 ## Dateien
 

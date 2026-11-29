@@ -84,7 +84,7 @@ function html(club, clubDir, turniere) {
   <div class="hero"><div class="t"><div class="kicker">${esc(club.name)}</div><h1>Turnierkalender<span>${club.saison || 2027}</span></h1></div></div>
   ${logo ? `<div class="logo"><img src="${logo}" alt=""></div>` : ''}
   <div class="body"><div>${cols[0].map(monthBlock).join('')}</div><div>${cols[1].map(monthBlock).join('')}</div></div>
-  <div class="demo">Entwurf · f/18 Studio</div>
+  <div class="demo">Entwurf · F18 Studio</div>
   <div class="foot"><b>${esc(club.name)}</b><div class="r">${esc(club.website || '')}<br>${turniere.length} Turniere · Saison ${club.saison || 2027}</div></div>
   </body></html>`;
 }
