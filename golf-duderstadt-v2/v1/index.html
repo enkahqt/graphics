@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golfclub Rittergut Rothenberger Haus – Golf zwischen Harz und Eichsfeld</title>
+<meta name="description" content="18 Loch, Par 72, zwischen Südharz und Eichsfeld. Gäste, Einsteiger und Mitglieder sind auf dem Rothenberg herzlich willkommen.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- 1 · Statusleiste: die Frage „Kann ich heute spielen?" wird sofort beantwortet -->
+<div class="statusbar">
+  <div class="wrap statusbar__in">
+    <a href="#heute" class="statusbar__live">
+      <span class="dot dot--warn" id="sb-dot"></span>
+      <span id="sb-text">Heute: Loch 1–9 geöffnet · Loch 10–18 geschlossen</span>
+    </a>
+    <div class="statusbar__right">
+      <a href="tel:+4955298992">05529 8992</a>
+      <a href="https://rothenberger.albatros9.net/a9online/#/" target="_blank" rel="noopener">Mitglieder-Login</a>
+    </div>
+  </div>
+</div>
+
+<!-- 2 · Kopfzeile: fünf Menüpunkte, ein Hauptbutton -->
+<header class="header" id="top">
+  <div class="wrap header__in">
+    <a href="#top" class="brand" aria-label="Zur Startseite">
+      <img src="https://www.golf-duderstadt.de/wp-content/uploads/2025/03/golfclub-logo-230x230px.png" alt="" width="52" height="52">
+      <span class="brand__text"><strong>Rittergut Rothenberger Haus</strong><small>Golfclub · seit 1994</small></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Hauptnavigation">
+      <a href="#platz">Golfplatz</a>
+      <a href="#greenfee">Gäste &amp; Greenfee</a>
+      <a href="#lernen">Golf lernen</a>
+      <a href="#club">Club &amp; Turniere</a>
+      <a href="#restaurant">Restaurant</a>
+      <a href="#kontakt">Kontakt</a>
+    </nav>
+    <a class="btn btn--primary header__cta" href="https://rothenberger.albatros9.net/a9online/#/" target="_blank" rel="noopener">Startzeit buchen</a>
+    <button class="burger" id="burger" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<main>
+
+<!-- 3 · Hero: ein Bild, ein Satz, zwei Handlungen -->
+<section class="hero">
+  <img class="hero__img" src="https://www.golf-duderstadt.de/wp-content/uploads/2020/06/header.jpg" alt="Luftaufnahme des Golfplatzes mit Clubhaus">
+  <div class="hero__shade"></div>
+  <div class="wrap hero__content">
+    <p class="eyebrow eyebrow--light">Willkommen zu Hause</p>
+    <h1>Golf zwischen Harz und Eichsfeld.</h1>
+    <p class="hero__lead">18 Loch in Wäldern, Teichen und Wildblumenwiesen – familiär, naturbelassen und offen für alle.</p>
+    <div class="hero__actions">
+      <a class="btn btn--primary btn--lg" href="https://rothenberger.albatros9.net/a9online/#/" target="_blank" rel="noopener">Startzeit buchen</a>
+      <a class="btn btn--ghost btn--lg" href="#platz">Platz entdecken</a>
+    </div>
+  </div>
+  <div class="facts">
+    <div class="wrap facts__in">
+      <div><strong>18</strong><span>Loch</span></div>
+      <div><strong>Par 72</strong><span>Meisterschaftsplatz</span></div>
+      <div><strong>80 ha</strong><span>Natur pur</span></div>
+      <div><strong>4 Loch</strong><span>Kurzplatz &amp; Range</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · Wegweiser: jede Besuchergruppe findet in einem Klick ihren Weg -->
+<section class="section section--tight" aria-labelledby="wege-h">
+  <div class="wrap">
+    <p class="eyebrow">Was möchten Sie tun?</p>
+    <h2 id="wege-h">Drei Wege auf den Rothenberg</h2>
+    <div class="paths">
+      <a class="path" href="#greenfee">
+        <span class="path__num">01</span>
+        <h3>Ich möchte spielen</h3>
+        <p>Als Gast eine Runde drehen. Greenfee ab 25 €, Startzeit online oder telefonisch.</p>
+        <span class="path__link">Greenfee &amp; Startzeiten →</span>
+      </a>
+      <a class="path" href="#lernen">
+        <span class="path__num">02</span>
+        <h3>Ich möchte Golf lernen</h3>
+        <p>Ohne Vorkenntnisse starten. Schnupperkurs ab 20 €, Platzreife inklusive Probemitgliedschaft.</p>
+        <span class="path__link">Kurse für Einsteiger →</span>
+      </a>
+      <a class="path" href="#club">
+        <span class="path__num">03</span>
+        <h3>Ich möchte Mitglied werden</h3>
+        <p>Ein Club als zweites Zuhause: Turniere, After-Work-Runden und Paten für den Einstieg.</p>
+        <span class="path__link">Mitgliedschaft anfragen →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · Heute auf dem Rothenberg: Platzstatus, Wetter, Öffnungszeiten -->
+<section class="section section--green" id="heute" aria-labelledby="heute-h">
+  <div class="wrap">
+    <div class="today__head">
+      <div>
+        <p class="eyebrow eyebrow--light">Heute auf dem Rothenberg</p>
+        <h2 id="heute-h">Platzstatus</h2>
+      </div>
+      <p class="today__stamp" id="status-stamp"></p>
+    </div>
+    <div class="today">
+      <ul class="status" id="status-list"></ul>
+      <aside class="today__side">
+        <div class="notice">
+          <p class="notice__label">Aktueller Hinweis</p>
+          <p id="status-note"></p>
+        </div>
+        <div class="weather" id="weather"></div>
+        <a class="btn btn--light" href="https://www.golf-duderstadt.de/golfplatz/#platzstatus" target="_blank" rel="noopener">Webcam ansehen</a>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · Der Platz -->
+<section class="section" id="platz" aria-labelledby="platz-h">
+  <div class="wrap split">
+    <div class="split__media">
+      <img src="https://www.golf-duderstadt.de/wp-content/uploads/2026/03/Panorama.jpg" alt="Blick von oben auf Fairways und Grüns" loading="lazy">
+    </div>
+    <div class="split__text">
+      <p class="eyebrow">Der Golfplatz</p>
+      <h2 id="platz-h">Naturbelassen. Top gepflegt. Unverwechselbar.</h2>
+      <p>1994 in eine Landschaft aus Wäldern, naturbelassenen Teichen und blühenden Wildblumenwiesen gebaut, 1998 auf 18 Loch erweitert. Der Platz fordert ambitionierte Handicapspieler und bleibt fair für Einsteiger.</p>
+      <p class="highlight"><strong>Nur hier:</strong> An Loch 17 überqueren Sie zu Fuß die ehemalige innerdeutsche Grenze.</p>
+      <ul class="checks">
+        <li>Weitläufige Übungsanlage mit Driving Range und 4-Loch-Kurzplatz</li>
+        <li>Golfcarts, Trolleys und Leihschläger vor Ort</li>
+        <li>Zwei E-Ladestationen, Hunde unter der Woche angeleint willkommen</li>
+      </ul>
+      <div class="btnrow">
+        <a class="btn btn--outline" href="https://www.golf-duderstadt.de/golfplatz/#uebersicht-golfplatz" target="_blank" rel="noopener">Alle 18 Bahnen ansehen</a>
+        <a class="textlink" href="https://www.golf-duderstadt.de/golfplatz/" target="_blank" rel="noopener">Scorekarte &amp; Scoreguide</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Greenfee: Preise ohne Suchen -->
+<section class="section section--sand" id="greenfee" aria-labelledby="greenfee-h">
+  <div class="wrap">
+    <div class="sectionhead">
+      <div>
+        <p class="eyebrow">Gäste &amp; Greenfee</p>
+        <h2 id="greenfee-h">Gäste sind jederzeit willkommen</h2>
+      </div>
+      <p class="sectionhead__lead">Klare Preise, keine versteckten Bedingungen. Startzeiten buchen Sie online, telefonisch oder per E-Mail.</p>
+    </div>
+    <div class="season" id="season-note"></div>
+    <div class="fees">
+      <div class="card card--table">
+        <table>
+          <caption>Greenfee</caption>
+          <thead><tr><th scope="col">Zeit</th><th scope="col">9 Loch</th><th scope="col">18 Loch</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Early Bird <small>6–9 Uhr</small></th><td>25 €</td><td>40 €</td></tr>
+            <tr><th scope="row">Tagsüber <small>9–18 Uhr</small></th><td>35 €</td><td>70 €</td></tr>
+            <tr><th scope="row">After Work <small>ab 18 Uhr</small></th><td>25 €</td><td>40 €</td></tr>
+            <tr><th scope="row">Wochenende &amp; Feiertage</th><td>40 €</td><td>80 €</td></tr>
+            <tr><th scope="row">10er-Karte</th><td>300 €</td><td>600 €</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card card--table">
+        <table>
+          <caption>Ausrüstung leihen</caption>
+          <tbody>
+            <tr><th scope="row">E-Cart <small>9 / 18 Loch</small></th><td>20 € / 35 €</td></tr>
+            <tr><th scope="row">Trolley elektro</th><td>12 €</td></tr>
+            <tr><th scope="row">Trolley</th><td>8 €</td></tr>
+            <tr><th scope="row">Leihschläger-Set <small>mit Bag</small></th><td>15 €</td></tr>
+            <tr><th scope="row">Leihschläger einzeln</th><td>2 €</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card card--cta">
+        <h3>Runde planen</h3>
+        <p>Gruppen erhalten auf Anfrage ein individuelles Angebot.</p>
+        <a class="btn btn--primary" href="https://rothenberger.albatros9.net/a9online/#/" target="_blank" rel="noopener">Startzeit buchen</a>
+        <a class="btn btn--outline" href="tel:+4955298992">05529 8992 anrufen</a>
+        <p class="small">Übernachten: Ferienwohnungen im „Haus am Grün" direkt am Platz, Wohnmobile stehen kostenfrei auf dem Parkplatz.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Golf lernen -->
+<section class="section" id="lernen" aria-labelledby="lernen-h">
+  <div class="wrap">
+    <div class="sectionhead">
+      <div>
+        <p class="eyebrow">Golf lernen</p>
+        <h2 id="lernen-h">Vom ersten Schwung zur Platzreife</h2>
+      </div>
+      <p class="sectionhead__lead">Sie brauchen keine Vorkenntnisse und keine Ausrüstung. Sportschuhe und bequeme Kleidung genügen.</p>
+    </div>
+    <div class="offers">
+      <article class="offer">
+        <p class="offer__step">Schritt 1 · Ausprobieren</p>
+        <h3>Schnupperkurs</h3>
+        <p class="offer__price">ab 20 € <small>pro Person</small></p>
+        <p>75 Minuten in kleiner Gruppe, regelmäßig sonntags ab 14 Uhr. Für bis zu 4 Personen auch zum Wunschtermin (95 € gesamt).</p>
+      </article>
+      <article class="offer offer--featured">
+        <p class="offer__step">Schritt 2 · Platzreife</p>
+        <h3>Rothenberger Starterpaket</h3>
+        <p class="offer__price">289 € <small>pro Person</small></p>
+        <p>13 × 50 Minuten Training, DGV-Platzreifeprüfung, Leihschläger und 3 Monate Mitgliedschaft inklusive. Ab 4 Teilnehmern.</p>
+      </article>
+      <article class="offer">
+        <p class="offer__step">Schritt 3 · Besser werden</p>
+        <h3>Einzeltraining</h3>
+        <p class="offer__price">65 € <small>50 Minuten</small></p>
+        <p>Für 1–2 Personen, auf Wunsch mit TrackMan ohne Aufpreis. 10er-Karte 585 €, 9-Loch-Platzrunde mit dem Pro 165 €.</p>
+      </article>
+    </div>
+    <div class="pros">
+      <p><strong>Ihre Trainer:</strong> PGA Professional Moritz Decker und Guido Lang.</p>
+      <a class="btn btn--outline" href="https://www.golf-duderstadt.de/golfen-lernen/#angebote" target="_blank" rel="noopener">Kurs anfragen</a>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · Club, Turniere, Aktuelles -->
+<section class="section section--sand" id="club" aria-labelledby="club-h">
+  <div class="wrap">
+    <div class="sectionhead">
+      <div>
+        <p class="eyebrow">Club &amp; Turniere</p>
+        <h2 id="club-h">Mehr als Golf: Gemeinschaft</h2>
+      </div>
+      <p class="sectionhead__lead">Bis zu 15 große Turniere im Jahr und feste Runden für jede Woche. Neumitglieder bekommen auf Wunsch einen Paten an die Seite.</p>
+    </div>
+    <div class="club">
+      <div class="week">
+        <h3>Jede Woche auf dem Platz</h3>
+        <ul>
+          <li><span>Di</span>Damenrunde</li>
+          <li><span>Mi</span>Herrenrunde</li>
+          <li><span>Do</span>Golf am Donnerstag</li>
+          <li><span>Fr</span>9-Loch After Work – ideal für Einsteiger</li>
+          <li><span>So</span>Schnupperkurs ab 14 Uhr</li>
+        </ul>
+        <a class="textlink" href="https://www.golf-duderstadt.de/events/" target="_blank" rel="noopener">Zum Wettspielkalender →</a>
+      </div>
+      <div class="member">
+        <h3>Mitglied werden</h3>
+        <p>Sie möchten neu einsteigen oder den Club wechseln? Wir beraten Sie persönlich und finden die passende Mitgliedschaft.</p>
+        <a class="btn btn--primary" href="mailto:manager@golf-duderstadt.de?subject=Anfrage%20Mitgliedschaft">Mitgliedschaft anfragen</a>
+        <p class="small">Für Kinder ab 6 Jahren: wöchentliches Jugendtraining, Ausrüstung wird gestellt.</p>
+      </div>
+    </div>
+
+    <h3 class="newshead">Aktuelles</h3>
+    <div class="news">
+      <article>
+        <time datetime="2026-11-18">18. November 2026</time>
+        <h4>Loch 10–18 über den Winter gesperrt</h4>
+        <p>Ab sofort gilt das Wintergreenfee von 20 €.</p>
+      </article>
+      <article>
+        <time datetime="2026-11-05">5. November 2026</time>
+        <h4>Danke für eine schöne Saison</h4>
+        <p>Restaurant und Proshop sind über die Wintermonate geschlossen.</p>
+      </article>
+      <article>
+        <time datetime="2026-10-09">9. Oktober 2026</time>
+        <h4>Clubwechsel? Sprechen Sie uns an</h4>
+        <p>Für Wechsler gibt es exklusive Angebote.</p>
+      </article>
+    </div>
+    <a class="textlink" href="https://www.golf-duderstadt.de/" target="_blank" rel="noopener">Alle Meldungen →</a>
+  </div>
+</section>
+
+<!-- 10 · Restaurant -->
+<section class="section" id="restaurant" aria-labelledby="rest-h">
+  <div class="wrap split split--rev">
+    <div class="split__media">
+      <img src="https://www.golf-duderstadt.de/wp-content/uploads/2020/04/gcrr_header_golfclub2.jpg" alt="Clubhaus mit Terrasse" loading="lazy">
+    </div>
+    <div class="split__text">
+      <p class="eyebrow">Restaurant &amp; Terrasse</p>
+      <h2 id="rest-h">Öffentlich. Hausgemacht. Mit Blick ins Grüne.</h2>
+      <p>Regionale Kleinigkeiten, Wild aus den Rothenberger Wäldern und Kuchen nach Großmutters Rezept. Unser Restaurant ist für alle da – auch ohne Golfschläger.</p>
+      <p class="hours"><strong>Di – So ab 12 Uhr</strong> · Montag Ruhetag · im Winter geschlossen</p>
+      <a class="btn btn--outline" href="tel:+4955298992">Tisch reservieren</a>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · Anfahrt & Kontakt -->
+<section class="section section--green" id="kontakt" aria-labelledby="kontakt-h">
+  <div class="wrap">
+    <p class="eyebrow eyebrow--light">Anfahrt &amp; Kontakt</p>
+    <h2 id="kontakt-h">So finden Sie zu uns</h2>
+    <div class="contact">
+      <div>
+        <h3>Fürs Navi</h3>
+        <p>Rothenbergerhaus 1<br>37412 Herzberg am Harz</p>
+        <a class="btn btn--light" href="https://www.google.com/maps/dir/?api=1&destination=Rothenbergerhaus+1,+37412+Herzberg+am+Harz" target="_blank" rel="noopener">Route planen</a>
+      </div>
+      <div>
+        <h3>Kontakt</h3>
+        <p><a href="tel:+4955298992">05529 8992</a><br><a href="mailto:info@golf-duderstadt.de">info@golf-duderstadt.de</a></p>
+        <p class="small">Postanschrift: Rittergut Rothenberger Haus, 37115 Duderstadt</p>
+      </div>
+      <div>
+        <h3>Öffnungszeiten</h3>
+        <dl>
+          <dt>Platz &amp; Range</dt><dd>Sonnenauf- bis -untergang</dd>
+          <dt>Proshop &amp; Büro</dt><dd>Di – So, 10:30 – 18 Uhr</dd>
+          <dt>Restaurant</dt><dd>Di – So, 12 – 18 Uhr</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__in">
+    <p>© 2026 Golfclub Rittergut Rothenberger Haus e.V.</p>
+    <nav aria-label="Rechtliches">
+      <a href="https://www.golf-duderstadt.de/impressum/">Impressum</a>
+      <a href="https://www.golf-duderstadt.de/datenschutzerklaerung/">Datenschutz</a>
+      <a href="https://www.golf-duderstadt.de/events/">Wettspielkalender</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- Mobil: die drei wichtigsten Aktionen immer am Daumen -->
+<div class="mobilebar">
+  <a href="tel:+4955298992">Anrufen</a>
+  <a href="https://www.google.com/maps/dir/?api=1&destination=Rothenbergerhaus+1,+37412+Herzberg+am+Harz" target="_blank" rel="noopener">Route</a>
+  <a class="mobilebar__main" href="https://rothenberger.albatros9.net/a9online/#/" target="_blank" rel="noopener">Startzeit buchen</a>
+</div>
+
+<script src="status.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
