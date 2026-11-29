@@ -46,7 +46,7 @@ Alle Preise netto zzgl. 19 % USt. Absender: Dina & Nico Koch GbR.
 ## 3. Produktleiter
 
 ```
-Website-Check (gratis)  →  Shooting (890–1.500 €)  →  Website (3.900–9.900 €+)  →  Pflege (149–299 €/Monat)
+Website-Check (gratis)  →  Shooting (890–2.490 €)  →  Website (3.900–9.900 €+)  →  Pflege (149–299 €/Monat)
         Türöffner               kleines Ja                  Kernauftrag                laufender Umsatz
 ```
 
@@ -68,37 +68,44 @@ Alle Website-Pakete enthalten: Konzept, Design im Club-Look für Computer, Table
 | Greenfee & Mitgliedschaft als Wege | – | ✓ | ✓ | ✓ |
 | Hotel, Events, Golfpakete | – | – | – | ✓ |
 | **Fotografie** | Porträt-/Detail-Shooting 2 Std. | halber Tag (ca. 30 Bilder) | **ganzer Tag (50–70 Bilder)** | ganzer Tag + Folgetermin |
-| **Drohne** | – | optional (+390 €) | **Luftbilder inklusive (ca. 15)** | Luftbilder + Platzfilm inklusive |
+| **Drohne** | – | optional (+690 €) | **Luftbilder inklusive (ca. 15)** | Luftbilder + Platzfilm inklusive |
 | Livegang | ca. 4 Wochen | ca. 6–8 Wochen | ca. 6–8 Wochen | nach Absprache |
 | **Preis** | **3.900 €** | **6.900 €** | **7.900 €** | **ab 9.900 €** |
 
 Zahlung: 50 % bei Auftrag, 50 % bei Livegang. Das Shooting wird zum besten Zeitpunkt der Saison nachgeholt (April–Juni), wenn der Livegang im Winter liegt.
 
-> **Ankerpreis:** Agenturen liegen für vergleichbare Club-Websites ohne Fotos bei rund 10.000 €. „Club + Saison“ bleibt darunter und enthält einen ganzen Shooting-Tag.
+> **Ankerpreis:** Agenturen liegen für vergleichbare Club-Websites ohne Fotos bei rund 10.000 €. „Club + Saison“ bleibt darunter und enthält einen ganzen Shooting-Tag mit Luftbildern, der einzeln 3.180 € kosten würde (2.490 € + 690 €).
+>
+> **Preisstrategie:** Die Website-Preise bleiben für die ersten 3–5 Projekte bewusst so. Der große Paket-Vorteil ist das Verkaufsargument. Ab Herbst 2027 (mit Referenzen) prüfen: Club 7.400 €, Club + Saison 8.900 €, Resort ab 11.900 €.
 
 ---
 
 ## 5. Fotografie (einzeln buchbar)
 
-Für Clubs mit guter Website, Hotels, Marken und alle, die „nur“ Bilder brauchen. Alle Preise inklusive Bildbearbeitung und Nutzungsrecht für eigene Kanäle (Website, Social Media, Print, Newsletter).
+Für Clubs mit guter Website, Hotels, Marken und alle, die „nur“ Bilder brauchen. Alle Preise inklusive Bildbearbeitung und **Club-Lizenz**: Nutzung für alle eigenen Kanäle des Kunden (Website, Social Media, Print, Newsletter, Aushang), zeitlich unbegrenzt. Werbung durch Dritte (Sponsoren, Agenturen, Anzeigen in fremden Medien) wird gesondert lizenziert.
+
+Im Angebot wird der Preis als **Honorar + Lizenz** ausgewiesen. Das macht den Wert der Nutzungsrechte sichtbar.
 
 | Paket | Inhalt | Preis |
 |---|---|---|
-| **Porträt & Team** | 2 Std., Pros, Vorstand, Team, Gastronomie; ca. 20 Bilder | 590 € |
-| **Saison halber Tag** | ca. 4 Std. Platz, Clubhaus, Menschen; ca. 30 Bilder | 890 € |
-| **Saison ganzer Tag** | ca. 8 Std., bestes Licht morgens und abends; 50–70 Bilder | 1.500 € |
-| **Saison-Abo** ⭐ | 2 Shooting-Tage im Jahr (Frühling + Spätsommer), 120+ Bilder, Bilder für die ganze Saison | 2.700 €/Jahr |
-| **Turnier & Event** | halber Tag bei Turnier, Clubmeisterschaft, Firmen-Event; Bilder am nächsten Tag | 790 € |
-| **Marken & Produkte** | Tagessatz auf dem Platz, Nutzung für Werbung gesondert | ab 1.900 € |
+| **Porträt & Team** | 2 Std., Pros, Vorstand, Team, Gastronomie; ca. 20 Bilder | 890 € (640 € + 250 € Lizenz) |
+| **Saison halber Tag** | ca. 4 Std. Platz, Clubhaus, Menschen; ca. 30 Bilder | 1.490 € (1.040 € + 450 € Lizenz) |
+| **Saison ganzer Tag** | ca. 8 Std., bestes Licht morgens und abends; 50–70 Bilder | 2.490 € (1.690 € + 800 € Lizenz) |
+| **Saison-Abo** ⭐ | 2 Shooting-Tage im Jahr (Frühling + Spätsommer), 120+ Bilder, Bilder für die ganze Saison | 4.490 €/Jahr inkl. Lizenz |
+| **Turnier & Event** | halber Tag bei Turnier, Clubmeisterschaft, Firmen-Event; Bilder am nächsten Tag | 1.290 € inkl. Lizenz |
+| **Mannschaftsfotos bis 6 Teams** | Teamfoto + bearbeitetes Einzelporträt pro Person, 1 Termin + Ersatztermin bei Regen, Web- und Druckgröße | 1.690 € inkl. Lizenz |
+| **Mannschaftsfotos bis 15 Teams** | wie oben, 2 Termine + Ersatztermin | 2.900 € inkl. Lizenz |
+| **jedes weitere Team** | | 150 € |
+| **Marken & Produkte** | Tagessatz auf dem Platz | ab 2.900 € + Werbelizenz nach Umfang |
 
 ### Drohne
 
 | Paket | Inhalt | Preis |
 |---|---|---|
-| **Luftbilder als Zusatz** zu einem Shooting | ca. 1–2 Std. Flugzeit, ca. 15 bearbeitete Luftbilder (Platz, Clubhaus, Lage in der Landschaft) | +390 € |
-| **Luftbilder einzeln** | Anfahrt, Flug, ca. 25 Luftbilder | 790 € |
-| **Bahnen-Überflug** | alle 18 Löcher aus der Luft: je ein Foto und ein kurzer Clip pro Bahn, ideal für die Bahnen-Tour auf der Website und Social Media | 1.900 € |
-| **Platzfilm** | 60–90 Sek. Imagefilm aus Luft- und Bodenaufnahmen, mit Musik (lizenziert) | ab 2.400 € |
+| **Luftbilder als Zusatz** zu einem Shooting | ca. 1–2 Std. Flugzeit, ca. 15 bearbeitete Luftbilder (Platz, Clubhaus, Lage in der Landschaft) | +690 € |
+| **Luftbilder einzeln** | Anfahrt, Flug, ca. 25 Luftbilder | 1.190 € |
+| **Bahnen-Überflug** | alle 18 Löcher aus der Luft: je ein Foto und ein kurzer Clip pro Bahn, ideal für die Bahnen-Tour auf der Website und Social Media | 2.900 € |
+| **Platzfilm** | 60–90 Sek. Imagefilm aus Luft- und Bodenaufnahmen, mit Musik (lizenziert) | ab 3.900 € |
 
 Rahmen: Flüge nach EU-Drohnenverordnung mit Kenntnisnachweis und Drohnen-Haftpflicht, nur mit Zustimmung des Betreibers und früh morgens oder abends, wenn nicht gespielt wird (keine Flüge über Spielern). Wetterabhängig, Ersatztermin inklusive.
 
@@ -147,15 +154,15 @@ Nicht genutzte Stunden verfallen am Monatsende. Mehraufwand: 95 €/Std.
 
 ## 9. Planung 2027 (zwischen Ausbau und Hauptstandbein)
 
-### Umsatzziel: rund 75.000–90.000 €
+### Umsatzziel: rund 85.000–95.000 €
 
 | Baustein | Menge | Ø Preis | Umsatz |
 |---|---|---|---|
 | Websites | 8 | 7.300 € | 58.400 € |
-| Fotografie einzeln | 8 | 1.300 € | 10.400 € |
+| Fotografie einzeln (inkl. Mannschaftsfotos, Drohne) | 8 | 2.200 € | 17.600 € |
 | Pflege (wachsend, Ø 5 Monate aktiv im ersten Jahr) | 8 Kunden | 220 €/Monat | 8.800 € |
 | Zusatzleistungen (Vorlagen, Kalender, Seiten) | – | – | 6.000 € |
-| **Summe** | | | **ca. 83.600 €** |
+| **Summe** | | | **ca. 90.800 €** |
 
 Im zweiten Jahr laufen die Abos voll: 8 Kunden × 220 € × 12 = **ca. 21.000 € Grundumsatz**, bevor ein neues Projekt startet.
 
