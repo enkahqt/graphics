@@ -1,7 +1,10 @@
 'use strict';
-const { html, csrfField, errorList, siteUrl, formatDateTime } = require('../views/layout');
+const { html, csrfField, errorList, siteUrl, ago, pageHeader, icon } = require('../views/layout');
+const { counts, ring, statusPreview } = require('../views/widgets');
 const { STATES, FORMATS, ValidationError, statusFromForm, validateStatus, emptyData, germanLongDate, germanDate } = require('../modules');
 const { siteAccess } = require('../guards');
+
+const SEG_LABEL = { open: 'Offen', closed: 'Geschlossen', info: 'Hinweis', none: '–' };
 
 module.exports = function statusRoutes(app, { store, config }) {
   const base = (site) => `/s/${site.slug}/platzstatus`;
@@ -9,72 +12,119 @@ module.exports = function statusRoutes(app, { store, config }) {
   function page(req, res, { data, errors, unsaved, status = 200 }) {
     const { site, allowed } = req;
     const fmt = FORMATS[site.format] || FORMATS['js-global'];
+    const v2 = site.format === 'gcrr-status-v2';
     const states = fmt.states;
+    const fmtDate = (d) => (v2 ? germanLongDate(d, config.timeZone) : germanDate(d, config.timeZone));
     const saved = store.getContent(site.id, 'status');
-    const stand = saved && saved.updatedAt
-      ? (site.format === 'gcrr-status-v2' ? germanLongDate(new Date(saved.updatedAt), config.timeZone) : germanDate(new Date(saved.updatedAt), config.timeZone))
-      : null;
-    const items = data.items.length ? data.items : [];
+    const stand = saved && saved.updatedAt ? fmtDate(new Date(saved.updatedAt)) : '–';
+    const last = store.lastChangeModule(site.id, 'status');
+    const items = data.items;
+    const c = counts(items);
     const weather = [0, 1, 2].map((i) => (data.weather || [])[i] || { tag: '', temp: '', text: '' });
+    const url = siteUrl(site);
+    // „info“ (v1) und „none“ (v2) sind beide der neutrale dritte Zustand
+    const checked = (it, st) => it.state === st || (st === 'none' && it.state === 'info') || (st === 'info' && it.state === 'none');
+
+    const rowHtml = (it, i, total) => html`<li class="row" data-row data-state="${it.state}">
+                <div class="row__grip">
+                  <span class="handle" data-handle title="Ziehen zum Sortieren" aria-hidden="true">${icon('grip', { size: 16 })}</span>
+                  <span class="arrows">
+                    <button class="iconbtn" type="submit" name="op" value="up:${i}" data-move="up" ${i === 0 ? 'disabled' : ''} aria-label="${it.label || 'Eintrag'} nach oben">${icon('up', { size: 14 })}</button>
+                    <button class="iconbtn" type="submit" name="op" value="down:${i}" data-move="down" ${i === total - 1 ? 'disabled' : ''} aria-label="${it.label || 'Eintrag'} nach unten">${icon('down', { size: 14 })}</button>
+                  </span>
+                </div>
+                <div class="row__name">
+                  <label class="sr-only" for="label_${i}">Bezeichnung</label>
+                  <input id="label_${i}" name="label_${i}" value="${it.label}" placeholder="z. B. Loch 1 – 9" maxlength="80" data-label autocomplete="off">
+                </div>
+                <fieldset class="seg row__seg" data-seg>
+                  <legend class="sr-only">Zustand ${it.label}</legend>
+                  <span class="seg__ind" aria-hidden="true"></span>
+                  ${states.map((st) => html`<label class="seg__opt seg__opt--${st}" title="${STATES[st].label}">
+                    <input type="radio" name="state_${i}" value="${st}" ${checked(it, st) ? 'checked' : ''} data-default="${STATES[st].defaultText}">
+                    <span>${SEG_LABEL[st] === '–' ? html`<span aria-hidden="true">–</span><span class="sr-only">${STATES[st].label}</span>` : SEG_LABEL[st]}</span></label>`)}
+                </fieldset>
+                <div class="row__tools">
+                  <button class="iconbtn iconbtn--ghost iconbtn--danger" type="submit" name="op" value="del:${i}" data-remove aria-label="${it.label || 'Eintrag'} entfernen" title="Entfernen">${icon('x', { size: 16 })}</button>
+                </div>
+                <div class="row__more">
+                  <details class="textedit" ${!it.text && it.label ? 'open' : ''}>
+                    <summary>Anzeige: <span class="textedit__value" data-text-value>${it.text || (STATES[it.state] ? STATES[it.state].defaultText : '') || '–'}</span> · Text anpassen</summary>
+                    <div class="textedit__body">
+                      <label class="fl fl--compact"><span class="fl__label">Anzeigetext auf der Website</span>
+                        <input name="text_${i}" value="${it.text}" placeholder="${STATES[it.state] ? STATES[it.state].defaultText : ''}" maxlength="80" data-text></label>
+                    </div>
+                  </details>
+                </div>
+              </li>`;
 
     res.status(status).render({
       title: 'Platzstatus', site, allowed, current: 'status',
-      body: html`<header class="pagehead">
-        <div><p class="eyebrow">${site.name}</p><h1>Platzstatus</h1>
-        <p class="muted">${stand ? html`Auf der Website: Stand ${stand}` : 'Noch nicht veröffentlicht'}</p></div>
-        ${siteUrl(site) ? html`<a class="btn btn--ghost" href="${siteUrl(site)}" target="_blank" rel="noopener">Website ansehen ↗</a>` : ''}
-      </header>
+      body: html`${pageHeader({
+        eyebrow: site.name, title: 'Platzstatus',
+        actions: url ? html`<a class="btn hide-sm" href="${url}" target="_blank" rel="noopener">${icon('external', { size: 16 })}Website ansehen</a>` : '',
+      })}
       ${errorList(errors)}
-      ${unsaved ? html`<div class="flash flash--warn" role="status"><p>Noch nicht gespeichert – bitte unten auf „Speichern &amp; veröffentlichen“ tippen.</p></div>` : ''}
-      <form method="post" action="${base(site)}" class="status-form" id="status-form">
+      <form method="post" action="${base(site)}" class="status-form" id="status-form" data-status-form data-format="${site.format}" data-today="${fmtDate(new Date())}">
         ${csrfField(req)}
-        <input type="hidden" name="count" value="${items.length}">
+        <input type="hidden" name="count" value="${items.length}" data-count>
         <!-- Standard-Schaltfläche für die Eingabetaste: speichern, nicht verschieben -->
         <button type="submit" name="op" value="save" class="sr-only" tabindex="-1" aria-hidden="true">Speichern</button>
-        <ol class="status-items">
-          ${items.map((it, i) => html`<li class="status-item card" data-state="${it.state}">
-            <div class="status-item__head">
-              <label class="sr-only" for="label_${i}">Bezeichnung</label>
-              <input class="status-item__label" id="label_${i}" name="label_${i}" value="${it.label}" placeholder="z. B. Loch 1 – 9" maxlength="80">
-              <div class="status-item__tools">
-                <button class="iconbtn" type="submit" name="op" value="up:${i}" ${i === 0 ? 'disabled' : ''} aria-label="${it.label || 'Eintrag'} nach oben" title="Nach oben">↑</button>
-                <button class="iconbtn" type="submit" name="op" value="down:${i}" ${i === items.length - 1 ? 'disabled' : ''} aria-label="${it.label || 'Eintrag'} nach unten" title="Nach unten">↓</button>
-                <button class="iconbtn iconbtn--danger" type="submit" name="op" value="del:${i}" aria-label="${it.label || 'Eintrag'} entfernen" title="Entfernen">×</button>
+        <div class="status-layout">
+            <section class="card summary s-summary" aria-live="polite">
+              ${ring(c.open, c.total)}
+              <div class="summary__text">
+                <strong data-summary>${c.open} von ${c.total} Bereichen offen</strong>
+                <span>${last ? `Zuletzt aktualisiert ${ago(last.created_at)} von ${last.user_name}` : 'Noch nicht veröffentlicht'}</span>
               </div>
-            </div>
-            <fieldset class="toggle" role="radiogroup" aria-label="Zustand ${it.label}">
-              ${states.map((st) => html`<label class="toggle__opt toggle__opt--${st}">
-                <input type="radio" name="state_${i}" value="${st}" ${it.state === st || (st === 'none' && it.state === 'info') || (st === 'info' && it.state === 'none') ? 'checked' : ''} data-default="${STATES[st].defaultText}">
-                <span>${STATES[st].label}</span></label>`)}
-            </fieldset>
-            <label class="field field--compact"><span>Anzeigetext</span>
-              <input name="text_${i}" value="${it.text}" placeholder="${STATES[it.state] ? STATES[it.state].defaultText : ''}" maxlength="80" data-text></label>
-          </li>`)}
-        </ol>
-        <p><button class="btn btn--ghost btn--block" type="submit" name="op" value="add">+ Eintrag hinzufügen</button></p>
-        ${site.format === 'gcrr-status-v2' ? html`<p class="muted small">Hinweis: Einträge, die mit „Loch“ beginnen, erscheinen auf der Website als Bahnen (oben, groß); alle anderen als Einrichtungen.</p>` : ''}
+            </section>
 
-        <section class="card stack">
-          <label class="field"><span>Hinweistext <small>(erscheint unter dem Platzstatus)</small></span>
-            <textarea name="notice" rows="3" maxlength="600">${data.notice}</textarea></label>
-          ${fmt.statusExtras ? html`
-          <label class="field"><span>Wintergreenfee / Saisonhinweis <small>(leer lassen, um ihn auszublenden)</small></span>
-            <textarea name="season" rows="2" maxlength="300">${data.season || ''}</textarea></label>
-          <fieldset class="fieldset"><legend>Wetter (3 Tage)</legend>
-            <div class="weather-rows">
-              ${weather.map((w, i) => html`<div class="weather-row">
-                <label class="field field--compact"><span>Tag</span><input name="wtag_${i}" value="${w.tag}" placeholder="${['Fr', 'Sa', 'So'][i]}" maxlength="12"></label>
-                <label class="field field--compact"><span>Temperatur</span><input name="wtemp_${i}" value="${w.temp}" placeholder="7°" maxlength="12"></label>
-                <label class="field field--compact"><span>Wetter</span><input name="wtext_${i}" value="${w.text}" placeholder="Sonnig" maxlength="40"></label>
-              </div>`)}
-            </div>
-          </fieldset>` : html`<input type="hidden" name="season" value="${data.season || ''}">
-            ${weather.map((w, i) => html`<input type="hidden" name="wtag_${i}" value="${w.tag}"><input type="hidden" name="wtemp_${i}" value="${w.temp}"><input type="hidden" name="wtext_${i}" value="${w.text}">`)}`}
-        </section>
+            <div class="s-rows">
+            <ol class="rows" data-rows>
+              ${items.map((it, i) => rowHtml(it, i, items.length))}
+            </ol>
+            <template data-row-template>${rowHtml({ label: '', state: 'open', text: '' }, '__i__', 0)}</template>
+            <button class="addrow" type="submit" name="op" value="add">${icon('plus', { size: 16 })}Bereich hinzufügen</button>
+            ${v2 ? html`<p class="hint">Einträge, die mit „Loch“ beginnen, erscheinen auf der Website groß als Spielbahnen, alle anderen als Service.</p>` : ''}
 
-        <div class="savebar">
-          <button class="btn btn--primary btn--block btn--lg" type="submit" name="op" value="save">Speichern &amp; veröffentlichen</button>
-          <p class="muted small">Das Datum „Stand“ wird automatisch auf heute gesetzt.</p>
+            </div>
+            <section class="card s-extras" id="hinweise">
+              <div class="card__head"><div><h2>Hinweise</h2><p>Erscheinen auf der Website unter dem Platzstatus.</p></div></div>
+              <div class="card__body stack">
+                <label class="fl"><span class="fl__label">Hinweistext</span>
+                  <textarea name="notice" rows="3" maxlength="600" data-notice placeholder="z. B. Loch 10–18 sind über den Winter gesperrt.">${data.notice}</textarea></label>
+                ${fmt.statusExtras ? html`
+                <label class="fl"><span class="fl__label">Wintergreenfee / Saisonhinweis <small>leer = ausgeblendet</small></span>
+                  <textarea name="season" rows="2" maxlength="300" data-season>${data.season || ''}</textarea></label>
+                <div>
+                  <p class="fl__label">Wetter (3 Tage)</p>
+                  <div class="weather-grid">
+                    ${weather.map((w, i) => html`<div class="weather-col" data-weather>
+                      <label class="fl"><span class="fl__label">Tag</span><input name="wtag_${i}" value="${w.tag}" placeholder="${['Fr', 'Sa', 'So'][i]}" maxlength="12" data-w="tag"></label>
+                      <label class="fl"><span class="fl__label">Temp.</span><input name="wtemp_${i}" value="${w.temp}" placeholder="7°" maxlength="12" data-w="temp"></label>
+                      <label class="fl"><span class="fl__label">Wetter</span><input name="wtext_${i}" value="${w.text}" placeholder="Sonnig" maxlength="40" data-w="text"></label>
+                    </div>`)}
+                  </div>
+                </div>` : html`<input type="hidden" name="season" value="${data.season || ''}">
+                  ${weather.map((w, i) => html`<input type="hidden" name="wtag_${i}" value="${w.tag}"><input type="hidden" name="wtemp_${i}" value="${w.temp}"><input type="hidden" name="wtext_${i}" value="${w.text}">`)}`}
+              </div>
+            </section>
+
+          <aside class="status-side">
+            <section class="card preview-card">
+              <div class="card__head"><h2>${icon('eye', { size: 15 })}Live-Vorschau</h2><span class="preview-live"><span class="dot dot--pulse"></span>so sieht es aus</span></div>
+              ${statusPreview(site, data, stand)}
+            </section>
+          </aside>
+        </div>
+
+        <div class="savebar ${unsaved ? 'is-dirty' : ''}" data-savebar role="region" aria-label="Änderungen veröffentlichen">
+          <span class="savebar__text"><span class="dot"></span>
+            <span class="savebar__js" data-dirty-count>${unsaved ? 'Ungespeicherte Änderungen' : 'Keine Änderungen'}</span>
+            <span class="savebar__nojs">Änderungen</span>
+            <small>Stand wird auf heute gesetzt</small></span>
+          <a class="btn btn--ghost btn--sm" href="${base(site)}" data-discard>Verwerfen</a>
+          <button class="btn btn--primary" type="submit" name="op" value="save">Veröffentlichen</button>
         </div>
       </form>`,
     });
@@ -107,16 +157,16 @@ module.exports = function statusRoutes(app, { store, config }) {
     }
     let data;
     try { data = validateStatus(draft); } catch (e) {
-      if (e instanceof ValidationError) return page(req, res, { data: draft, errors: e.errors, status: 422 });
+      if (e instanceof ValidationError) return page(req, res, { data: draft, errors: e.errors, unsaved: true, status: 422 });
       throw e;
     }
     data.updatedAt = new Date().toISOString();
     try {
       store.saveAndPublish(site, 'status', data, req.user, 'Platzstatus gespeichert');
     } catch (e) {
-      return page(req, res, { data: draft, errors: ['Veröffentlichen fehlgeschlagen: ' + e.message + ' Bitte F18 Studio informieren.'], status: 500 });
+      return page(req, res, { data: draft, unsaved: true, errors: ['Veröffentlichen fehlgeschlagen: ' + e.message + ' Bitte F18 Studio informieren.'], status: 500 });
     }
-    req.flash('ok', `Platzstatus gespeichert und veröffentlicht (${formatDateTime(data.updatedAt, config.timeZone)}).`, siteUrl(site));
+    req.flash('ok', 'Platzstatus veröffentlicht.', siteUrl(site));
     res.redirect(303, `/s/${site.slug}/platzstatus`);
   });
 };

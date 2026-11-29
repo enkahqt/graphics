@@ -8,8 +8,10 @@ Das Cockpit pflegt nur, was Clubs regelmäßig ändern, und schreibt es in eine 
 Website (z. B. `status.js` oder `assets/js/data.js`). Die Websites bleiben statisch, schnell und ohne Datenbank.
 
 - Node 22, Express 5, SQLite (better-sqlite3), argon2, sharp, multer – sonst keine Laufzeit-Abhängigkeiten
-- serverseitig gerendertes HTML, nur ein kleines optionales Skript (alles funktioniert auch ohne JavaScript)
-- mobil zuerst, F18-Design (Grün #152621, Creme #F3F1EB, Gold #B8975A/#CDAE6E, Fraunces + Inter Tight, selbst gehostet)
+- serverseitig gerendertes HTML, ein kleines Skript für Komfort (Progressive Enhancement – Speichern funktioniert auch ohne JavaScript)
+- moderne App-Oberfläche im F18-Design: Seitenleiste mit Website-Umschalter (Desktop), Kopfzeile + Tab-Leiste wie eine native App (Handy),
+  Inter Tight für die UI, Fraunces als Marken-Akzent, Lucide-artige Icons als Inline-SVG, Dark Mode über `prefers-color-scheme`,
+  Schnellsuche mit ⌘K / Strg+K. Alles selbst gehostet, strikte CSP ohne Inline-Styles/-Skripte.
 
 ---
 
@@ -69,8 +71,12 @@ In der Demo ist `PREVIEW_SITES=true`: Die Websites sind unter `/vorschau/duderst
 - Jeder Nutzer kann unter „Konto“ sein Passwort ändern.
 
 **Module**
-- **Platzstatus:** Einträge (Bezeichnung, Zustand per großem Dreifach-Schalter, Anzeigetext), Reihenfolge per ↑/↓,
-  Einträge hinzufügen/entfernen, Hinweistext. „Stand“ wird beim Speichern automatisch gesetzt.
+- **Platzstatus:** jede Zeile als kompakte Karte mit Segmented Control (Offen / Geschlossen / –, animierter Indikator),
+  Anzeigetext klappt erst bei Bedarf auf („Text anpassen“), Reihenfolge per Ziehen (Griff, Maus und Touch) oder ↑/↓ (Tastatur,
+  ohne JavaScript), Einträge hinzufügen/entfernen, Hinweistext. Oben eine Live-Zusammenfassung („3 von 8 Bereichen offen ·
+  zuletzt aktualisiert vor 2 Std. von …“), daneben eine **Live-Vorschau** im Stil der Website, die sich beim Umschalten ohne
+  Speichern aktualisiert. Die Speichern-Leiste erscheint nur bei ungespeicherten Änderungen („2 Änderungen · Verwerfen ·
+  Veröffentlichen“), danach bestätigt ein Toast. „Stand“ wird beim Speichern automatisch gesetzt.
   Beim v2-Format zusätzlich: **Wintergreenfee/Saisonhinweis** und **Wetter für 3 Tage** (manuell).
   Zustände: Offen / Geschlossen / Hinweis (v1) bzw. Offen / Geschlossen / Nicht verfügbar (`none`, v2);
   der Anzeigetext folgt dem Schalter automatisch („Geöffnet“, „Geschlossen“, „Keine verfügbar“).
@@ -226,6 +232,10 @@ Oberflächen-Check mit Playwright (Demo muss laufen):
 npm run demo &        # in einem zweiten Terminal
 npm run screenshots   # schreibt docs/screenshots/*.png und prüft u. a., dass die Demo-Website den neuen Platzstatus zeigt
 ```
+Screenshots: `docs/screenshots/desktop-0*.png` (1440 px) und `docs/screenshots/iphone-0*.png` (iPhone 13) – Login, Dashboard,
+Platzstatus mit ungespeicherten Änderungen und Live-Vorschau, Toast nach dem Veröffentlichen, News-Liste, News-Formular.
+Das Skript prüft zusätzlich Ziehen zum Sortieren, Listen-Suche, ⌘K, horizontale Überläufe auf allen Hauptseiten und
+JavaScript-/CSP-Fehler.
 
 ## Deployment auf dem Hostinger-VPS (KVM 2)
 

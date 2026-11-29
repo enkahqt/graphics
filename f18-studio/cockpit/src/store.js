@@ -33,6 +33,8 @@ function createStore(db, config) {
     versions: db.prepare('SELECT * FROM versions WHERE site_id = ? ORDER BY id DESC LIMIT ?'),
     versionById: db.prepare('SELECT * FROM versions WHERE id = ? AND site_id = ?'),
     lastVersion: db.prepare('SELECT * FROM versions WHERE site_id = ? ORDER BY id DESC LIMIT 1'),
+    recent: db.prepare('SELECT v.id, v.site_id, v.module, v.summary, v.user_name, v.created_at, s.name AS site_name, s.slug AS site_slug FROM versions v JOIN sites s ON s.id = v.site_id ORDER BY v.id DESC LIMIT ?'),
+    recentSite: db.prepare('SELECT id, site_id, module, summary, user_name, created_at FROM versions WHERE site_id = ? ORDER BY id DESC LIMIT ?'),
     lastVersionModule: db.prepare('SELECT * FROM versions WHERE site_id = ? AND module = ? ORDER BY id DESC LIMIT 1'),
   };
 
@@ -132,6 +134,8 @@ function createStore(db, config) {
     },
     getVersion: (id, siteId) => q.versionById.get(id, siteId),
     lastChange: (siteId) => q.lastVersion.get(siteId),
+    recentVersions: (limit = 15) => q.recent.all(limit),
+    recentSiteVersions: (siteId, limit = 6) => q.recentSite.all(siteId, limit),
     lastChangeModule: (siteId, module) => q.lastVersionModule.get(siteId, module),
   };
   return store;

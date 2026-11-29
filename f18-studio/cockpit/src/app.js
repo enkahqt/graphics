@@ -4,7 +4,7 @@ const express = require('express');
 const multer = require('multer');
 const { createStore } = require('./store');
 const { createAuth, createRateLimiter } = require('./auth');
-const { layout } = require('./views/layout');
+const { layout, emptyState } = require('./views/layout');
 const { html } = require('./html');
 
 const ALLOWED_UPLOAD_MIME = ['image/jpeg', 'image/png', 'image/webp'];
@@ -24,8 +24,9 @@ function createApp({ config, db }) {
 
   const renderError = (req, status, title, text) => layout(req, {
     title, flash: null,
-    body: html`<section class="card card--narrow"><p class="eyebrow">Fehler ${status}</p><h1>${title}</h1><p>${text}</p>
-      <p><a class="btn" href="/">Zur Übersicht</a></p></section>`,
+    body: html`<div class="${req.user ? '' : 'errorpage'}"><section class="card card--narrow"><div class="card__body">
+      ${emptyState({ iconName: status === 403 ? 'alert' : status === 404 ? 'search' : 'alert', title, text: html`<span class="eyebrow">Fehler ${status}</span><br>${text}`, action: html`<a class="btn btn--primary" href="/">Zur Übersicht</a>` })}
+    </div></section></div>`,
   });
   app.locals.renderError = renderError;
 

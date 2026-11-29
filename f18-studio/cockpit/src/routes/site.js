@@ -2,7 +2,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
-const { html, csrfField, ago, formatDateTime, siteUrl } = require('../views/layout');
+const { html, csrfField, ago, formatDateTime, siteUrl, pageHeader, emptyState, icon, MODULE_ICON } = require('../views/layout');
+const { counts, ring } = require('../views/widgets');
 const { MODULES } = require('../modules');
 const { siteAccess, httpError } = require('../guards');
 const { siteRoot, uploadDir } = require('../paths');
@@ -30,24 +31,36 @@ module.exports = function siteRoutes(app, { store, config }) {
   app.get('/s/:slug', siteAccess(store), (req, res) => {
     const { site, allowed } = req;
     const url = siteUrl(site);
+    const status = allowed.includes('status') ? store.getContent(site.id, 'status') : null;
+    const items = status ? status.items || [] : [];
+    const c = counts(items);
+    const lastStatus = status ? store.lastChangeModule(site.id, 'status') : null;
+    const recent = store.recentSiteVersions(site.id, 8).filter((v) => allowed.includes(v.module)).slice(0, 5);
     res.render({
       title: site.name, site, allowed, current: 'overview',
-      body: html`<header class="pagehead">
-        <div><p class="eyebrow">Ihre Website</p><h1>${site.name}</h1>${site.domain ? html`<p class="muted">${site.domain}</p>` : ''}</div>
-        ${url ? html`<a class="btn btn--ghost" href="${url}" target="_blank" rel="noopener">Website ansehen ↗</a>` : ''}
-      </header>
-      <p class="lead">Was möchten Sie heute aktualisieren?</p>
-      <div class="tiles">
+      body: html`${pageHeader({ eyebrow: 'Ihre Website', title: site.name, desc: site.domain || '', actions: url ? html`<a class="btn" href="${url}" target="_blank" rel="noopener">${icon('external', { size: 16 })}Website ansehen</a>` : '' })}
+      ${status ? html`<section class="card summary">
+        ${ring(c.open, c.total)}
+        <div class="summary__text"><strong>${c.open} von ${c.total} Bereichen offen</strong>
+          <span>${lastStatus ? `Zuletzt aktualisiert ${ago(lastStatus.created_at)} von ${lastStatus.user_name}` : 'Noch nicht aktualisiert'}</span></div>
+        <a class="btn btn--primary hide-sm" href="/s/${site.slug}/platzstatus">Status ändern</a>
+      </section>` : ''}
+      <div class="section-title"><h2>Was möchten Sie aktualisieren?</h2></div>
+      ${allowed.length ? html`<div class="tiles">
         ${allowed.map((m) => {
           const last = store.lastChangeModule(site.id, m);
-          return html`<a class="tile tile--${m}" href="/s/${site.slug}/${MODULES[m].path}">
-            <span class="tile__title">${MODULES[m].label}</span>
-            <span class="tile__hint">${MODULES[m].hint}</span>
-            <span class="tile__meta">${last ? html`Zuletzt ${ago(last.created_at)} · ${last.user_name}` : 'Noch nicht bearbeitet'}</span>
+          return html`<a class="card tile" href="/s/${site.slug}/${MODULES[m].path}">
+            <span class="tile__icon">${icon(MODULE_ICON[m], { size: 19 })}</span>
+            <span class="tile__title">${MODULES[m].label}${icon('chevronRight', { size: 16 })}</span>
+            <p class="tile__hint">${MODULES[m].hint}</p>
+            <span class="tile__meta">${last ? `Zuletzt ${ago(last.created_at)} · ${last.user_name}` : 'Noch nicht bearbeitet'}</span>
           </a>`;
         })}
-      </div>
-      ${allowed.length ? '' : html`<section class="card"><p>Für Ihren Zugang sind noch keine Bereiche freigegeben. Bitte wenden Sie sich an F18 Studio.</p></section>`}`,
+      </div>` : html`<div class="card">${emptyState({ iconName: 'alert', title: 'Noch keine Bereiche freigegeben', text: 'Bitte wenden Sie sich an F18 Studio.' })}</div>`}
+      ${recent.length ? html`<div class="section-title"><h2>Letzte Änderungen</h2><a href="/s/${site.slug}/versionen">Gesamter Verlauf</a></div>
+      <section class="card"><ul class="feed">${recent.map((v) => html`<li>
+        <span class="feed__icon">${icon(MODULE_ICON[v.module] || 'sparkle', { size: 15 })}</span>
+        <span class="feed__text"><strong>${v.summary}</strong><small>${v.user_name} · ${ago(v.created_at)}</small></span></li>`)}</ul></section>` : ''}`,
     });
   });
 
@@ -59,23 +72,25 @@ module.exports = function siteRoutes(app, { store, config }) {
     for (const v of versions) if (!latestId[v.module]) latestId[v.module] = v.id;
     res.render({
       title: 'Verlauf', site, allowed, current: 'versions',
-      body: html`<header class="pagehead"><div><p class="eyebrow">${site.name}</p><h1>Verlauf</h1></div></header>
-      <p class="lead">Jede Änderung wird gespeichert. Mit „Wiederherstellen“ wird ein früherer Stand sofort wieder veröffentlicht.</p>
-      <section class="card"><ol class="versions">
-        ${versions.length ? '' : html`<li class="muted">Noch keine Änderungen.</li>`}
-        ${versions.map((v) => html`<li class="version">
-          <div class="version__main">
-            <span class="badge badge--${v.module}">${MODULES[v.module] ? MODULES[v.module].label : v.module}</span>
+      body: html`${pageHeader({ eyebrow: site.name, title: 'Verlauf', desc: 'Jede Änderung wird gespeichert. „Wiederherstellen“ veröffentlicht einen früheren Stand sofort wieder.' })}
+      <section class="card">
+        ${versions.length ? html`<ol class="timeline">
+        ${versions.map((v) => html`<li class="tl">
+          <span class="tl__icon">${icon(MODULE_ICON[v.module] || 'sparkle', { size: 16 })}</span>
+          <div class="tl__main">
             <strong>${v.summary}</strong>
-            <small class="muted">${formatDateTime(v.created_at, config.timeZone)} · ${v.user_name}</small>
-            <details><summary>Inhalt anzeigen</summary><p class="small">${describe(v.module, JSON.parse(v.data))}</p></details>
+            <div class="tl__meta"><span class="badge">${MODULES[v.module] ? MODULES[v.module].label : v.module}</span><span>${v.user_name}</span><span>·</span><time datetime="${v.created_at}" title="${formatDateTime(v.created_at, config.timeZone)}">${formatDateTime(v.created_at, config.timeZone)}</time></div>
+            <details><summary>Inhalt anzeigen</summary><p>${describe(v.module, JSON.parse(v.data))}</p></details>
           </div>
+          <div class="tl__side">
           ${latestId[v.module] === v.id
-            ? html`<span class="muted small">aktueller Stand</span>`
+            ? html`<span class="badge badge--open">Aktuell</span>`
             : html`<form method="post" action="/s/${site.slug}/versionen/${v.id}/wiederherstellen" data-confirm="Diesen Stand wiederherstellen und sofort veröffentlichen?">
-                ${csrfField(req)}<button class="btn btn--small" type="submit">Wiederherstellen</button></form>`}
+                ${csrfField(req)}<button class="btn btn--sm" type="submit" aria-label="Wiederherstellen">${icon('restore', { size: 15 })}<span class="hide-sm" aria-hidden="true">Wiederherstellen</span></button></form>`}
+          </div>
         </li>`)}
-      </ol></section>`,
+        </ol>` : emptyState({ iconName: 'history', title: 'Noch keine Änderungen', text: 'Sobald etwas gespeichert wird, erscheint es hier.' })}
+      </section>`,
     });
   });
 

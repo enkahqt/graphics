@@ -1,5 +1,5 @@
 'use strict';
-const { html, csrfField, errorList, siteUrl, formatDate } = require('../views/layout');
+const { html, csrfField, errorList, siteUrl, formatDate, pageHeader, emptyState, icon } = require('../views/layout');
 const { ValidationError, newsFromForm, validateNews, newId, todayIso } = require('../modules');
 const { siteAccess, httpError } = require('../guards');
 const { saveNewsImage, uploadedName, ImageError } = require('../images');
@@ -11,27 +11,45 @@ module.exports = function newsRoutes(app, { store, config }) {
 
   app.get('/s/:slug/news', siteAccess(store, 'news'), (req, res) => {
     const { site, allowed } = req;
-    const list = sorted(load(site));
+    const all = sorted(load(site));
+    const filter = ['published', 'draft'].includes(req.query.filter) ? req.query.filter : 'all';
+    const q = String(req.query.q || '').trim().slice(0, 100);
+    const ql = q.toLowerCase();
+    const list = all.filter((n) => (filter === 'all' || (filter === 'published') === !!n.published)
+      && (!ql || `${n.title} ${n.cat} ${n.text}`.toLowerCase().includes(ql)));
+    const nPub = all.filter((n) => n.published).length;
+    const chip = (key, label, count) => html`<a class="chip ${filter === key ? 'is-on' : ''}" href="${base(site)}${key === 'all' ? '' : '?filter=' + key}${q ? (key === 'all' ? '?' : '&') + 'q=' + encodeURIComponent(q) : ''}">${label}<span class="chip__count">${count}</span></a>`;
     res.render({
       title: 'News', site, allowed, current: 'news',
-      body: html`<header class="pagehead"><div><p class="eyebrow">${site.name}</p><h1>News</h1></div>
-        <a class="btn btn--primary" href="${base(site)}/neu">+ Neue Meldung</a></header>
-      <section class="card"><ul class="list">
-        ${list.length ? '' : html`<li class="muted">Noch keine Meldungen.</li>`}
-        ${list.map((n) => {
-          const img = uploadedName(site, n.image);
-          return html`<li class="list__item">
-            <a href="${base(site)}/${n.id}" class="list__link">
-              ${img ? html`<img class="list__thumb" src="/s/${site.slug}/bild/${img}" alt="" loading="lazy">` : html`<span class="list__thumb list__thumb--empty" aria-hidden="true"></span>`}
-              <span class="list__body">
-                <span class="list__meta">${formatDate(n.date)}${n.cat ? html` · ${n.cat}` : ''}
-                  ${n.published ? html`<span class="badge badge--ok">veröffentlicht</span>` : html`<span class="badge">Entwurf</span>`}</span>
+      body: html`${pageHeader({ eyebrow: site.name, title: 'News', desc: 'Meldungen für die Startseite Ihrer Website.', actions: html`<a class="btn btn--primary" href="${base(site)}/neu">${icon('plus', { size: 16 })}Neue Meldung</a>` })}
+      ${all.length ? html`<div class="toolbar">
+        <form class="search" method="get" action="${base(site)}" role="search">
+          ${icon('search', { size: 16 })}
+          ${filter !== 'all' ? html`<input type="hidden" name="filter" value="${filter}">` : ''}
+          <input type="search" name="q" value="${q}" placeholder="Meldungen durchsuchen" aria-label="Meldungen durchsuchen" data-filter-input="news">
+        </form>
+        <nav class="chips" aria-label="Filter">${chip('all', 'Alle', all.length)}${chip('published', 'Veröffentlicht', nPub)}${chip('draft', 'Entwurf', all.length - nPub)}</nav>
+      </div>` : ''}
+      <section class="card">
+        ${!all.length ? emptyState({ iconName: 'news', title: 'Noch keine Meldungen', text: 'Erzählen Sie, was auf dem Platz und im Club passiert – mit Bild wirkt es doppelt.', action: html`<a class="btn btn--primary" href="${base(site)}/neu">${icon('plus', { size: 16 })}Erste Meldung schreiben</a>` })
+          : html`<ul class="list" data-filter-list="news">
+          ${list.map((n) => {
+            const img = uploadedName(site, n.image);
+            return html`<li data-filter-row data-text="${`${n.title} ${n.cat} ${n.text}`.toLowerCase()}"><a class="list__row" href="${base(site)}/${n.id}">
+              ${img ? html`<img class="list__thumb" src="/s/${site.slug}/bild/${img}" alt="" loading="lazy">` : html`<span class="list__thumb">${icon('image', { size: 18 })}</span>`}
+              <span class="list__main">
                 <span class="list__title">${n.title}</span>
+                <span class="list__meta"><span>${formatDate(n.date)}</span>${n.cat ? html`<span class="sep"></span><span>${n.cat}</span>` : ''}</span>
               </span>
-            </a>
-          </li>`;
-        })}
-      </ul></section>`,
+              <span class="list__side">
+                ${n.published ? html`<span class="badge badge--open" title="Veröffentlicht"><span class="dot"></span><span class="hide-sm">Veröffentlicht</span><span class="sr-only">Veröffentlicht</span></span>` : html`<span class="badge badge--draft">Entwurf</span>`}
+                ${icon('chevronRight', { size: 16 })}
+              </span>
+            </a></li>`;
+          })}
+          </ul>
+          <p class="list-empty-filter" data-filter-empty ${list.length ? 'hidden' : ''}>Keine Meldungen gefunden.</p>`}
+      </section>`,
     });
   });
 
@@ -42,33 +60,41 @@ module.exports = function newsRoutes(app, { store, config }) {
     const img = uploadedName(site, item.image);
     res.status(status).render({
       title: isNew ? 'Neue Meldung' : item.title, site, allowed, current: 'news',
-      body: html`<header class="pagehead"><div><p class="eyebrow"><a href="${base(site)}">News</a></p><h1>${isNew ? 'Neue Meldung' : 'Meldung bearbeiten'}</h1></div></header>
+      body: html`${pageHeader({ back: { href: base(site), label: 'News' }, title: isNew ? 'Neue Meldung' : 'Meldung bearbeiten' })}
       ${errorList(errors)}
-      <form method="post" action="${isNew ? base(site) : base(site) + '/' + item.id}" enctype="multipart/form-data" class="card stack">
+      <form method="post" action="${isNew ? base(site) : base(site) + '/' + item.id}" enctype="multipart/form-data" class="formgrid">
         ${csrfField(req)}
-        <div class="row2">
-          <label class="field"><span>Datum</span><input type="date" name="date" value="${item.date}" required></label>
-          <label class="field"><span>Kategorie</span><input name="cat" value="${item.cat}" list="news-cats" maxlength="40" placeholder="z. B. Platz, Club, Turnier"></label>
-          <datalist id="news-cats">${cats.map((c) => html`<option value="${c}">`)}</datalist>
+        <div class="card"><div class="card__body stack">
+          <label class="fl"><span class="fl__label">Titel</span><input name="title" value="${item.title}" required maxlength="200" placeholder="Worum geht es?"></label>
+          <label class="fl"><span class="fl__label">Text</span><textarea name="text" rows="6" maxlength="5000" placeholder="Ein bis drei Sätze genügen.">${item.text}</textarea></label>
+          <div>
+            <p class="fl__label fl__label--out">Bild <small>optional</small></p>
+            ${img ? html`<div class="current-image"><img src="/s/${site.slug}/bild/${img}" alt="Aktuelles Bild">
+              <label class="check"><input type="checkbox" name="remove_image" value="1"> Bild entfernen</label></div>`
+              : item.image ? html`<p class="small muted">Bild: <code>${item.image}</code> <label class="check"><input type="checkbox" name="remove_image" value="1"> entfernen</label></p>` : ''}
+            <label class="dropzone" data-dropzone>
+              <input type="file" name="bild" accept="image/jpeg,image/png,image/webp" aria-label="${item.image ? 'Neues Bild wählen' : 'Bild wählen'}">
+              <span class="dropzone__icon">${icon('upload', { size: 18 })}</span>
+              <strong>${item.image ? 'Neues Bild hierher ziehen' : 'Bild hierher ziehen'} oder <u>auswählen</u></strong>
+              <small>JPG, PNG oder WebP · max. ${config.uploadMaxMb} MB · wird automatisch verkleinert</small>
+            </label>
+          </div>
+        </div></div>
+        <div class="formgrid__side">
+          <div class="card"><div class="card__body stack">
+            <label class="switch"><input type="checkbox" name="published" value="1" ${item.published ? 'checked' : ''}>
+              <span class="switch__ui" aria-hidden="true"></span><span class="switch__text"><strong>Veröffentlicht</strong><small>Aus = Entwurf, nicht auf der Website</small></span></label>
+            <label class="fl"><span class="fl__label">Datum</span><input type="date" name="date" value="${item.date}" required></label>
+            <label class="fl"><span class="fl__label">Kategorie</span><input name="cat" value="${item.cat}" list="news-cats" maxlength="40" placeholder="z. B. Platz, Club, Turnier"></label>
+            <datalist id="news-cats">${cats.map((c) => html`<option value="${c}">`)}</datalist>
+            <button class="btn btn--primary btn--lg btn--block" type="submit">Speichern</button>
+            <a class="btn btn--ghost btn--block" href="${base(site)}">Abbrechen</a>
+          </div></div>
+          ${isNew ? '' : html`<div class="card"><div class="card__body"><button class="btn btn--danger btn--block" type="submit" form="delete-news">${icon('trash', { size: 16 })}Meldung löschen</button>
+            <p class="hint">Lässt sich im Verlauf rückgängig machen.</p></div></div>`}
         </div>
-        <label class="field"><span>Titel</span><input name="title" value="${item.title}" required maxlength="200"></label>
-        <label class="field"><span>Text</span><textarea name="text" rows="6" maxlength="5000">${item.text}</textarea></label>
-        <fieldset class="fieldset"><legend>Bild <small>(optional)</small></legend>
-          ${img ? html`<figure class="preview"><img src="/s/${site.slug}/bild/${img}" alt="Aktuelles Bild"><figcaption>
-            <label class="check"><input type="checkbox" name="remove_image" value="1"> Bild entfernen</label></figcaption></figure>`
-            : item.image ? html`<p class="small muted">Bild: <code>${item.image}</code> <label class="check"><input type="checkbox" name="remove_image" value="1"> entfernen</label></p>` : ''}
-          <label class="field"><span>${item.image ? 'Neues Bild wählen' : 'Bild wählen'}</span>
-            <input type="file" name="bild" accept="image/jpeg,image/png,image/webp"></label>
-          <p class="muted small">JPG, PNG oder WebP, höchstens ${config.uploadMaxMb} MB. Große Fotos werden automatisch verkleinert.</p>
-        </fieldset>
-        <label class="switch"><input type="checkbox" name="published" value="1" ${item.published ? 'checked' : ''}>
-          <span class="switch__ui" aria-hidden="true"></span><span>Auf der Website veröffentlichen <small class="muted">(sonst Entwurf)</small></span></label>
-        <div class="actions"><button class="btn btn--primary btn--lg" type="submit">Speichern</button>
-          <a class="btn btn--ghost" href="${base(site)}">Abbrechen</a></div>
       </form>
-      ${isNew ? '' : html`<form method="post" action="${base(site)}/${item.id}/loeschen" class="card stack" data-confirm="Diese Meldung wirklich löschen?">
-        ${csrfField(req)}<h2>Meldung löschen</h2><p class="muted">Sie können das Löschen später im Verlauf rückgängig machen.</p>
-        <div><button class="btn btn--danger" type="submit">Meldung löschen</button></div></form>`}`,
+      ${isNew ? '' : html`<form method="post" action="${base(site)}/${item.id}/loeschen" id="delete-news" data-confirm="Diese Meldung wirklich löschen?">${csrfField(req)}</form>`}`,
     });
   }
 

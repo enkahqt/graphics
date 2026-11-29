@@ -1,5 +1,5 @@
 'use strict';
-const { html, csrfField, errorList } = require('../views/layout');
+const { html, csrfField, errorList, pageHeader, avatar, icon } = require('../views/layout');
 const { verifyPassword, dummyVerify, hashPassword, passwordProblem } = require('../auth');
 const { requireLogin } = require('../guards');
 
@@ -13,25 +13,35 @@ module.exports = function authRoutes(app, { store, auth, loginLimiter }) {
   function loginPage(req, res, { error, email = '', status = 200 } = {}) {
     res.status(status).render({
       title: 'Anmelden', bare: true, flash: null,
-      body: html`<section class="login">
-        <div class="login__brand"><span class="brand__mark brand__mark--lg">F18</span><span class="login__title">Cockpit</span></div>
-        <div class="card login__card">
-          <h1>Anmelden</h1>
-          <p class="muted">Hier pflegen Sie Platzstatus, News und Termine Ihrer Club-Website.</p>
-          ${error ? html`<div class="flash flash--error" role="alert"><p>${error}</p></div>` : ''}
-          <form method="post" action="/login" class="stack">
-            ${csrfField(req)}
-            <input type="hidden" name="weiter" value="${safeNext(req.query.weiter || req.body?.weiter)}">
-            <label class="field"><span>E-Mail-Adresse</span>
-              <input type="email" name="email" value="${email}" autocomplete="username" required autofocus inputmode="email"></label>
-            <label class="field"><span>Passwort</span>
-              <input type="password" name="password" autocomplete="current-password" required></label>
-            <button class="btn btn--primary btn--block" type="submit">Anmelden</button>
-          </form>
-          <p class="muted small">Passwort vergessen? Bitte wenden Sie sich an F18 Studio.</p>
-        </div>
-        <p class="login__foot">F18 Studio · Design &amp; Fotografie für Golfclubs</p>
-      </section>`,
+      body: html`<div class="login">
+        <aside class="login__art" aria-hidden="true">
+          <img src="/static/img/login.webp" alt="">
+          <div class="login__artbrand"><span class="brand__mark">F18</span> Cockpit</div>
+          <div class="login__artcontent">
+            <p class="login__quote">Platzstatus, News und Termine – in Sekunden aktuell.</p>
+            <div class="login__artmeta"><span class="dot dot--pulse dot--live"></span> Für Golfclubs von F18 Studio</div>
+          </div>
+        </aside>
+        <section class="login__panel">
+          <div class="login__form">
+            <div class="login__brand"><span class="brand__mark">F18</span> Cockpit</div>
+            <h1>Willkommen zurück</h1>
+            <p class="login__sub">Melden Sie sich an, um die Inhalte Ihrer Club-Website zu pflegen.</p>
+            ${error ? html`<div class="alert alert--error" role="alert">${icon('alert')}<div>${error}</div></div>` : ''}
+            <form method="post" action="/login" class="stack">
+              ${csrfField(req)}
+              <input type="hidden" name="weiter" value="${safeNext(req.query.weiter || req.body?.weiter)}">
+              <label class="fl"><span class="fl__label">E-Mail-Adresse</span>
+                <input type="email" name="email" value="${email}" autocomplete="username" required autofocus inputmode="email" placeholder="name@golfclub.de"></label>
+              <label class="fl"><span class="fl__label">Passwort</span>
+                <input type="password" name="password" autocomplete="current-password" required placeholder="••••••••••"></label>
+              <button class="btn btn--primary btn--lg btn--block" type="submit">Anmelden</button>
+            </form>
+            <p class="login__help">Passwort vergessen? Bitte wenden Sie sich an F18 Studio.</p>
+            <p class="login__foot">F18 Studio · Design &amp; Fotografie für Golfclubs</p>
+          </div>
+        </section>
+      </div>`,
     });
   }
 
@@ -68,29 +78,64 @@ module.exports = function authRoutes(app, { store, auth, loginLimiter }) {
     const u = req.user;
     const site = u.site_id ? store.getSiteById(u.site_id) : null;
     res.status(status).render({
-      title: 'Ihr Konto',
-      body: html`<section class="card card--narrow">
-        <p class="eyebrow">Ihr Konto</p>
-        <h1>${u.name || u.email}</h1>
-        <dl class="facts">
-          <div><dt>E-Mail</dt><dd>${u.email}</dd></div>
-          <div><dt>Rolle</dt><dd>${u.role === 'admin' ? 'F18-Administrator (alle Websites)' : 'Club-Zugang'}</dd></div>
-          ${site ? html`<div><dt>Website</dt><dd>${site.name}</dd></div>` : ''}
-        </dl>
-      </section>
+      title: 'Ihr Konto', current: 'account',
+      body: html`${pageHeader({ title: 'Ihr Konto', desc: 'Persönliche Angaben und Passwort.' })}
+      <section class="card card--narrow"><div class="card__body profile">
+        ${avatar(u.name || u.email, 'user-' + u.id, 'lg')}
+        <div class="profile__text"><h2>${u.name || u.email}</h2><p class="muted">${u.email}</p></div>
+      </div>
+      <div class="card__body card__body--sep"><dl class="facts">
+        <div><dt>Rolle</dt><dd>${u.role === 'admin' ? 'F18-Administrator (alle Websites)' : 'Club-Zugang'}</dd></div>
+        ${site ? html`<div><dt>Website</dt><dd>${site.name}</dd></div>` : ''}
+      </dl></div></section>
       <section class="card card--narrow">
-        <h2>Passwort ändern</h2>
+        <div class="card__head"><div><h2>Passwort ändern</h2><p>Mindestens 10 Zeichen. Andere Geräte werden danach abgemeldet.</p></div></div>
+        <div class="card__body">
         ${errorList(errors)}
         <form method="post" action="/konto/passwort" class="stack">
           ${csrfField(req)}
-          <label class="field"><span>Aktuelles Passwort</span><input type="password" name="current" autocomplete="current-password" required></label>
-          <label class="field"><span>Neues Passwort <small>(mindestens 10 Zeichen)</small></span><input type="password" name="password" autocomplete="new-password" minlength="10" required></label>
-          <label class="field"><span>Neues Passwort wiederholen</span><input type="password" name="password2" autocomplete="new-password" minlength="10" required></label>
-          <button class="btn btn--primary" type="submit">Passwort speichern</button>
-        </form>
+          <label class="fl"><span class="fl__label">Aktuelles Passwort</span><input type="password" name="current" autocomplete="current-password" required></label>
+          <div class="fields fields--2">
+            <label class="fl"><span class="fl__label">Neues Passwort</span><input type="password" name="password" autocomplete="new-password" minlength="10" required></label>
+            <label class="fl"><span class="fl__label">Wiederholen</span><input type="password" name="password2" autocomplete="new-password" minlength="10" required></label>
+          </div>
+          <div class="actions"><button class="btn btn--primary" type="submit">Passwort speichern</button></div>
+        </form></div>
       </section>`,
     });
   }
+
+  /* Mobile „Mehr“-Seite: Website wechseln, Verlauf, Konto, Abmelden */
+  app.get('/mehr', requireLogin, (req, res) => {
+    const u = req.user;
+    const sites = u.role === 'admin' ? store.listSites() : [store.getSiteById(u.site_id)].filter(Boolean);
+    const site = req.query.s ? sites.find((s) => s.slug === String(req.query.s)) : null;
+    const allowed = site ? store.allowedModules(u, site) : [];
+    res.render({
+      title: 'Mehr', site, allowed, current: 'more',
+      body: html`${pageHeader({ title: 'Mehr' })}
+      ${site ? html`<section class="card"><ul class="morelist">
+        <li><a href="/s/${site.slug}">${icon('home')}<span>Übersicht</span>${icon('chevronRight', { size: 16 })}</a></li>
+        <li><a href="/s/${site.slug}/versionen">${icon('history')}<span>Verlauf &amp; Wiederherstellen</span>${icon('chevronRight', { size: 16 })}</a></li>
+        ${site.public_url ? html`<li><a href="${site.public_url}" target="_blank" rel="noopener">${icon('external')}<span>Website ansehen</span></a></li>` : ''}
+      </ul></section>` : ''}
+      ${sites.length > 1 || u.role === 'admin' ? html`<div class="section-title"><h2>Website wechseln</h2></div>
+      <section class="card"><ul class="morelist">
+        ${u.role === 'admin' ? html`<li><a href="/">${icon('dashboard')}<span>Alle Websites</span>${icon('chevronRight', { size: 16 })}</a></li>` : ''}
+        ${sites.map((s) => html`<li><a href="/s/${s.slug}">${avatar(s.name, s.slug, 'sm')}<span>${s.name}</span>${site && s.id === site.id ? icon('check', { size: 16 }) : icon('chevronRight', { size: 16 })}</a></li>`)}
+      </ul></section>` : ''}
+      ${u.role === 'admin' ? html`<div class="section-title"><h2>F18 Studio</h2></div>
+      <section class="card"><ul class="morelist">
+        <li><a href="/admin/websites">${icon('globe')}<span>Websites verwalten</span>${icon('chevronRight', { size: 16 })}</a></li>
+        <li><a href="/admin/nutzer">${icon('users')}<span>Nutzer verwalten</span>${icon('chevronRight', { size: 16 })}</a></li>
+      </ul></section>` : ''}
+      <div class="section-title"><h2>Konto</h2></div>
+      <section class="card"><ul class="morelist">
+        <li><a href="/konto">${avatar(u.name || u.email, 'user-' + u.id, 'sm')}<span>${u.name || u.email}</span>${icon('chevronRight', { size: 16 })}</a></li>
+        <li><form method="post" action="/logout">${csrfField(req)}<button type="submit">${icon('logout')}<span>Abmelden</span></button></form></li>
+      </ul></section>`,
+    });
+  });
 
   app.get('/konto', requireLogin, (req, res) => accountPage(req, res));
 
