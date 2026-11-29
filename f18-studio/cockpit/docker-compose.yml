@@ -1,0 +1,42 @@
+# F18 Cockpit + Caddy auf dem Hostinger-VPS
+# Ordnerstruktur auf dem Server (z. B. /opt/f18):
+#   /opt/f18/cockpit/        dieses Verzeichnis (Code, .env, Caddyfile)
+#   /opt/f18/data/           Datenbank (Volume des Cockpits)
+#   /opt/f18/sites/<ordner>  statische Kunden-Websites (Cockpit schreibt, Caddy liest)
+#   /opt/f18/backups/        nächtliche Sicherungen
+services:
+  cockpit:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/cockpit.db
+      SITES_ROOT: /sites
+      HOST: 0.0.0.0
+      PORT: "3000"
+    volumes:
+      - ../data:/data
+      - ../sites:/sites
+      - ../backups:/backups
+    expose:
+      - "3000"
+    # kein "ports:" – das Cockpit ist nur über Caddy erreichbar
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../sites:/srv/sites:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - cockpit
+
+volumes:
+  caddy_data:
+  caddy_config:

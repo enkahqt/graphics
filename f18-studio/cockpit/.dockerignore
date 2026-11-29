@@ -1,0 +1,11 @@
+node_modules
+data
+sites
+backups
+demo-site
+docs
+test
+tools
+.env
+.env.*
+*.db*

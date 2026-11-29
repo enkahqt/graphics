@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+data/
+sites/
+backups/
+demo-site/
+*.db
+*.db-shm
+*.db-wal
+*.tmp
+test-results/

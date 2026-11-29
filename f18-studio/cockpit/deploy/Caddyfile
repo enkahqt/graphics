@@ -1,0 +1,43 @@
+# Caddy holt und erneuert die HTTPS-Zertifikate automatisch (Let's Encrypt).
+# Voraussetzung: DNS-Einträge der Domains zeigen auf die IP des Servers.
+{
+	email technik@f18studio.de
+}
+
+# Gemeinsame Einstellungen für statische Kunden-Websites
+(kundenseite) {
+	encode zstd gzip
+	file_server
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# Vom Cockpit gepflegte Dateien nie lange cachen
+	@cockpit path /status.js /inhalte.js /assets/js/data.js
+	header @cockpit Cache-Control "no-cache"
+	# Interne Dateien nicht ausliefern
+	@intern path /src/* /build.py /*.md /.git/*
+	respond @intern 404
+}
+
+# --- F18 Cockpit ---
+cockpit.f18studio.de {
+	encode zstd gzip
+	reverse_proxy cockpit:3000
+	request_body {
+		max_size 12MB
+	}
+}
+
+# --- Golfclub Rittergut Rothenberger Haus ---
+golf-duderstadt.de, www.golf-duderstadt.de {
+	root * /srv/sites/golf-duderstadt
+	import kundenseite
+}
+
+# --- weitere Kunden: Block kopieren, Domain und Ordner anpassen ---
+# golfclub-beispiel.de, www.golfclub-beispiel.de {
+# 	root * /srv/sites/golfclub-beispiel
+# 	import kundenseite
+# }
