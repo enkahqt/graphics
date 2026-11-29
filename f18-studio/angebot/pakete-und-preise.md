@@ -1,5 +1,7 @@
 # F18 Studio – Pakete und Preise 2027
 
+> **Überholt:** Dieses Dokument ist der erste Entwurf. Aktuell gilt `angebot-2027.md`.
+
 Entwurf vom 29.11.2026. Alle Preise netto zzgl. MwSt. (Status mit Steuerberater klären).
 
 ## Die Logik in einem Satz
