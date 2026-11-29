@@ -168,18 +168,11 @@
   const stage = $('.aperture__stage');
   if (range && stage) {
     const out = $('.aperture__f b', stage);
-    const layers = {
-      sky: $('.scape__sky', stage), far: $('.scape__far', stage), mid: $('.scape__mid', stage),
-      near: $('.scape__near', stage), front: $('.scape__front', stage),
-    };
-    const blur = { sky: 6, far: 12, mid: 8, near: 3.5, front: 0 };
     const apply = (v) => {
       const t = v / 100;
       const f = 1.8 * Math.pow(10, t);
       out.textContent = f < 9.95 ? f.toFixed(1) : Math.round(f);
-      Object.keys(layers).forEach(k => {
-        if (layers[k]) layers[k].style.filter = blur[k] ? `blur(${(blur[k] * (1 - t)).toFixed(2)}px)` : '';
-      });
+      stage.style.setProperty('--blur', (16 * (1 - t)).toFixed(2));
       range.style.setProperty('--v', v + '%');
       range.setAttribute('aria-valuetext', 'Blende f/' + out.textContent);
     };

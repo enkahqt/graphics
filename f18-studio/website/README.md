@@ -21,26 +21,17 @@ Erzeugt `index.html`, `impressum.html`, `datenschutz.html`, `sitemap.xml` und `r
 
 Bilder im Inhalt: `{{IMG name | Alt-Text | sizes | Seitenverhältnis}}` wird zu `<img srcset>` aus `assets/img/name-<breite>.webp`.
 
-## Echte Fotos einsetzen
+## Bilder: im Moment Stockfotos
 
-Alle Bilder sind im Moment **Platzhalter** (Illustrationen mit dem Etikett „Platzhalter · Foto folgt“). Zum Austauschen das Foto unter demselben Namen in den Breiten ablegen und neu bauen:
+Alle Fotos sind **Stockfotos von Pexels** (freie Pexels-Lizenz) und dienen nur als Stellvertreter, damit man sieht, wie die Seite mit echten Bildern wirkt. **Vor dem Livegang durch eigene Fotos ersetzen**, die Seite verspricht „echte Bilder statt Bilddatenbank“.
 
-| Name | Format | Breiten | Motiv |
-|---|---|---|---|
-| `unterschied` | 4:5 | 600, 1200 | Golfer am Abschlag, Gegenlicht |
-| `drohne` | 4:3 | 600, 1200 | Bahn von oben |
-| `fotografie` | 4:3 | 600, 1200 | Saison-Shooting, Fairway |
-| `film` | 4:3 | 600, 1200 | Standbild Platzfilm |
-| `galerie-1` … `galerie-6` | siehe `tools/placeholders.py` | 600, 1200 | Galerie |
-| `nico` | 4:5 | 600, 1200 | Porträt Nico |
-| `og` | 1200×630 | 1200 | Vorschaubild beim Teilen |
+Welches Motiv wo sitzt, steht in `tools/stock.py` (Name, Pexels-Nummer, Format, Breiten). Austauschen: eigenes Foto unter demselben Namen und in denselben Breiten nach `assets/img/` legen (z. B. `hero-900.webp`, `hero-1600.webp`, `hero-2400.webp`) und neu bauen. `python3 tools/stock.py` lädt die Stockfotos erneut und überschreibt dabei eigene Bilder gleichen Namens, also danach nicht mehr ausführen.
 
-Beispiel mit Pillow: `Image.open("foto.jpg").resize((1200, 900)).save("assets/img/drohne-1200.webp", quality=80)`.
-`tools/placeholders.py` überschreibt nie Dateien, die nicht in `assets/img/.platzhalter` stehen; nach dem Austausch den Namen dort löschen.
+Die Szene „Loch 18“ ist bewusst eine Illustration. `src/_landscape.html` und `tools/render-placeholders.js` stammen aus der ersten Fassung und werden nicht mehr gebraucht.
 
-Platzhalter neu erzeugen: `node tools/render-placeholders.js && python3 tools/placeholders.py` (braucht Playwright und Pillow).
+## Schrift
 
-Der Hero ist bewusst eine SVG-Illustration (mit Parallax und Blenden-Animation). Später kann dort ein Luftbild oder ein kurzer, selbst gehosteter Drohnen-Clip hinein.
+Fraunces liegt als variable Schrift vor (Achsen Gewicht und optische Größe). Damit ändern Überschriften ihr Gewicht beim Scrollen und beim Überfahren der Leistungen. Für die Outline-Wörter („Abschlag.“, „18“) gibt es zusätzlich einen statischen Schnitt.
 
 ## Kontaktformular
 
@@ -61,8 +52,8 @@ f18studio.de, www.f18studio.de {
 
 ## Vor dem Livegang
 
-- [ ] Eigene Fotos einsetzen (siehe Tabelle), Porträt von Nico
-- [ ] Texte „Über uns“ prüfen (Biografie, „Golfer“, Zusammenarbeit mit Dina)
+- [ ] Stockfotos durch eigene Fotos ersetzen (Pflicht), Bild fürs Studio
+- [ ] Texte „Das Studio“ prüfen (Agentur-Positionierung, Rolle von Dina, DINA x NICO)
 - [ ] Datenschutz: Hosting-Anbieter und Log-Frist eintragen (`[…]` in `src/datenschutz.html`), Impressum und Datenschutz juristisch prüfen
 - [ ] Entscheidung „ab“-Preise auf der Website (aktuell sichtbar, laut Angebot 2027)
 - [ ] Referenzen erst nach Freigabe (Duderstadt nach Zusage, Hardenberg nur mit Erlaubnis)

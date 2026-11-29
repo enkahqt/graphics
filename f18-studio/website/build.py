@@ -25,7 +25,7 @@ JSONLD = {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
     "name": "F18 Studio",
-    "description": "Fotografie, Drohne, Film und Websites für Golfanlagen, Golfclubs und Golfhotels.",
+    "description": "Kreativagentur für Golfanlagen, Golfclubs und Golfhotels: Konzept, Design, Website, Fotografie, Film und Drohne.",
     "url": SITE + "/",
     "image": SITE + "/assets/img/og-1200.webp",
     "logo": SITE + "/assets/img/f18-logo-dunkel.svg",
@@ -36,13 +36,15 @@ JSONLD = {
     "geo": {"@type": "GeoCoordinates", "latitude": 51.87, "longitude": 10.03},
     "areaServed": {"@type": "Country", "name": "Deutschland"},
     "parentOrganization": {"@type": "Organization", "name": "Dina & Nico Koch GbR"},
-    "knowsAbout": ["Golffotografie", "Drohnenaufnahmen Golfplatz", "Platzfilm", "Website für Golfclubs", "Mannschaftsfotos Golf"],
+    "knowsAbout": ["Marketing für Golfanlagen", "Webdesign für Golfclubs", "Golffotografie", "Drohnenaufnahmen Golfplatz", "Platzfilm", "Website für Golfclubs", "Mannschaftsfotos Golf"],
     "priceRange": "€€",
 }
 
 
 def img_tag(m):
-    name, alt, sizes, ratio = [p.strip() for p in m.group(1).split("|")]
+    parts = [p.strip() for p in m.group(1).split("|")]
+    name, alt, sizes, ratio = parts[:4]
+    eager = len(parts) > 4 and parts[4] == "eager"
     files = sorted(IMG.glob(f"{name}-*.webp"), key=lambda p: int(p.stem.rsplit("-", 1)[1]))
     if not files:
         raise SystemExit(f"Bild fehlt: {name} (python3 tools/placeholders.py ausführen)")
@@ -52,7 +54,8 @@ def img_tag(m):
     h0 = round(w0 * float(rh) / float(rw))
     srcset = ", ".join(f"assets/img/{p.name} {w}w" for p, w in zip(files, widths))
     return (f'<img src="assets/img/{files[-1].name}" srcset="{srcset}" sizes="{sizes}" '
-            f'width="{w0}" height="{h0}" alt="{alt}" loading="lazy" decoding="async">')
+            f'width="{w0}" height="{h0}" alt="{alt}" '
+            + ('fetchpriority="high" decoding="async">' if eager else 'loading="lazy" decoding="async">'))
 
 
 def meta(text):

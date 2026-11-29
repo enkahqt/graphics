@@ -112,6 +112,17 @@
     });
   } else if (cursor) cursor.remove();
 
+  /* ---------- Disziplinen: Bild folgt der Maus ---------- */
+  if (fine) {
+    $$('.disc__row').forEach((row, i) => {
+      row.style.setProperty('--rot', (i % 2 ? -4 : 4) + 'deg');
+      row.addEventListener('pointermove', e => {
+        const r = row.getBoundingClientRect();
+        row.style.setProperty('--mx', Math.min(r.width - 180, Math.max(180, e.clientX - r.left)) + 'px');
+      });
+    });
+  }
+
   /* ---------- Frame ---------- */
   const tick = () => {
     if (smooth && active) {

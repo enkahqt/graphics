@@ -3,9 +3,8 @@
    ========================================================= */
 
 /* ---------- Schriften (selbst gehostet, OFL) ---------- */
-@font-face { font-family: "Fraunces"; src: url(../fonts/fraunces-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Fraunces"; src: url(../fonts/fraunces-latin-800-normal.woff2) format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
-@font-face { font-family: "Fraunces"; src: url(../fonts/fraunces-latin-500-italic.woff2) format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url(../fonts/fraunces-latin-full-normal.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url(../fonts/fraunces-latin-full-italic.woff2) format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
 @font-face { font-family: "Inter Tight"; src: url(../fonts/inter-tight-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Inter Tight"; src: url(../fonts/inter-tight-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Inter Tight"; src: url(../fonts/inter-tight-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
@@ -777,3 +776,107 @@ input[type="range"]:active::-webkit-slider-thumb { box-shadow: 0 0 0 12px rgba(2
   .js .curtain { clip-path: none; }
   .work { height: auto; }
 }
+
+
+/* =========================================================
+   Version 4: Fotos, Abschnittsmarken, Disziplinen, variable Schrift
+   ========================================================= */
+
+/* Seitenwechsel weich überblenden (View Transitions) */
+@view-transition { navigation: auto; }
+.nav__logo img { view-transition-name: logo; }
+
+/* ---------- Abschnittsmarke: eingekreiste Zahl wie im Logo ---------- */
+.mark { display: flex; align-items: center; gap: 18px; margin: 0 0 clamp(26px, 3vw, 48px); }
+.mark__n { position: relative; flex: none; display: grid; place-items: center; width: 58px; height: 58px; font: 400 27px/1 var(--serif); font-variation-settings: "opsz" 144; letter-spacing: -.03em; font-variant-numeric: lining-nums; }
+.mark__n svg { position: absolute; inset: -5%; width: 110%; height: 110%; max-width: none; overflow: visible; }
+.mark__n path { fill: none; stroke: var(--gold); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s var(--ease-io) .25s; }
+.mark.is-in .mark__n path, .aperture .mark__n path, .finale .mark__n path, html:not(.js) .mark__n path { stroke-dashoffset: 0; }
+.mark__t { font: 500 italic clamp(19px, 1.5vw, 24px)/1 var(--serif); color: var(--soft-l); }
+.mark.is-light .mark__t { color: var(--soft-d); }
+.mark.is-light .mark__n path { stroke: var(--gold-l); }
+
+/* ---------- Hero mit Foto ---------- */
+.hero__photo { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: var(--green-deep); }
+.hero__photo img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 60%; transform: scale(calc(1.06 + var(--exit, 0) * .1)); filter: saturate(.92) brightness(calc(.95 - var(--abs, 0) * .25)); will-change: transform; }
+.hero::before {
+  background:
+    linear-gradient(90deg, rgba(14, 26, 22, .86) 0%, rgba(14, 26, 22, .5) 40%, rgba(14, 26, 22, .05) 72%),
+    linear-gradient(0deg, rgba(14, 26, 22, .92) 0%, rgba(14, 26, 22, .35) 26%, rgba(14, 26, 22, 0) 48%),
+    linear-gradient(180deg, rgba(14, 26, 22, .6) 0%, rgba(14, 26, 22, 0) 24%);
+}
+.hero__kicker { margin: 0 0 22px; font: 500 italic clamp(19px, 1.6vw, 26px)/1 var(--serif); color: var(--gold-l); }
+.hero .hero__kicker.rv { --d: .4s; }
+
+/* ---------- Disziplinen ---------- */
+.disc { background: var(--paper); }
+.disc__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-l); }
+.disc__row { position: relative; display: grid; gap: 12px; padding: 30px 0 34px; border-bottom: 1px solid var(--line-l); }
+.disc__name { margin: 0; font: 300 clamp(44px, 8.6vw, 164px)/.92 var(--serif); font-variation-settings: "opsz" 144; letter-spacing: -.045em; white-space: nowrap; transition: font-weight .6s var(--ease), transform .6s var(--ease), color .4s; }
+.disc__desc { margin: 0; color: var(--soft-l); max-width: 34em; }
+.disc__price { margin: 0; font: 500 italic 20px var(--serif); color: var(--gold); white-space: nowrap; }
+.disc__img { margin: 6px 0 0; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; }
+.disc__img img { width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 960px) {
+  .disc__row { grid-template-columns: minmax(0, 1fr) minmax(0, 30ch) 150px; align-items: center; gap: 48px; padding: 22px 0 28px; transition: opacity .5s var(--ease); }
+  .disc__price { text-align: right; }
+  .disc__img { position: absolute; z-index: 3; left: var(--mx, 50%); top: 50%; width: min(340px, 26vw); aspect-ratio: auto; margin: 0; pointer-events: none; opacity: 0; transform: translate(-50%, -50%) rotate(-6deg) scale(.7); transition: opacity .45s var(--ease), transform .7s var(--ease); box-shadow: 0 40px 80px -30px rgba(21, 38, 33, .6); }
+  .disc__img img { height: auto; }
+  @media (hover: hover) {
+    .disc__list:hover .disc__row { opacity: .28; }
+    .disc__list .disc__row:hover { opacity: 1; }
+    .disc__row:hover .disc__name { font-weight: 800; transform: translateX(22px); }
+    .disc__row:hover .disc__img { opacity: 1; transform: translate(-50%, -50%) rotate(var(--rot, 3deg)) scale(1); }
+  }
+  @media (hover: none) { .disc__img { display: none; } }
+}
+
+/* ---------- Blende mit Foto ---------- */
+.aperture__photo { position: absolute; inset: 0; overflow: hidden; }
+.aperture__photo img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 70%; }
+.aperture__photo--blur img { filter: blur(calc(var(--blur, 0) * 1px)); transform: scale(1.06); }
+.aperture__photo--sharp { -webkit-mask-image: linear-gradient(to top, #000 0%, #000 22%, transparent 48%); mask-image: linear-gradient(to top, #000 0%, #000 22%, transparent 48%); }
+.aperture__photo--sharp img { transform: scale(1.06); }
+
+/* ---------- Studio ---------- */
+.about__facts { list-style: none; margin: 32px 0 0; padding: 0; border-top: 1px solid var(--line-l); }
+.about__facts li { display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line-l); color: var(--soft-l); }
+.about__facts b { font: 500 italic 17px var(--serif); color: var(--gold); }
+.about__img::after { display: none; }
+
+/* ---------- Notiz im Finale ---------- */
+.note--finale { display: block; margin-top: 18px; opacity: var(--sunk, 0); }
+
+/* ---------- Variable Schrift: Gewicht folgt dem Scrollen ---------- */
+.statement__line { font-variation-settings: "opsz" 144; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .statement__line:not(.statement__line--gold) { animation: wght-in linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+    .stat__n { animation: wght-in linear both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
+    .finale__num { animation: none; }
+  }
+}
+@keyframes wght-in { from { font-weight: 150; } to { font-weight: 900; } }
+
+
+/* ---------- Feinschliff Version 4 ---------- */
+/* Statische Fraunces nur für Outline-Schrift (variable Schrift zeigt dort Überlappungen) */
+@font-face { font-family: "Fraunces Outline"; src: url(../fonts/fraunces-latin-800-normal.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+.opener__word, .finale__num, .marquee span em { font-family: "Fraunces Outline", var(--serif); font-weight: 800; font-style: normal; }
+
+/* Die Display-Schnitte laufen enger: Abstände anpassen */
+.h2, .hero__title, .finale__title, .statement__line, .disc__name, .manifest__text, .footer__claim, .menu nav a, .marquee span { letter-spacing: -.028em; word-spacing: .07em; font-variation-settings: "opsz" 144; }
+.hero__title { font-size: clamp(58px, 11vw, 210px); letter-spacing: -.032em; }
+.stat__n, .card__price, .card__name, .aperture__f { letter-spacing: -.02em; }
+
+/* Sucher-Daten nach unten, damit sie die Zeile über der Headline nicht berühren */
+.hud__meta { top: auto; bottom: 14px; }
+.hero__photo img { object-position: 50% 38%; }
+
+/* Vorhang auf dem Bild statt auf dem Rahmen (sonst erkennt der Browser den Rahmen nicht als sichtbar) */
+.js .curtain { clip-path: none; }
+.js .curtain img { clip-path: inset(0 0 100% 0); transform: scale(1.18); transition: clip-path 1.5s var(--ease-io) .1s, transform 2s var(--ease) .1s; }
+.js .curtain.is-in img, .js .is-in .curtain img { clip-path: inset(0 0 0 0); transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .js .curtain img { clip-path: none; } }
+
+.about__grid { align-items: start; }
