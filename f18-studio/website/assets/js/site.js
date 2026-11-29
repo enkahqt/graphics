@@ -128,7 +128,9 @@
       nav.classList.toggle('is-hidden', !menuOpen && y > h * 0.9 && y > lastY + 2);
       if (y < lastY - 2) nav.classList.remove('is-hidden');
     }
-    actionbar && actionbar.classList.toggle('is-visible', y > h * 0.6);
+    const opEl = document.querySelector('.opener');
+    const abFrom = opEl ? opEl.offsetTop + opEl.offsetHeight - h * .5 : h * .6;
+    actionbar && actionbar.classList.toggle('is-visible', y > abFrom);
     lastY = y;
 
     // Parallax im Hero
