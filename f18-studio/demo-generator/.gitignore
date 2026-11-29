@@ -1,0 +1,5 @@
+node_modules/
+demos/*/_website.png
+demos/*/kalender.html
+demos/*/kalender.pdf
+demos/*/bild-*

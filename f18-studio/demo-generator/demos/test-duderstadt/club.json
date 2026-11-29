@@ -1,0 +1,20 @@
+{
+  "name": "Golfclub Rittergut Rothenberger Haus e.V.",
+  "website": "golf-duderstadt.de",
+  "quelle": "http://localhost:8765/",
+  "logo": "logo.png",
+  "bilder": [
+    "bild-1.webp",
+    "bild-2.webp",
+    "bild-3.webp",
+    "bild-4.webp"
+  ],
+  "farben": {
+    "primaer": "#005958",
+    "akzent": "#c8a14a",
+    "tinte": "#005858"
+  },
+  "serif": true,
+  "schrift_website": "Fraunces, Georgia, \"Times New Roman\", serif",
+  "saison": 2027
+}
