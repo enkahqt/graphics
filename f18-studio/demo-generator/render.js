@@ -63,7 +63,7 @@ function html(club, clubDir, turniere) {
   .kicker{font:600 12px 'Inter Tight';letter-spacing:.28em;text-transform:uppercase;opacity:.9;margin-bottom:10px}
   h1{font-family:${head};font-weight:700;font-size:68px;line-height:.98;letter-spacing:-.01em}
   h1 span{display:block;color:${mix(F.akzent, '#ffffff', 0.15)}}
-  .logo{position:absolute;right:56px;top:300px;z-index:3;width:124px;height:124px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:20px}
+  .logo{position:absolute;right:56px;top:300px;z-index:3;width:124px;height:124px;border-radius:50%;background:${club.logo_hell ? F.primaer : '#fff'};display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:20px}
   .logo img{max-width:100%;max-height:100%;object-fit:contain}
   .body{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;padding:40px 56px 0}
   .month{margin-bottom:14px}

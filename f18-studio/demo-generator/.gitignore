@@ -1,4 +1,7 @@
 node_modules/
+# echte Club-Demos nicht einchecken (fremde Logos/Bilder), nur das Testbeispiel
+demos/*
+!demos/test-duderstadt/
 demos/*/_website.png
 demos/*/kalender.html
 demos/*/kalender.pdf
