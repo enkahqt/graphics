@@ -33,6 +33,56 @@
     if (reduce) words.forEach(w => w.classList.add('on'));
   }
 
+  /* ---------- Schrift auf volle Breite einpassen ---------- */
+  const fits = $$('[data-fit]');
+  const fit = () => {
+    fits.forEach(el => {
+      const box = el.closest('h1, h2');
+      if (!box || !el.offsetParent) return;
+      const cs = getComputedStyle(box);
+      const w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      el.style.fontSize = '100px';
+      const tw = el.getBoundingClientRect().width;
+      if (tw > 0) el.style.fontSize = Math.min(100 * w / tw * 0.97, innerHeight * 0.42).toFixed(1) + 'px';
+    });
+    dispatchEvent(new Event('f18:fit'));
+  };
+  fit();
+  addEventListener('resize', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  addEventListener('load', fit);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fit);
+  [300, 1200, 2600].forEach(t => setTimeout(fit, t));
+
+  /* ---------- Vorher / Nachher ---------- */
+  const cmp = $('.cmp');
+  if (cmp) {
+    const range = $('.cmp__range', cmp);
+    let touched = false;
+    const set = v => cmp.style.setProperty('--pos', v + '%');
+    range.addEventListener('input', () => { touched = true; set(range.value); });
+    set(range.value);
+    if ('IntersectionObserver' in window && !reduce) {
+      const co = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        co.disconnect();
+        const t0 = performance.now() + 400, dur = 2600;
+        const run = now => {
+          if (touched) return;
+          const k = Math.min(1, Math.max(0, (now - t0) / dur));
+          const v = 50 + Math.sin(k * Math.PI * 2) * 32 * (1 - k * .15);
+          range.value = v; set(v.toFixed(1));
+          if (k < 1) requestAnimationFrame(run); else { range.value = 50; set(50); }
+        };
+        requestAnimationFrame(run);
+      }, { threshold: .55 });
+      co.observe(cmp);
+    }
+  }
+
+  /* ---------- Kapitel: Fortschritt als --p ---------- */
+  const chapters = reduce ? [] : $$('[data-progress]');
+
   /* ---------- Galerie: Höhe für den seitlichen Lauf ---------- */
   const work = $('.work');
   const track = work && $('.work__track', work);
@@ -142,6 +192,11 @@
       const n = Math.round(p * words.length);
       for (let i = 0; i < words.length; i++) words[i].classList.toggle('on', i < n);
     }
+    chapters.forEach(c => {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < -h || r.top > h * 2) return;
+      c.style.setProperty('--p', clamp((h * .55 - r.top) / (r.height - h * .45)).toFixed(3));
+    });
     if (work && travel > 0) {
       const r = work.getBoundingClientRect();
       const p = clamp(-r.top / (r.height - h));

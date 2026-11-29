@@ -21,6 +21,16 @@ Erzeugt `index.html`, `impressum.html`, `datenschutz.html`, `sitemap.xml` und `r
 
 Bilder im Inhalt: `{{IMG name | Alt-Text | sizes | Seitenverhältnis}}` wird zu `<img srcset>` aus `assets/img/name-<breite>.webp`.
 
+## Aufbau der Startseite
+
+Poster-Abschnitte über die volle Breite, Überschriften werden per Skript exakt auf die Breite eingepasst (`data-fit`). Keine Leistungslisten: jede Disziplin ist eine eigene Szene.
+
+1. Hero: Schrift von Rand zu Rand, das Foto sitzt im Kreis aus dem Logo und öffnet sich beim Scrollen wie eine Blende. Danach Ball aus der Schachtel, Tee, Abschlag.
+2. Manifest auf Goldfläche, Wort für Wort.
+3. Website: Vorher/Nachher-Schieber mit zwei gebauten Beispielseiten (erfundener Club „Mustertal“).
+4. Fotografie und Film & Drohne: je ein Vollbild-Kapitel, das Bild wächst beim Scrollen auf.
+5. Arbeiten (seitlicher Lauf), Pakete als gestapelte Karten, Ablauf, Betreuung mit Cockpit-Demo, Name (Blende), Studio, Fragen, Loch 18, Kontakt („Das 19. Loch“).
+
 ## Bilder: im Moment Stockfotos
 
 Alle Fotos sind **Stockfotos von Pexels** (freie Pexels-Lizenz) und dienen nur als Stellvertreter, damit man sieht, wie die Seite mit echten Bildern wirkt. **Vor dem Livegang durch eigene Fotos ersetzen**, die Seite verspricht „echte Bilder statt Bilddatenbank“.

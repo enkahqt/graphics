@@ -257,6 +257,7 @@
 
   const relayout = () => { layout(); };
   addEventListener('resize', relayout);
+  addEventListener('f18:fit', () => setTimeout(relayout, 50));
   addEventListener('load', relayout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
   layout();
