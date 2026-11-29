@@ -68,6 +68,7 @@ Alle Website-Pakete enthalten: Konzept, Design im Club-Look für Computer, Table
 | Greenfee & Mitgliedschaft als Wege | – | ✓ | ✓ | ✓ |
 | Hotel, Events, Golfpakete | – | – | – | ✓ |
 | **Fotografie** | Porträt-/Detail-Shooting 2 Std. | halber Tag (ca. 30 Bilder) | **ganzer Tag (50–70 Bilder)** | ganzer Tag + Folgetermin |
+| **Drohne** | – | optional (+390 €) | **Luftbilder inklusive (ca. 15)** | Luftbilder + Platzfilm inklusive |
 | Livegang | ca. 4 Wochen | ca. 6–8 Wochen | ca. 6–8 Wochen | nach Absprache |
 | **Preis** | **3.900 €** | **6.900 €** | **7.900 €** | **ab 9.900 €** |
 
@@ -90,7 +91,18 @@ Für Clubs mit guter Website, Hotels, Marken und alle, die „nur“ Bilder brau
 | **Turnier & Event** | halber Tag bei Turnier, Clubmeisterschaft, Firmen-Event; Bilder am nächsten Tag | 790 € |
 | **Marken & Produkte** | Tagessatz auf dem Platz, Nutzung für Werbung gesondert | ab 1.900 € |
 
-Optional: Drohnenaufnahmen nur mit gültigem Kenntnisnachweis und Versicherung (vor dem Angebot prüfen). Anfahrt ab 100 km: 0,50 €/km.
+### Drohne
+
+| Paket | Inhalt | Preis |
+|---|---|---|
+| **Luftbilder als Zusatz** zu einem Shooting | ca. 1–2 Std. Flugzeit, ca. 15 bearbeitete Luftbilder (Platz, Clubhaus, Lage in der Landschaft) | +390 € |
+| **Luftbilder einzeln** | Anfahrt, Flug, ca. 25 Luftbilder | 790 € |
+| **Bahnen-Überflug** | alle 18 Löcher aus der Luft: je ein Foto und ein kurzer Clip pro Bahn, ideal für die Bahnen-Tour auf der Website und Social Media | 1.900 € |
+| **Platzfilm** | 60–90 Sek. Imagefilm aus Luft- und Bodenaufnahmen, mit Musik (lizenziert) | ab 2.400 € |
+
+Rahmen: Flüge nach EU-Drohnenverordnung mit Kenntnisnachweis und Drohnen-Haftpflicht, nur mit Zustimmung des Betreibers und früh morgens oder abends, wenn nicht gespielt wird (keine Flüge über Spielern). Wetterabhängig, Ersatztermin inklusive.
+
+Anfahrt ab 100 km: 0,50 €/km.
 
 ---
 
@@ -173,8 +185,8 @@ Im zweiten Jahr laufen die Abos voll: 8 Kunden × 220 € × 12 = **ca. 21.000 �
 |---|---|---|---|
 | Betreiberanlagen | Website-Check + Demo-Startseite | Club + Saison, Pflege Plus | Brief + Anruf, Pitch vor Ort |
 | Vereine | Website-Check | Club, Pflege | Brief an Vorstand, Präsentation in Vorstandssitzung |
-| Golfhotels | Fotografie (Saison-Abo) | Resort | Direktansprache Marketing, Referenzbilder |
-| Clubs mit guter Website | Saison-Shooting | Saison-Abo | Anschreiben mit eigenen Golffotos |
+| Golfhotels | Fotografie (Saison-Abo) + Luftbilder | Resort | Direktansprache Marketing, Referenzbilder |
+| Clubs mit guter Website | Saison-Shooting oder Bahnen-Überflug | Saison-Abo | Anschreiben mit eigenen Golffotos |
 | Golflehrer & Indoor | Porträt-Shooting | Kompakt | persönlich auf den Anlagen der Kunden, Empfehlung |
 | Turniere & Firmen | Event-Shooting | Wiederholung jedes Jahr | Sponsoren und Clubs fragen |
 
@@ -182,7 +194,7 @@ Im zweiten Jahr laufen die Abos voll: 8 Kunden × 220 € × 12 = **ca. 21.000 �
 
 ## Offene Punkte
 
-- Drohne: Kenntnisnachweis und Versicherung vorhanden?
+- Drohne: Nachweise (Kenntnisnachweis A1/A3 bzw. A2, Haftpflicht, ggf. eID-Registrierung) griffbereit halten und im Angebot erwähnen
 - Baukasten aus dem Duderstadt-Projekt ableiten (technische Basis für alle Club-Websites)
 - Angebotsvorlage (Google Docs) auf die neuen Pakete umstellen
 - Website-Check als Vorlage gestalten (1 Seite, F18-Design)
