@@ -10,3 +10,7 @@ Logos und Daten der Clubs nicht ins Repository legen (öffentlich).
 ## Moderne Variante
 
 `python3 render_modern.py club.json osm.xml lageplan.svg logo.png qr.svg out.pdf` mit Mini-Bahngrafik in jeder Zeile (`minibahn.py`, gleicher Maßstab für alle Bahnen). Lageplan dafür: `python3 lageplan.py osm.xml lageplan.svg 140 92 --oben 12`.
+
+## Variante 3 (noch moderner)
+
+`python3 render_v3.py club.json osm.xml lageplan.svg logo.png qr.svg out.pdf`: Club-Farbe (`farbe` im JSON), Ergebnisfelder als Kästchen auf getöntem Feld, Rückseite mit Karte im Panel und großen Kennzahlen.

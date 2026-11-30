@@ -4,18 +4,299 @@
  "web": "golf-duderstadt.de",
  "qr": "https://www.golf-duderstadt.de/",
  "tel": "05529 8995",
- "tees": [{"g":"Herren","farbe":"#ffffff","name":"Weiß"},{"g":"Herren","farbe":"#f2c230","name":"Gelb"},{"g":"Herren","farbe":"#3d7fd1","name":"Blau"},{"g":"Damen","farbe":"#3d7fd1","name":"Blau"},{"g":"Damen","farbe":"#e2332b","name":"Rot"}],
+ "tees": [
+  {
+   "g": "Herren",
+   "farbe": "#ffffff",
+   "name": "Weiß"
+  },
+  {
+   "g": "Herren",
+   "farbe": "#f2c230",
+   "name": "Gelb"
+  },
+  {
+   "g": "Herren",
+   "farbe": "#3d7fd1",
+   "name": "Blau"
+  },
+  {
+   "g": "Damen",
+   "farbe": "#3d7fd1",
+   "name": "Blau"
+  },
+  {
+   "g": "Damen",
+   "farbe": "#e2332b",
+   "name": "Rot"
+  }
+ ],
  "loecher": [
-  [1,[359,344,315,315,298],5,4],[2,[150,140,132,132,123],15,3],[3,[447,428,394,394,376],9,5],[4,[349,334,307,307,292],7,4],[5,[384,369,338,338,324],3,4],
-  [6,[329,315,292,292,279],11,4],[7,[171,158,150,150,137],17,3],[8,[409,393,361,361,346],1,4],[9,[509,489,447,447,430],13,5],
-  [10,[350,350,339,339,339],2,4],[11,[504,504,386,386,386],6,5],[12,[115,115,95,95,95],18,3],[13,[334,334,294,294,294],14,4],[14,[405,405,373,373,373],12,4],
-  [15,[288,288,251,251,251],16,4],[16,[438,438,387,387,387],10,5],[17,[184,184,168,168,168],8,3],[18,[396,396,352,352,352],4,4]],
- "cr": ["73,7","72,9","69,9","75,7","74,8"], "slope": [132,131,122,131,130],
+  [
+   1,
+   [
+    359,
+    344,
+    315,
+    315,
+    298
+   ],
+   5,
+   4
+  ],
+  [
+   2,
+   [
+    150,
+    140,
+    132,
+    132,
+    123
+   ],
+   15,
+   3
+  ],
+  [
+   3,
+   [
+    447,
+    428,
+    394,
+    394,
+    376
+   ],
+   9,
+   5
+  ],
+  [
+   4,
+   [
+    349,
+    334,
+    307,
+    307,
+    292
+   ],
+   7,
+   4
+  ],
+  [
+   5,
+   [
+    384,
+    369,
+    338,
+    338,
+    324
+   ],
+   3,
+   4
+  ],
+  [
+   6,
+   [
+    329,
+    315,
+    292,
+    292,
+    279
+   ],
+   11,
+   4
+  ],
+  [
+   7,
+   [
+    171,
+    158,
+    150,
+    150,
+    137
+   ],
+   17,
+   3
+  ],
+  [
+   8,
+   [
+    409,
+    393,
+    361,
+    361,
+    346
+   ],
+   1,
+   4
+  ],
+  [
+   9,
+   [
+    509,
+    489,
+    447,
+    447,
+    430
+   ],
+   13,
+   5
+  ],
+  [
+   10,
+   [
+    350,
+    350,
+    339,
+    339,
+    339
+   ],
+   2,
+   4
+  ],
+  [
+   11,
+   [
+    504,
+    504,
+    386,
+    386,
+    386
+   ],
+   6,
+   5
+  ],
+  [
+   12,
+   [
+    115,
+    115,
+    95,
+    95,
+    95
+   ],
+   18,
+   3
+  ],
+  [
+   13,
+   [
+    334,
+    334,
+    294,
+    294,
+    294
+   ],
+   14,
+   4
+  ],
+  [
+   14,
+   [
+    405,
+    405,
+    373,
+    373,
+    373
+   ],
+   12,
+   4
+  ],
+  [
+   15,
+   [
+    288,
+    288,
+    251,
+    251,
+    251
+   ],
+   16,
+   4
+  ],
+  [
+   16,
+   [
+    438,
+    438,
+    387,
+    387,
+    387
+   ],
+   10,
+   5
+  ],
+  [
+   17,
+   [
+    184,
+    184,
+    168,
+    168,
+    168
+   ],
+   8,
+   3
+  ],
+  [
+   18,
+   [
+    396,
+    396,
+    352,
+    352,
+    352
+   ],
+   4,
+   4
+  ]
+ ],
+ "cr": [
+  "73,7",
+  "72,9",
+  "69,9",
+  "75,7",
+  "74,8"
+ ],
+ "slope": [
+  132,
+  131,
+  122,
+  131,
+  130
+ ],
  "regeln": [
-  ["Aus", "weiße Pfosten"], ["Penalty Area frontal", "gelbe Pfosten"], ["Penalty Area seitlich", "rote Pfosten"],
-  ["Steine im Bunker", "bewegliche Hemmnisse"], ["Boden in Ausbesserung", "blaue Pfosten, blaue Linien"],
-  ["Unbewegliche Hemmnisse", "Bewässerung, Schutzhütten, Fahrweg Loch 18 mit Böschung"],
-  ["Erleichterung Pflicht", "Neuanpflanzungen, angepflockte Bäume, Gießränder, blau-weiße Pfosten"],
-  ["Biotope", "grüne Kappen und Schilder: Betreten verboten, Drop Area nutzen"]],
- "etikette": "Divots zurücklegen, Pitchmarken ausbessern, Bunker harken. Keine Rangebälle auf den Platz. Schnellere Flights durchlassen. Keine Carts auf Abschläge, Grüns und Vorgrüns. Platzarbeiten haben immer Vorrang."
+  [
+   "Aus",
+   "weiße Pfosten"
+  ],
+  [
+   "Penalty Area frontal",
+   "gelbe Pfosten"
+  ],
+  [
+   "Penalty Area seitlich",
+   "rote Pfosten"
+  ],
+  [
+   "Steine im Bunker",
+   "bewegliche Hemmnisse"
+  ],
+  [
+   "Boden in Ausbesserung",
+   "blaue Pfosten, blaue Linien"
+  ],
+  [
+   "Unbewegliche Hemmnisse",
+   "Bewässerung, Schutzhütten, Fahrweg Loch 18 mit Böschung"
+  ],
+  [
+   "Erleichterung Pflicht",
+   "Neuanpflanzungen, angepflockte Bäume, Gießränder, blau-weiße Pfosten"
+  ],
+  [
+   "Biotope",
+   "grüne Kappen und Schilder: Betreten verboten, Drop Area nutzen"
+  ]
+ ],
+ "etikette": "Divots zurücklegen, Pitchmarken ausbessern, Bunker harken. Keine Rangebälle auf den Platz. Schnellere Flights durchlassen. Keine Carts auf Abschläge, Grüns und Vorgrüns. Platzarbeiten haben immer Vorrang.",
+ "farbe": "#106058"
 }
