@@ -32,19 +32,20 @@ CSS = f'''
 .pg{{width:148mm;height:210mm;padding:7mm 6mm 6mm;position:relative;background:#fff;page-break-after:always;overflow:hidden}}
 .top{{display:flex;align-items:center;gap:4mm;padding:0 0 3.2mm;border-bottom:.9pt solid #0a120d;position:relative}}
 .top:after{{content:'';position:absolute;left:0;right:0;bottom:-1.3mm;border-bottom:.3pt solid #0a120d}}
-.top img.logo{{width:18mm;height:18mm}}
+.top img.logo{{width:21mm;height:21mm;object-fit:contain}}
 .top .t1{{font-size:6pt;letter-spacing:.22em;text-transform:uppercase;color:#5f6a62;font-weight:600}}
-.top .t2{{font-size:14.5pt;font-weight:600;line-height:1.05;letter-spacing:-.015em;margin-top:.9mm;color:#0a120d}}
+.top .t2{{font-size:15.5pt;font-weight:600;line-height:1.05;letter-spacing:-.015em;margin-top:.9mm;color:#0a120d}}
 .top .t3{{font-size:6.6pt;letter-spacing:.3em;text-transform:uppercase;margin-top:1.3mm;color:#1b2a21}}
 .top .qr{{margin-left:auto;text-align:center;font-size:4.8pt;color:#5f6a62;line-height:1.25;letter-spacing:.04em}}
 .top .qr img{{width:11mm;height:11mm;display:block;margin:0 auto .9mm}}
-.fields{{display:grid;grid-template-columns:1.3fr 1fr;gap:1.6mm 4mm;margin:5mm 0 3mm;font-size:6pt;color:#5f6a62}}
-.f{{border-bottom:.5pt solid #0a120d;padding-bottom:3.6mm;position:relative}}.f > span{{position:absolute;left:0;top:0}}
-.pick{{display:inline-flex;align-items:center;gap:.6mm;margin-right:2mm}}.pick i{{font-style:normal;font-size:5.5pt}}
+.fields{{display:grid;grid-template-columns:1.3fr 1fr;gap:2mm 4mm;margin:3.6mm 0 3mm;font-size:6pt;color:#5f6a62}}
+.f{{border-bottom:.5pt solid #0a120d;height:7.4mm;position:relative}}
+.tees{{display:flex;align-items:center;gap:0;font-size:6pt;color:#5f6a62;margin:-.4mm 0 3mm}}.tees>span:first-child{{margin-right:3.5mm}}.tees .line{{display:inline-block;width:22mm;border-bottom:.5pt solid #0a120d;height:3.5mm;margin-left:2mm}}.f > span{{position:absolute;left:0;top:0}}
+.pick{{display:inline-flex;align-items:center;gap:.7mm;margin-right:3.2mm}}.pick i{{font-style:normal;font-size:5.5pt}}
 table{{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}}
 th{{font-size:5.6pt;font-weight:600;color:#5f6a62;text-transform:uppercase;letter-spacing:.06em;padding:.6mm 0}}
 th.grp{{border-bottom:.5pt solid #b9bdb3}}
-td{{height:6mm;text-align:center;font-size:7.5pt;border-bottom:.4pt solid #d5d5cb}}
+td{{height:5.35mm;text-align:center;font-size:7.5pt;border-bottom:.4pt solid #d5d5cb}}
 td.n{{font-weight:600;text-align:left;padding-left:1.2mm}}
 td.len{{width:8.6mm;color:#1b2a21}}td.hcp{{width:7mm;color:#5f6a62;font-size:6.6pt}}td.par{{width:7mm;font-weight:600}}
 td.w{{background:#fff;border-left:.4pt solid #d5d5cb}}
@@ -56,7 +57,7 @@ tr.gap td{{height:2mm;border:none;background:none}}
 tr.rating td{{font-size:6.6pt;color:#5f6a62;height:4.6mm}}tr.rating td.lab{{font-size:6pt;text-transform:uppercase;letter-spacing:.06em}}
 .dot{{display:inline-block;width:2.6mm;height:2.6mm;border-radius:50%;border:.4pt solid #0a120d;vertical-align:middle}}
 th.tee{{padding-bottom:1mm}}
-.sig{{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:5mm;font-size:5.8pt;color:#5f6a62}}.sig div{{border-top:.5pt solid #0a120d;padding-top:.8mm}}
+.sig{{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:4.5mm;font-size:5.8pt;color:#5f6a62}}.sig div{{border-top:.5pt solid #0a120d;padding-top:.8mm}}
 .foot{{position:absolute;left:7mm;right:7mm;bottom:4mm;display:flex;justify-content:space-between;font-size:5.2pt;color:#93a498}}
 h2{{font-size:13pt;font-weight:600;letter-spacing:-.02em;margin:0 0 2mm}}
 .map{{background:#f6f6f1;border-radius:2.5mm;padding:2mm;margin-bottom:3.5mm}}.map svg{{width:100%;height:auto;display:block}}
@@ -79,8 +80,7 @@ COLS = '<colgroup><col style="width:8mm">' + ''.join('<col style="width:9.4mm">'
 P1 = f'''<div class="pg">
 <div class="top"><img class="logo" src="{LOGO}"><div><div class="t1">Golfclub</div><div class="t2">{html.escape(c['kurz'])}</div><div class="t3">Scorekarte</div></div>
 <div class="qr"><img src="{QR}">Platzstatus</div></div>
-<div class="fields"><div class="f"><span>Wettspiel / Datum</span></div><div class="f"><span>Abschlag</span><div style="position:absolute;left:14mm;top:-.6mm;display:flex">{teepick}</div></div>
-<div class="f"><span>Spieler</span></div><div class="f"><span>Vorgabe / Spielvorgabe</span></div></div>
+<div class="fields"><div class="f"><span>Wettspiel</span></div><div class="f"><span>Datum</span></div><div class="f"><span>Spieler</span></div><div class="f"><span>Vorgabe / Spielvorgabe</span></div></div><div class="tees"><span>Abschlag</span>{teepick}<span style="margin-left:auto">Startzeit</span><i class="line"></i></div>
 <table>{COLS}<thead><tr><th></th>{ghead}<th></th><th></th><th colspan="5" class="grp">Ergebnis</th></tr>
 <tr><th style="text-align:left;padding-left:1.4mm">Loch</th>{head_tees}<th>HCP</th><th>Par</th><th>Spieler</th><th></th><th></th><th></th><th>Zähler</th></tr></thead>
 <tbody>{rows(front)}{total('Out', front, 'OUT')}<tr class="gap"><td colspan="{8+len(T)}"></td></tr>{rows(back)}{total('In', back, 'IN')}{total('Total', L, 'TOTAL')}{cr}{sl}</tbody></table>
