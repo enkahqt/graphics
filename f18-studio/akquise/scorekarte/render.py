@@ -29,8 +29,8 @@ CSS = f'''
 @font-face{{font-family:IT;font-weight:600;src:url({FONTS}/InterTight-SemiBold.ttf)}}
 @page{{size:148mm 210mm;margin:0}}
 *{{box-sizing:border-box}}body{{margin:0;font-family:IT,Arial,sans-serif;font-weight:500;color:#0a120d;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-.pg{{width:148mm;height:210mm;padding:7mm 7mm 6mm;position:relative;background:#f3f2ec;page-break-after:always;overflow:hidden}}
-.top{{display:flex;align-items:center;gap:3.5mm;background:#0a120d;color:#f3f2ec;margin:-7mm -7mm 0;padding:5mm 7mm 4.5mm}}
+.pg{{width:148mm;height:210mm;padding:7mm 6mm 6mm;position:relative;background:#f3f2ec;page-break-after:always;overflow:hidden}}
+.top{{display:flex;align-items:center;gap:3.5mm;background:#0a120d;color:#f3f2ec;margin:-7mm -6mm 0;padding:5mm 6mm 4.5mm}}
 .top img.logo{{width:17mm;height:17mm;border-radius:50%;background:#fff;object-fit:cover;transform:scale(1)}}
 .top .t1{{font-size:6.5pt;letter-spacing:.16em;text-transform:uppercase;color:#c9f26b;font-weight:600}}
 .top .t2{{font-size:15pt;font-weight:600;line-height:1.05;letter-spacing:-.02em;margin-top:.8mm}}
@@ -42,17 +42,17 @@ CSS = f'''
 table{{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}}
 th{{font-size:5.6pt;font-weight:600;color:#5f6a62;text-transform:uppercase;letter-spacing:.06em;padding:.6mm 0}}
 th.grp{{border-bottom:.5pt solid #b9bdb3}}
-td{{height:5.65mm;text-align:center;font-size:7.4pt;border-bottom:.4pt solid #d5d5cb}}
-td.n{{font-weight:600;width:7.5mm;text-align:left;padding-left:1.4mm}}
+td{{height:6mm;text-align:center;font-size:7.1pt;border-bottom:.4pt solid #d5d5cb}}
+td.n{{font-weight:600;text-align:left;padding-left:1.2mm}}
 td.len{{width:8.6mm;color:#1b2a21}}td.hcp{{width:7mm;color:#5f6a62;font-size:6.6pt}}td.par{{width:7mm;font-weight:600}}
 td.w{{background:#fff;border-left:.4pt solid #d5d5cb}}
-tr.sum td{{background:#0a120d;color:#f3f2ec;font-weight:600;border-bottom:none}}tr.sum td.w{{background:#1b2a21;border-left:.4pt solid #0a120d}}
-tr.sum td.hcp{{color:#c9f26b;font-size:6pt}}
+tr.sum td{{background:#0a120d;color:#f3f2ec;font-weight:600;border-bottom:none;font-size:6.7pt}}tr.sum td.w{{background:#1b2a21;border-left:.4pt solid #0a120d}}
+tr.sum td.hcp{{color:#c9f26b;font-size:4.8pt;letter-spacing:.04em}}
 tr.gap td{{height:2mm;border:none;background:none}}
 tr.rating td{{font-size:6.6pt;color:#5f6a62;height:4.6mm}}tr.rating td.lab{{font-size:6pt;text-transform:uppercase;letter-spacing:.06em}}
 .dot{{display:inline-block;width:2.6mm;height:2.6mm;border-radius:50%;border:.4pt solid #0a120d;vertical-align:middle}}
 th.tee{{padding-bottom:1mm}}
-.sig{{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:6mm;font-size:5.8pt;color:#5f6a62}}.sig div{{border-top:.5pt solid #0a120d;padding-top:.8mm}}
+.sig{{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:5mm;font-size:5.8pt;color:#5f6a62}}.sig div{{border-top:.5pt solid #0a120d;padding-top:.8mm}}
 .foot{{position:absolute;left:7mm;right:7mm;bottom:4mm;display:flex;justify-content:space-between;font-size:5.2pt;color:#93a498}}
 h2{{font-size:13pt;font-weight:600;letter-spacing:-.02em;margin:0 0 2mm}}
 .map{{background:#fff;border-radius:2.5mm;padding:2mm;margin-bottom:3.5mm}}.map svg{{width:100%;height:auto;display:block}}
@@ -71,7 +71,7 @@ def flag(pos, label):
     y = {'u': 13, 'm': 8.5, 'o': 4}[pos]
     return f'<div class="flag"><svg width="7mm" height="7mm" viewBox="0 0 16 18"><line x1="5" y1="2" x2="5" y2="17" stroke="#0a120d" stroke-width="1"/><path d="M5 2 L13 4.5 L5 7Z" fill="#e2332b"/><path d="M5 {y} L9.5 {y+1.6} L5 {y+3.2}Z" fill="#f2c230"/></svg><br>{label}</div>'
 MAPSVG = MAP.read_text()
-COLS = '<colgroup><col style="width:8mm">' + ''.join('<col style="width:8.4mm">' for _ in T) + '<col style="width:6.6mm"><col style="width:6.6mm">' + '<col>' * 5 + '</colgroup>'
+COLS = '<colgroup><col style="width:7mm">' + ''.join('<col style="width:7.3mm">' for _ in T) + '<col style="width:5.6mm"><col style="width:5.6mm">' + '<col>' * 5 + '</colgroup>'
 P1 = f'''<div class="pg">
 <div class="top"><img class="logo" src="{LOGO}"><div><div class="t1">Scorekarte</div><div class="t2">{html.escape(c['kurz'])}</div></div>
 <div class="qr"><img src="{QR}">Platzstatus<br>live</div></div>
@@ -79,7 +79,7 @@ P1 = f'''<div class="pg">
 <div class="f"><span>Spieler</span></div><div class="f"><span>Vorgabe / Spielvorgabe</span></div></div>
 <table>{COLS}<thead><tr><th></th>{ghead}<th></th><th></th><th colspan="5" class="grp">Ergebnis</th></tr>
 <tr><th style="text-align:left;padding-left:1.4mm">Loch</th>{head_tees}<th>HCP</th><th>Par</th><th>Spieler</th><th></th><th></th><th></th><th>Zähler</th></tr></thead>
-<tbody>{rows(front)}{total('Out', front, 'OUT')}<tr class="gap"><td colspan="14"></td></tr>{rows(back)}{total('In', back, 'IN')}{total('Total', L, 'TOTAL')}{cr}{sl}</tbody></table>
+<tbody>{rows(front)}{total('Out', front, 'OUT')}<tr class="gap"><td colspan="{8+len(T)}"></td></tr>{rows(back)}{total('In', back, 'IN')}{total('Total', L, 'TOTAL')}{cr}{sl}</tbody></table>
 <div class="sig"><div>Unterschrift Spieler</div><div>Unterschrift Zähler</div></div>
 <div class="foot"><span>{html.escape(c['name'])} · {c['web']} · Tel. {c['tel']}</span><span>Entwurf: F18 Studio</span></div></div>'''
 P2 = f'''<div class="pg">
