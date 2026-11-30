@@ -1,0 +1,8 @@
+# Scorekarte im Club-Look
+
+1. Lageplan aus OpenStreetMap: OSM-Ausschnitt (`api.openstreetmap.org/api/0.6/map?bbox=…`) laden, dann `python3 lageplan.py osm.xml lageplan.svg 134 98`.
+2. Clubdaten als JSON anlegen (Beispiel `duderstadt.json`: Abschläge, Längen, HCP, Par, CR/Slope, Platzregeln).
+3. Logo des Clubs (PNG) und QR-Code (SVG, z. B. mit `python3 -c "import qrcode…"`) bereitlegen.
+4. `python3 render.py club.json lageplan.svg logo.png qr.svg scorekarte.pdf` erzeugt A5, Vorder- und Rückseite.
+
+Logos und Daten der Clubs nicht ins Repository legen (öffentlich).
