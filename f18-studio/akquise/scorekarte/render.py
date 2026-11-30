@@ -38,14 +38,14 @@ CSS = f'''
 .top .t3{{font-size:6.6pt;letter-spacing:.3em;text-transform:uppercase;margin-top:1.3mm;color:#1b2a21}}
 .top .qr{{margin-left:auto;text-align:center;font-size:4.8pt;color:#5f6a62;line-height:1.25;letter-spacing:.04em}}
 .top .qr img{{width:11mm;height:11mm;display:block;margin:0 auto .9mm}}
-.fields{{display:grid;grid-template-columns:1.3fr 1fr;gap:2mm 4mm;margin:3.6mm 0 3mm;font-size:6pt;color:#5f6a62}}
+.fields{{display:grid;grid-template-columns:1.3fr 1fr;gap:2mm 4mm;margin:3.6mm 0 4mm;font-size:6pt;color:#5f6a62}}
 .f{{border-bottom:.5pt solid #0a120d;height:7.4mm;position:relative}}
 .tees{{display:flex;align-items:center;gap:0;font-size:6pt;color:#5f6a62;margin:-.4mm 0 3mm}}.tees>span:first-child{{margin-right:3.5mm}}.tees .line{{display:inline-block;width:22mm;border-bottom:.5pt solid #0a120d;height:3.5mm;margin-left:2mm}}.f > span{{position:absolute;left:0;top:0}}
 .pick{{display:inline-flex;align-items:center;gap:.7mm;margin-right:3.2mm}}.pick i{{font-style:normal;font-size:5.5pt}}
 table{{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}}
 th{{font-size:5.6pt;font-weight:600;color:#5f6a62;text-transform:uppercase;letter-spacing:.06em;padding:.6mm 0}}
 th.grp{{border-bottom:.5pt solid #b9bdb3}}
-td{{height:5.1mm;text-align:center;font-size:7.9pt;border-bottom:.4pt solid #d5d5cb}}
+td{{height:5.4mm;text-align:center;font-size:7.9pt;border-bottom:.4pt solid #d5d5cb}}
 td.n{{font-weight:600;text-align:left;padding-left:1.2mm}}
 td.len{{width:8.6mm;color:#1b2a21}}td.hcp{{width:7mm;color:#5f6a62;font-size:6.6pt}}td.par{{width:7mm;font-weight:600}}
 td.w{{background:#fff;border-left:.4pt solid #d5d5cb}}
@@ -86,7 +86,7 @@ COLS = '<colgroup><col style="width:9mm">' + ''.join('<col style="width:13mm">' 
 P1 = f'''<div class="pg">
 <div class="top"><img class="logo" src="{LOGO}"><div><div class="t1">Golfclub</div><div class="t2">{html.escape(c['kurz'])}</div><div class="t3">Scorekarte</div></div>
 <div class="qr"><img src="{QR}">Platzstatus</div></div>
-<div class="fields"><div class="f"><span>Wettspiel</span></div><div class="f"><span>Datum</span></div><div class="f"><span>Spieler</span></div><div class="f"><span>Vorgabe / Spielvorgabe</span></div></div><div class="tees"><span>Abschlag</span>{teepick}<span style="margin-left:auto">Startzeit</span><i class="line"></i></div>
+<div class="fields"><div class="f"><span>Wettspiel</span></div><div class="f"><span>Datum</span></div><div class="f"><span>Spieler</span></div><div class="f"><span>Vorgabe / Spielvorgabe</span></div></div>
 <table>{COLS}<thead><tr><th></th>{ghead}<th></th><th></th><th colspan="5" class="grp">Ergebnis</th></tr>
 <tr><th style="text-align:left;padding-left:1.4mm">Loch</th>{head_tees}<th>HCP</th><th>Par</th><th>Spieler</th><th></th><th></th><th></th><th>Zähler</th></tr></thead>
 <tbody>{rows(front)}{total('Out', front, 'OUT')}<tr class="gap"><td colspan="{8+len(T)}"></td></tr>{rows(back)}{total('In', back, 'IN')}{total('Total', L, 'TOTAL')}{cr}{sl}</tbody></table>
