@@ -36,17 +36,17 @@ body{{margin:0;font-family:IT,Arial,sans-serif;font-weight:500;color:#0a120d;fon
 .name{{font-size:19pt;font-weight:600;letter-spacing:-.03em;line-height:.98;margin-top:1mm}}
 .qr{{text-align:center;font-size:4.6pt;color:#6b766e;letter-spacing:.08em;text-transform:uppercase}}.qr img{{width:11.5mm;display:block;margin:0 auto .8mm}}
 .fields{{display:grid;grid-template-columns:1.3fr .9fr 1.3fr .9fr;gap:1.6mm;margin:5mm 0 4.2mm}}
-.f{{background:#eef2ef;border-radius:1.6mm;height:9.5mm;padding:1.3mm 1.8mm;font-size:5pt;letter-spacing:.16em;text-transform:uppercase;color:#6b766e}}
+.f{{background:#eef2ef;height:9.5mm;padding:1.3mm 1.8mm;font-size:5pt;letter-spacing:.16em;text-transform:uppercase;color:#6b766e}}
 table{{width:100%;table-layout:fixed;border-collapse:collapse}}
 th{{font-size:4.8pt;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#6b766e;padding:0 0 1.4mm;text-align:center}}
 th.l{{text-align:left}}th.tee i{{display:block;width:2.4mm;height:2.4mm;border-radius:50%;margin:0 auto .9mm;box-shadow:inset 0 0 0 .35pt rgba(10,18,13,.6)}}
-th.res{{background:#eef2ef;border-radius:1.6mm 1.6mm 0 0;padding-top:1.4mm}}
+th.res{{background:#eef2ef;padding-top:1.4mm}}
 td{{height:5.8mm;text-align:center;border-bottom:.35pt solid #e6e9e4;padding:0}}
 td.n{{text-align:left;font-size:11pt;font-weight:600;letter-spacing:-.03em}}
 td.b svg{{display:block;width:25mm;height:5.4mm}}
 td.par{{font-size:10pt;font-weight:600;color:{A}}}td.hcp{{font-size:5.8pt;color:#9aa39c}}
 td.len{{font-size:6.8pt;color:#3a463e}}
-td.w{{background:#eef2ef;border-bottom:none;padding:.45mm .3mm}}td.w div{{background:#fff;border-radius:.9mm;height:100%}}
+td.w{{background:#eef2ef;border-bottom:none;padding:.45mm .3mm}}td.w div{{background:#fff;height:100%}}
 td.w.first{{padding-left:.9mm}}td.w:last-child{{padding-right:.9mm}}
 tr.sum td{{height:6.2mm;border-bottom:none;border-top:.9pt solid {A}}}tr.sum td.w{{border-top:.9pt solid {A}}}
 tr.sum td.n{{font-size:5.6pt;letter-spacing:.24em;text-transform:uppercase;color:{A}}}tr.sum td.len{{font-weight:600;color:#0a120d;font-size:7pt}}
@@ -57,18 +57,18 @@ tr.rate td.lab{{text-align:right;font-size:5pt;letter-spacing:.16em;text-transfo
 .sig{{position:absolute;left:6mm;right:6mm;bottom:10mm;display:grid;grid-template-columns:1fr 1fr;gap:8mm;font-size:5pt;letter-spacing:.16em;text-transform:uppercase;color:#6b766e}}
 .sig div{{border-top:.7pt solid #0a120d;padding-top:1.2mm}}
 .foot{{position:absolute;left:6mm;right:6mm;bottom:4.2mm;display:flex;justify-content:space-between;font-size:4.8pt;color:#9aa39c}}
-.panel{{background:#eef2ef;border-radius:3mm;padding:5mm 4mm 2mm;margin:-1mm -1mm 0}}
+.panel{{background:#eef2ef;padding:5mm 4mm 2mm;margin:-1mm -1mm 0}}
 .bh{{display:flex;justify-content:space-between;align-items:flex-start}}.bh .t{{font-size:19pt;font-weight:600;letter-spacing:-.03em;line-height:1}}
 .stats{{display:flex;gap:5mm}}.stats div{{text-align:right}}.stats b{{display:block;font-size:13pt;font-weight:600;color:{A};letter-spacing:-.02em;line-height:1}}.stats span{{font-size:4.8pt;letter-spacing:.18em;text-transform:uppercase;color:#6b766e}}
 .map{{margin:2.5mm -1mm 0}}.map svg{{width:100%;height:auto;display:block}}
 .grid3{{display:grid;grid-template-columns:1.5fr 1fr;gap:6mm;margin-top:4.5mm}}
 .k{{font-size:5pt;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:{A};margin-bottom:1.6mm}}
 .rg{{font-size:5.9pt;line-height:1.42;margin-bottom:.8mm;color:#3a463e}}.rg b{{font-weight:600;color:#0a120d}}
-.side .qrbig{{display:flex;gap:2.5mm;align-items:center;margin-bottom:3.5mm;background:#eef2ef;border-radius:1.6mm;padding:2mm}}.side .qrbig img{{width:13mm}}
+.side .qrbig{{display:flex;gap:2.5mm;align-items:center;margin-bottom:3.5mm;background:#eef2ef;padding:2mm}}.side .qrbig img{{width:13mm}}
 .side .qrbig div{{font-size:5.9pt;line-height:1.35;color:#3a463e}}.side .qrbig b{{display:block;font-weight:600;font-size:7pt;color:#0a120d}}
-.mk{{display:flex;align-items:center;gap:1.6mm;font-size:5.9pt;margin:.9mm 0;color:#3a463e}}.mk i{{display:inline-block;width:5mm;height:1.6mm;border-radius:.8mm}}
+.mk{{display:flex;align-items:center;gap:1.6mm;font-size:5.9pt;margin:.9mm 0;color:#3a463e}}.mk i{{display:inline-block;width:5mm;height:1.6mm;}}
 .partners{{position:absolute;left:6mm;right:6mm;bottom:10.5mm;display:grid;grid-template-columns:repeat(4,1fr);gap:1.6mm}}
-.partners div{{height:8.5mm;display:flex;align-items:center;justify-content:center;font-size:4.8pt;letter-spacing:.18em;text-transform:uppercase;color:#a9b1aa;background:#f5f7f4;border-radius:1.4mm}}
+.partners div{{height:8.5mm;display:flex;align-items:center;justify-content:center;font-size:4.8pt;letter-spacing:.18em;text-transform:uppercase;color:#a9b1aa;background:#f5f7f4;}}
 '''
 P1 = f'''<div class="pg">
 <div class="head"><img class="logo" src="{LOGO}"><div><div class="ey">Scorekarte</div><div class="name">{html.escape(c['kurz'])}</div></div><div class="qr"><img src="{QR}">Platzstatus</div></div>
@@ -78,7 +78,7 @@ P1 = f'''<div class="pg">
 {rate('Course Rating', c['cr'], 'Vorgabe')}{rate('Slope', c['slope'], 'Netto')}</tbody></table>
 <div class="sig"><div>Unterschrift Spieler</div><div>Unterschrift Zähler</div></div>
 <div class="foot"><span>{html.escape(c['name'])} · {c['web']} · Tel. {c['tel']}</span><span>Entwurf: F18 Studio</span></div></div>'''
-MAPSVG = MAP.read_text().replace('fill="#c9f26b" stroke="#1b2a21"', f'fill="{A}" stroke="#ffffff"').replace('fill="#0a120d">', 'fill="#ffffff">')
+MAPSVG = MAP.read_text().replace('fill="#c9f26b" stroke="#1b2a21"', f'fill="{A}" stroke="#ffffff"').replace('fill="#0a120d">', 'fill="#ffffff">').replace('rx="1.8"', 'rx="0"')
 P2 = f'''<div class="pg">
 <div class="panel"><div class="bh"><div><div class="ey">{html.escape(c['kurz'])}</div><div class="t">Der Platz</div></div>
 <div class="stats"><div><b>18</b><span>Löcher</span></div><div><b>{sum(r[3] for r in L)}</b><span>Par</span></div><div><b>{format(tot(L, 0), ',').replace(',', '.')}</b><span>Meter</span></div></div></div>
