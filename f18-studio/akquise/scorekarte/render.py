@@ -45,7 +45,7 @@ CSS = f'''
 table{{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}}
 th{{font-size:5.6pt;font-weight:600;color:#5f6a62;text-transform:uppercase;letter-spacing:.06em;padding:.6mm 0}}
 th.grp{{border-bottom:.5pt solid #b9bdb3}}
-td{{height:5.35mm;text-align:center;font-size:7.5pt;border-bottom:.4pt solid #d5d5cb}}
+td{{height:5.35mm;text-align:center;font-size:7.9pt;border-bottom:.4pt solid #d5d5cb}}
 td.n{{font-weight:600;text-align:left;padding-left:1.2mm}}
 td.len{{width:8.6mm;color:#1b2a21}}td.hcp{{width:7mm;color:#5f6a62;font-size:6.6pt}}td.par{{width:7mm;font-weight:600}}
 td.w{{background:#fff;border-left:.4pt solid #d5d5cb}}
@@ -82,13 +82,13 @@ def flag(pos, label):
     y = {'u': 13, 'm': 8.5, 'o': 4}[pos]
     return f'<div class="flag"><svg width="7mm" height="7mm" viewBox="0 0 16 18"><line x1="5" y1="2" x2="5" y2="17" stroke="#0a120d" stroke-width="1"/><path d="M5 2 L13 4.5 L5 7Z" fill="#e2332b"/><path d="M5 {y} L9.5 {y+1.6} L5 {y+3.2}Z" fill="#f2c230"/></svg><br>{label}</div>'
 MAPSVG = MAP.read_text()
-COLS = '<colgroup><col style="width:8mm">' + ''.join('<col style="width:9.4mm">' for _ in T) + '<col style="width:7mm"><col style="width:7mm">' + '<col>' * 5 + '</colgroup>'
+COLS = '<colgroup><col style="width:9mm">' + ''.join('<col style="width:13mm">' for _ in T) + '<col style="width:8.6mm"><col style="width:8.6mm">' + '<col>' * 5 + '</colgroup>'
 P1 = f'''<div class="pg">
 <div class="top"><img class="logo" src="{LOGO}"><div><div class="t1">Golfclub</div><div class="t2">{html.escape(c['kurz'])}</div><div class="t3">Scorekarte</div></div>
 <div class="qr"><img src="{QR}">Platzstatus</div></div>
 <div class="fields"><div class="f"><span>Wettspiel</span></div><div class="f"><span>Datum</span></div><div class="f"><span>Spieler</span></div><div class="f"><span>Vorgabe / Spielvorgabe</span></div></div><div class="tees"><span>Abschlag</span>{teepick}<span style="margin-left:auto">Startzeit</span><i class="line"></i></div>
 <table>{COLS}<thead><tr><th></th>{ghead}<th></th><th></th><th colspan="5" class="grp">Ergebnis</th></tr>
-<tr><th style="text-align:left;padding-left:1.4mm">Loch</th>{head_tees}<th>HCP</th><th>Par</th><th>Spieler</th><th></th><th></th><th></th><th>Zähler</th></tr></thead>
+<tr><th style="text-align:left;padding-left:1.4mm">Loch</th>{head_tees}<th>HCP</th><th>Par</th><th>Sp.</th><th></th><th></th><th></th><th>Zä.</th></tr></thead>
 <tbody>{rows(front)}{total('Out', front, 'OUT')}<tr class="gap"><td colspan="{8+len(T)}"></td></tr>{rows(back)}{total('In', back, 'IN')}{total('Total', L, 'TOTAL')}{cr}{sl}</tbody></table>
 <div class="sig"><div>Unterschrift Spieler</div><div>Unterschrift Zähler</div></div>
 <div class="foot"><span>{html.escape(c['name'])} · {c['web']} · Tel. {c['tel']}</span><span>Entwurf: F18 Studio</span></div></div>'''
