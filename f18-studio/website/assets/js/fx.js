@@ -45,6 +45,11 @@
       const tw = el.getBoundingClientRect().width;
       if (tw > 0) el.style.fontSize = Math.min(100 * w / tw * 0.97, innerHeight * 0.42).toFixed(1) + 'px';
     });
+    const ed = $('.hero--ed');
+    if (ed) {
+      const t = $('.hero__title', ed);
+      ed.style.setProperty('--hero-top', Math.round(t.offsetTop + t.offsetHeight + t.offsetParent.offsetTop + 18) + 'px');
+    }
     dispatchEvent(new Event('f18:fit'));
   };
   fit();
