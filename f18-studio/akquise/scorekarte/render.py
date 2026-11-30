@@ -45,7 +45,7 @@ CSS = f'''
 table{{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}}
 th{{font-size:5.6pt;font-weight:600;color:#5f6a62;text-transform:uppercase;letter-spacing:.06em;padding:.6mm 0}}
 th.grp{{border-bottom:.5pt solid #b9bdb3}}
-td{{height:5.35mm;text-align:center;font-size:7.9pt;border-bottom:.4pt solid #d5d5cb}}
+td{{height:5.1mm;text-align:center;font-size:7.9pt;border-bottom:.4pt solid #d5d5cb}}
 td.n{{font-weight:600;text-align:left;padding-left:1.2mm}}
 td.len{{width:8.6mm;color:#1b2a21}}td.hcp{{width:7mm;color:#5f6a62;font-size:6.6pt}}td.par{{width:7mm;font-weight:600}}
 td.w{{background:#fff;border-left:.4pt solid #d5d5cb}}
@@ -54,10 +54,10 @@ td.w{{border-bottom:.4pt solid #c9cbc2}}
 tr.sum td{{background:#e3e7da;color:#0a120d;font-weight:600;border-top:.6pt solid #0a120d;border-bottom:.6pt solid #0a120d;font-size:6.9pt}}tr.sum td.w{{background:#fff}}
 tr.sum td.hcp{{color:#5f6a62;font-size:4.8pt;letter-spacing:.04em}}
 tr.gap td{{height:2mm;border:none;background:none}}
-tr.rating td{{font-size:6.6pt;color:#5f6a62;height:4.6mm}}tr.rating td.lab{{font-size:6pt;text-transform:uppercase;letter-spacing:.06em}}
+tr.rating td{{font-size:6.6pt;color:#5f6a62;height:4.5mm}}tr.rating td.lab{{font-size:6pt;text-transform:uppercase;letter-spacing:.06em}}
 .dot{{display:inline-block;width:2.6mm;height:2.6mm;border-radius:50%;border:.4pt solid #0a120d;vertical-align:middle}}
 th.tee{{padding-bottom:1mm}}
-.sig{{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:4.5mm;font-size:5.8pt;color:#5f6a62}}.sig div{{border-top:.5pt solid #0a120d;padding-top:.8mm}}
+.sig{{position:absolute;left:6mm;right:6mm;bottom:10mm;display:grid;grid-template-columns:1fr 1fr;gap:8mm;font-size:6pt;color:#5f6a62}}.sig div{{border-top:.7pt solid #0a120d;padding-top:1mm}}
 .foot{{position:absolute;left:6mm;right:6mm;bottom:4mm;display:flex;justify-content:space-between;font-size:5.2pt;color:#93a498}}
 
 .bhead{{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:3mm;border-bottom:.9pt solid #0a120d;position:relative}}
