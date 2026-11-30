@@ -6,3 +6,7 @@
 4. `python3 render.py club.json lageplan.svg logo.png qr.svg scorekarte.pdf` erzeugt A5, Vorder- und Rückseite.
 
 Logos und Daten der Clubs nicht ins Repository legen (öffentlich).
+
+## Moderne Variante
+
+`python3 render_modern.py club.json osm.xml lageplan.svg logo.png qr.svg out.pdf` mit Mini-Bahngrafik in jeder Zeile (`minibahn.py`, gleicher Maßstab für alle Bahnen). Lageplan dafür: `python3 lageplan.py osm.xml lageplan.svg 140 92 --oben 12`.
