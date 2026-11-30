@@ -58,19 +58,25 @@ tr.rating td{{font-size:6.6pt;color:#5f6a62;height:4.6mm}}tr.rating td.lab{{font
 .dot{{display:inline-block;width:2.6mm;height:2.6mm;border-radius:50%;border:.4pt solid #0a120d;vertical-align:middle}}
 th.tee{{padding-bottom:1mm}}
 .sig{{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:4.5mm;font-size:5.8pt;color:#5f6a62}}.sig div{{border-top:.5pt solid #0a120d;padding-top:.8mm}}
-.foot{{position:absolute;left:7mm;right:7mm;bottom:4mm;display:flex;justify-content:space-between;font-size:5.2pt;color:#93a498}}
+.foot{{position:absolute;left:6mm;right:6mm;bottom:4mm;display:flex;justify-content:space-between;font-size:5.2pt;color:#93a498}}
+
+.bhead{{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:3mm;border-bottom:.9pt solid #0a120d;position:relative}}
+.bhead:after{{content:'';position:absolute;left:0;right:0;bottom:-1.3mm;border-bottom:.3pt solid #0a120d}}
+.t1b{{font-size:6pt;letter-spacing:.22em;text-transform:uppercase;color:#5f6a62;font-weight:600}}
+.t2b{{font-size:15.5pt;font-weight:600;letter-spacing:-.015em;margin-top:.9mm}}
+.meta{{font-size:6.4pt;color:#1b2a21;letter-spacing:.04em}}
 h2{{font-size:13pt;font-weight:600;letter-spacing:-.02em;margin:0 0 2mm}}
-.map{{background:#f6f6f1;border-radius:2.5mm;padding:2mm;margin-bottom:3.5mm}}.map svg{{width:100%;height:auto;display:block}}
-.legend{{display:flex;gap:3.5mm;font-size:5.4pt;color:#5f6a62;margin-top:1.2mm;padding-left:1mm}}
+.map{{margin:3.5mm 0 4mm}}.map svg{{width:100%;height:auto;display:block}}
+.legend{{display:flex;justify-content:flex-end;gap:3.5mm;font-size:5.4pt;color:#5f6a62;margin-top:1mm}}
 .lg{{display:inline-flex;align-items:center;gap:1mm}}
-.cols{{display:grid;grid-template-columns:1.25fr 1fr;gap:4.5mm}}
-.k{{font-size:5.8pt;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#1b2a21;margin:0 0 1.2mm;padding-bottom:.8mm;border-bottom:.8pt solid #c9f26b}}
-.rg{{display:grid;grid-template-columns:24mm 1fr;gap:1.5mm;font-size:5.9pt;line-height:1.3;padding:.7mm 0;border-bottom:.3pt solid #d5d5cb}}.rg b{{font-weight:600}}
+.cols{{display:grid;grid-template-columns:1.3fr 1fr;gap:5mm}}
+.k{{font-size:5.6pt;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#5f6a62;margin:0 0 1.2mm;padding-bottom:1mm;border-bottom:.6pt solid #0a120d}}
+.rg{{display:grid;grid-template-columns:25mm 1fr;gap:1.5mm;font-size:5.9pt;line-height:1.3;padding:.75mm 0;border-bottom:.3pt solid #e1e2db}}.rg b{{font-weight:600}}
 .small{{font-size:5.9pt;line-height:1.4;color:#1b2a21}}
 .dist div{{display:flex;align-items:center;gap:1.4mm;font-size:5.9pt;margin:.9mm 0}}
 .post{{display:inline-flex;flex-direction:column;width:2.2mm;height:5mm;border-radius:.4mm;overflow:hidden;border:.3pt solid #0a120d}}.post i{{flex:1}}
 .flags{{display:flex;gap:2.6mm;margin-top:1mm}}.flag{{text-align:center;font-size:5.3pt;color:#5f6a62}}
-.partners{{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm;margin-top:3.5mm}}.partners div{{height:9mm;border:.5pt dashed #b9bdb3;border-radius:1.5mm;display:flex;align-items:center;justify-content:center;font-size:5.4pt;color:#93a498}}
+.partners{{position:absolute;left:6mm;right:6mm;bottom:10mm;display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:.6pt solid #0a120d;padding-top:2mm}}.partners div{{height:9mm;display:flex;align-items:center;justify-content:center;font-size:5.2pt;color:#a7aca4;letter-spacing:.12em;text-transform:uppercase;border-left:.3pt solid #e1e2db}}.partners div:first-child{{border-left:none}}
 '''
 def flag(pos, label):
     y = {'u': 13, 'm': 8.5, 'o': 4}[pos]
@@ -87,7 +93,7 @@ P1 = f'''<div class="pg">
 <div class="sig"><div>Unterschrift Spieler</div><div>Unterschrift Zähler</div></div>
 <div class="foot"><span>{html.escape(c['name'])} · {c['web']} · Tel. {c['tel']}</span><span>Entwurf: F18 Studio</span></div></div>'''
 P2 = f'''<div class="pg">
-<h2>Der Platz</h2>
+<div class="bhead"><div><div class="t1b">Golfclub {html.escape(c['kurz'])}</div><div class="t2b">Platzübersicht</div></div><div class="meta">18 Löcher · Par {sum(r[3] for r in L)} · {sumrow(L,0)} m</div></div>
 <div class="map">{MAPSVG}<div class="legend"><span class="lg"><svg width="3mm" height="3mm" viewBox="0 0 4 4"><rect x="1" y="1" width="2" height="2" fill="#1b2a21"/></svg>Abschlag</span>
 <span class="lg"><svg width="3mm" height="3mm" viewBox="0 0 4 4"><circle cx="2" cy="2" r="1.6" fill="#7fae52"/></svg>Grün</span>
 <span class="lg"><svg width="3mm" height="3mm" viewBox="0 0 4 4"><rect x=".5" y="1" width="3" height="2" rx="1" fill="#f1e2b6" stroke="#cdb57a" stroke-width=".3"/></svg>Bunker</span>
