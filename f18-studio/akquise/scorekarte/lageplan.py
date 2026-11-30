@@ -2,7 +2,12 @@
 python3 lageplan.py osm.xml out.svg [breite_mm hoehe_mm]"""
 import sys, math, xml.etree.ElementTree as ET
 src, out = sys.argv[1], sys.argv[2]
-W, H = (float(sys.argv[3]), float(sys.argv[4])) if len(sys.argv) > 4 else (134, 112)
+W, H = (float(sys.argv[3]), float(sys.argv[4])) if len(sys.argv) > 4 and not sys.argv[3].startswith('--') else (134, 112)
+# Nummern von Hand platzieren: --oben 12,7  --unten 3  --links 5  --rechts 8
+PLACE = {}
+for i, a in enumerate(sys.argv):
+    if a in ('--oben', '--unten', '--links', '--rechts'):
+        for n in sys.argv[i + 1].split(','): PLACE[int(n)] = a[2:]
 t = ET.parse(src).getroot()
 N = {n.get('id'): (float(n.get('lon')), float(n.get('lat'))) for n in t.iter('node')}
 WAYS = {w.get('id'): w for w in t.iter('way')}
@@ -106,6 +111,10 @@ for it in range(200):  # Nummern auseinanderschieben
         ddx, ddy = a[1] - a[3], a[2] - a[4]; d = math.hypot(ddx, ddy)
         if d > 4.5: fx -= ddx / d * (d - 4.5) * 0.3; fy -= ddy / d * (d - 4.5) * 0.3
         a[1] += fx; a[2] += fy
+for lab in labels:
+    if lab[0] in PLACE:
+        off = {'oben': (0, -3.6), 'unten': (0, 3.6), 'links': (-3.6, 0), 'rechts': (3.6, 0)}[PLACE[lab[0]]]
+        lab[1], lab[2] = lab[3] + off[0], lab[4] + off[1]
 for n, pts in holes:
     d = 'M' + ' L'.join(f'{x:.2f},{y:.2f}' for x, y in pts)
     svg.insert(-0, '')
