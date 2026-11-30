@@ -194,12 +194,14 @@
 
   function hopState(k1, k2, y) {
     const st = { x: 0, y: 0, s: 1, o: 0, clip: null, trace: null };
-    const t = clamp((y - k1.b) / Math.max(1, k2.a - k1.b));
+    // Der Ball bleibt in seiner Lochmarke liegen und springt erst, wenn das nächste Loch ins Bild kommt.
+    const span = Math.min(Math.max(1, k2.a - k1.b), vh * .75);
+    const t = clamp((y - (k2.a - span)) / span);
     const vis1 = k1.kind === 'pt' && !k1.hide;
     const vis2 = k2.kind === 'pt' && !k2.hide;
     if (!vis1 && !vis2) return st;
     if (vis1 && !vis2) { // bleibt liegen und blendet aus
-      const a = ptPos(k1); Object.assign(st, a); st.o = 1 - seg(t, 0, .3); return st;
+      const a = ptPos(k1); Object.assign(st, a); st.o = 1; return st;
     }
     if (!vis1 && vis2) { // fällt von oben ins Bild
       const b = ptPos(k2); const u = seg(t, .55, 1);
@@ -232,6 +234,7 @@
       while (i < keys.length - 1 && keys[i + 1].a <= y) i++;
       const k1 = keys[i], k2 = keys[i + 1];
       if (k1 && k2 && y >= k1.a) st = hopState(k1, k2, y);
+      else if (k1 && !k2 && k1.kind === 'pt' && y >= k1.a) { st = ptPos(k1); st.o = 1; }
       else if (k1 && y < k1.a) st = { o: 0 };
       else st = { o: 0 };
     }

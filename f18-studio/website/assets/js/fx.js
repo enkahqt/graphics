@@ -43,7 +43,7 @@
       const w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       el.style.fontSize = '100px';
       const tw = el.getBoundingClientRect().width;
-      if (tw > 0) el.style.fontSize = Math.min(100 * w / tw * 0.97, innerHeight * 0.42).toFixed(1) + 'px';
+      if (tw > 0) el.style.fontSize = Math.min(100 * w / tw * 0.97, innerHeight * (parseFloat(box.dataset.fitMax) || 0.42)).toFixed(1) + 'px';
     });
     const ed = $('.hero--ed');
     if (ed) {
@@ -176,6 +176,24 @@
         row.style.setProperty('--mx', Math.min(r.width - 180, Math.max(180, e.clientX - r.left)) + 'px');
       });
     });
+  }
+
+  /* ---------- Die Runde: aktuelles Loch in Navigation und Scorekarte ---------- */
+  const holeEls = $$('[data-hole]');
+  const holeInd = $('.nav__hole');
+  if (holeEls.length && 'IntersectionObserver' in window) {
+    const links = {};
+    $$('[data-hole-link]').forEach(a => { links[a.dataset.holeLink] = a; });
+    const ho = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        const n = e.target.dataset.hole;
+        if (holeInd) holeInd.innerHTML = '<b>' + n + '</b>' + e.target.dataset.holeName.replace('&', '&amp;');
+        Object.keys(links).forEach(k => links[k].classList.toggle('is-current', k === n));
+        if (links[n]) links[n].classList.add('is-played');
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    holeEls.forEach(h => ho.observe(h));
   }
 
   /* ---------- Frame ---------- */

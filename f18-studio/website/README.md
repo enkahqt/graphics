@@ -21,15 +21,29 @@ Erzeugt `index.html`, `impressum.html`, `datenschutz.html`, `sitemap.xml` und `r
 
 Bilder im Inhalt: `{{IMG name | Alt-Text | sizes | Seitenverhältnis}}` wird zu `<img srcset>` aus `assets/img/name-<breite>.webp`.
 
-## Aufbau der Startseite
+## Konzept: Die Runde
 
-Poster-Abschnitte über die volle Breite, Überschriften werden per Skript exakt auf die Breite eingepasst (`data-fit`). Keine Leistungslisten: jede Disziplin ist eine eigene Szene.
+Leitmotiv „Tradition Refreshed“: Serif (Tradition) trifft Grotesk (Refreshed), editorial, helle Flächen.
+Die Startseite ist eine Runde Golf. Jeder Abschnitt ist ein Loch mit genau einem Argument, erkennbar an der Lochmarke (eingekreiste Zahl wie im Logo, Name, Par). Das Menü ist die Scorekarte (Out, In, 19. Loch), gespielte Löcher werden eingekreist, die Navigation zeigt das aktuelle Loch.
 
-1. Hero: Schrift von Rand zu Rand, das Foto sitzt im Kreis aus dem Logo und öffnet sich beim Scrollen wie eine Blende. Danach Ball aus der Schachtel, Tee, Abschlag.
-2. Manifest auf Goldfläche, Wort für Wort.
-3. Website: Vorher/Nachher-Schieber mit zwei gebauten Beispielseiten (erfundener Club „Mustertal“).
-4. Fotografie und Film & Drohne: je ein Vollbild-Kapitel, das Bild wächst beim Scrollen auf.
-5. Arbeiten (seitlicher Lauf), Pakete als gestapelte Karten, Ablauf, Betreuung mit Cockpit-Demo, Name (Blende), Studio, Fragen, Loch 18, Kontakt („Das 19. Loch“).
+| Loch | Inhalt |
+|---|---|
+| 1 | Abschlag: Hero, Ball aus der Schachtel, Tee, Drive |
+| 2 | Die Haltung: Manifest |
+| 3 | Vorher, nachher: Schieber mit zwei gebauten Beispielseiten (erfundener Club „Mustertal“) |
+| 4 | Auf dem Handy |
+| 5, 6, 7 | Fotografie, Menschen, Film & Drohne als Vollbild-Kapitel |
+| 8 | Bilder: Galerie im Seitwärtslauf |
+| 9 | Aus einem Haus, danach „Halfway“ mit Aufruf zum Website-Check |
+| 10 | Der Name: Blendenregler f/1.8 bis f/18 |
+| 11, 12 | Platzstatus (Cockpit-Demo), Betreuung |
+| 13, 14 | Ablauf, Pakete als gestapelte Karten |
+| 15 | Ohne Ballast |
+| 16, 17 | Das Studio, Fragen |
+| 18 | Das letzte Grün: Putt |
+| 19 | Das 19. Loch: Kontakt |
+
+Der Ball liegt jeweils auf der Lochmarke und springt zum nächsten Loch, sobald es ins Bild kommt (`assets/js/ball.js`). Neue Löcher: Abschnitt mit `data-hole`, `data-hole-name` und `id="loch-N"` anlegen und im Menü in `src/_layout.html` eintragen.
 
 ## Bilder: im Moment Stockfotos
 

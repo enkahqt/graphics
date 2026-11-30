@@ -1218,3 +1218,79 @@ body::after { opacity: .035; }
 
 [data-fit] { letter-spacing: -.035em; }
 [data-fit] em { letter-spacing: -.045em; }
+
+
+/* =========================================================
+   Version 7: Die Runde. 18 Löcher, Scorekarte als Menü.
+   ========================================================= */
+:root { --ball-d: clamp(24px, 2.2vw, 34px); }
+.ballfx__ball { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .28)); }
+.ballfx__tracer polyline { stroke-width: 1.6; filter: none; }
+
+/* ---------- Lochmarke ---------- */
+.mark { display: grid; grid-template-columns: auto 1fr auto; align-items: center; }
+.mark__n { width: 44px; height: 44px; font-size: 19px; }
+.mark__par { font: 400 13px/1 var(--sans); letter-spacing: .04em; opacity: .55; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 599px) { .mark__par { font-size: 11px; } }
+.manifest__pin { flex-direction: column; justify-content: center; align-items: stretch; }
+.manifest__pin .mark { margin-bottom: clamp(28px, 5vh, 64px); }
+.statement > .wide { margin-bottom: clamp(20px, 3vw, 44px); }
+.finale .mark { opacity: 1; transform: none; }
+
+/* ---------- Loch-Anzeige in der Navigation ---------- */
+.nav__hole { margin: 0 0 0 auto; font: 400 14px/1 var(--sans); letter-spacing: .02em; opacity: 0; transform: translateY(6px); transition: opacity .5s var(--ease), transform .5s var(--ease); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nav.is-scrolled .nav__hole { opacity: .75; transform: none; }
+.nav__hole b { font-weight: 400; font-family: var(--serif); font-size: 17px; margin-right: 8px; }
+.nav__cta { margin-left: 28px; }
+@media (max-width: 959px) { .nav__hole { font-size: 12px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; } .nav__cta { display: none; } .nav__burger { margin-left: 8px; } }
+
+/* ---------- Scorekarte (Menü) ---------- */
+.menu { padding: 100px var(--gutter) 32px; overflow-y: auto; justify-content: flex-start; gap: 28px; }
+.sc { width: 100%; }
+.sc__title { margin: 0 0 clamp(14px, 2vw, 28px); font: 300 clamp(40px, 7vw, 120px)/.9 var(--serif); letter-spacing: -.035em; text-transform: uppercase; font-variation-settings: "opsz" 144; }
+.sc__cols { display: grid; gap: 0 clamp(24px, 5vw, 96px); }
+@media (min-width: 860px) { .sc__cols { grid-template-columns: 1fr 1fr; } }
+.sc__col { list-style: none; margin: 0; padding: 0; }
+.sc__col li > a, .sc__head, .sc__sum, .sc__19 { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 12px; padding: 0 4px; min-height: clamp(40px, 5.2vh, 54px); border-top: 1px solid var(--line-l); text-decoration: none; color: inherit; }
+.sc__head, .sc__sum { font: 500 11px var(--sans); letter-spacing: .14em; text-transform: uppercase; opacity: .55; min-height: 34px; }
+.sc__sum { border-bottom: 1px solid var(--line-l); margin-bottom: 18px; }
+.sc__n { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font: 400 16px var(--serif); border: 1px solid transparent; transition: border-color .4s, background .4s, color .4s; }
+.sc__name { font: 400 clamp(18px, 1.8vw, 26px)/1.1 var(--serif); letter-spacing: -.015em; transition: transform .5s var(--ease); }
+.sc__par, .sc__head span:last-child, .sc__sum span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.sc__par { font: 400 15px var(--sans); opacity: .6; }
+.sc a:hover .sc__name { transform: translateX(10px); }
+.sc a:hover .sc__n { border-color: var(--gold); }
+.sc a.is-played .sc__n { border-color: var(--gold); }
+.sc a.is-current .sc__n { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+.sc__19 { border-bottom: 1px solid var(--line-l); min-height: 64px; }
+.sc__19 .sc__par { font-size: 20px; color: var(--gold); opacity: 1; }
+.menu__foot { flex-direction: row; flex-wrap: wrap; gap: 8px 32px; }
+
+/* ---------- Aussage-Löcher ---------- */
+.say { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(28px, 5vh, 64px); padding-block: 110px clamp(36px, 7vh, 88px); background: var(--cream); color: var(--ink); }
+.say__h { margin: 0; padding-inline: var(--gutter); }
+.say__foot { display: grid; gap: 18px 64px; align-items: end; }
+.say__foot .lead { margin: 0; }
+@media (min-width: 960px) { .say__foot { grid-template-columns: 1fr auto; } }
+.say--sand { background: #e9e6dc; }
+.say--dark { --ink: #f3f1eb; background: #152621; color: var(--cream); }
+.say .chap__price { color: inherit; }
+
+/* ---------- Halfway ---------- */
+.half { background: var(--gold); color: #152621; padding-block: clamp(72px, 12vw, 180px); }
+.half .h2 { margin-bottom: clamp(24px, 4vw, 56px); }
+.half__foot { display: grid; gap: 22px 64px; align-items: end; }
+.half__foot .lead { margin: 0; color: #152621; }
+.half .btn--gold { --bg: #152621; --fg: var(--cream); justify-self: start; }
+.half .btn--gold::before { background: var(--cream); }
+@media (min-width: 960px) { .half__foot { grid-template-columns: 1fr auto; } }
+
+/* ---------- Menschen: schwarz-weiß ---------- */
+.chap--menschen .chap__img img { filter: grayscale(1) brightness(calc(1 - var(--k) * .3)); object-position: 60% 30%; }
+
+/* Ball liegt oben auf dem Kreis der Lochmarke, die Zahl bleibt lesbar */
+.mark .ball-spot { left: 86%; top: 6%; }
+@media (max-width: 959px) {
+  .say { padding-bottom: 120px; }
+  .chap__pin { padding-bottom: 104px; }
+}
