@@ -29,25 +29,29 @@ CSS = f'''
 @font-face{{font-family:IT;font-weight:600;src:url({FONTS}/InterTight-SemiBold.ttf)}}
 @page{{size:148mm 210mm;margin:0}}
 *{{box-sizing:border-box}}body{{margin:0;font-family:IT,Arial,sans-serif;font-weight:500;color:#0a120d;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-.pg{{width:148mm;height:210mm;padding:7mm 6mm 6mm;position:relative;background:#f3f2ec;page-break-after:always;overflow:hidden}}
-.top{{display:flex;align-items:center;gap:3.5mm;background:#0a120d;color:#f3f2ec;margin:-7mm -6mm 0;padding:5mm 6mm 4.5mm}}
-.top img.logo{{width:17mm;height:17mm;border-radius:50%;background:#fff;object-fit:cover;transform:scale(1)}}
-.top .t1{{font-size:6.5pt;letter-spacing:.16em;text-transform:uppercase;color:#c9f26b;font-weight:600}}
-.top .t2{{font-size:15pt;font-weight:600;line-height:1.05;letter-spacing:-.02em;margin-top:.8mm}}
-.top .qr{{margin-left:auto;text-align:center;font-size:5pt;color:#93a498;line-height:1.25}}
-.top .qr img{{width:13mm;height:13mm;background:#fff;padding:1mm;border-radius:1.2mm;display:block;margin:0 auto 1mm}}
-.fields{{display:grid;grid-template-columns:1.3fr 1fr;gap:1.6mm 4mm;margin:3.6mm 0 3mm;font-size:6pt;color:#5f6a62}}
+.pg{{width:148mm;height:210mm;padding:7mm 6mm 6mm;position:relative;background:#fff;page-break-after:always;overflow:hidden}}
+.top{{display:flex;align-items:center;gap:4mm;padding:0 0 3.2mm;border-bottom:.9pt solid #0a120d;position:relative}}
+.top:after{{content:'';position:absolute;left:0;right:0;bottom:-1.3mm;border-bottom:.3pt solid #0a120d}}
+.top img.logo{{width:18mm;height:18mm}}
+.top .t1{{font-size:6pt;letter-spacing:.22em;text-transform:uppercase;color:#5f6a62;font-weight:600}}
+.top .t2{{font-size:14.5pt;font-weight:600;line-height:1.05;letter-spacing:-.015em;margin-top:.9mm;color:#0a120d}}
+.top .t3{{font-size:6.6pt;letter-spacing:.3em;text-transform:uppercase;margin-top:1.3mm;color:#1b2a21}}
+.top .qr{{margin-left:auto;text-align:center;font-size:4.8pt;color:#5f6a62;line-height:1.25;letter-spacing:.04em}}
+.top .qr img{{width:11mm;height:11mm;display:block;margin:0 auto .9mm}}
+.fields{{display:grid;grid-template-columns:1.3fr 1fr;gap:1.6mm 4mm;margin:5mm 0 3mm;font-size:6pt;color:#5f6a62}}
 .f{{border-bottom:.5pt solid #0a120d;padding-bottom:3.6mm;position:relative}}.f > span{{position:absolute;left:0;top:0}}
 .pick{{display:inline-flex;align-items:center;gap:.6mm;margin-right:2mm}}.pick i{{font-style:normal;font-size:5.5pt}}
 table{{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}}
 th{{font-size:5.6pt;font-weight:600;color:#5f6a62;text-transform:uppercase;letter-spacing:.06em;padding:.6mm 0}}
 th.grp{{border-bottom:.5pt solid #b9bdb3}}
-td{{height:6mm;text-align:center;font-size:7.1pt;border-bottom:.4pt solid #d5d5cb}}
+td{{height:6mm;text-align:center;font-size:7.5pt;border-bottom:.4pt solid #d5d5cb}}
 td.n{{font-weight:600;text-align:left;padding-left:1.2mm}}
 td.len{{width:8.6mm;color:#1b2a21}}td.hcp{{width:7mm;color:#5f6a62;font-size:6.6pt}}td.par{{width:7mm;font-weight:600}}
 td.w{{background:#fff;border-left:.4pt solid #d5d5cb}}
-tr.sum td{{background:#0a120d;color:#f3f2ec;font-weight:600;border-bottom:none;font-size:6.7pt}}tr.sum td.w{{background:#1b2a21;border-left:.4pt solid #0a120d}}
-tr.sum td.hcp{{color:#c9f26b;font-size:4.8pt;letter-spacing:.04em}}
+td.par{{border-right:1.2pt solid #0a120d}}
+td.w{{border-bottom:.4pt solid #c9cbc2}}
+tr.sum td{{background:#e3e7da;color:#0a120d;font-weight:600;border-top:.6pt solid #0a120d;border-bottom:.6pt solid #0a120d;font-size:6.9pt}}tr.sum td.w{{background:#fff}}
+tr.sum td.hcp{{color:#5f6a62;font-size:4.8pt;letter-spacing:.04em}}
 tr.gap td{{height:2mm;border:none;background:none}}
 tr.rating td{{font-size:6.6pt;color:#5f6a62;height:4.6mm}}tr.rating td.lab{{font-size:6pt;text-transform:uppercase;letter-spacing:.06em}}
 .dot{{display:inline-block;width:2.6mm;height:2.6mm;border-radius:50%;border:.4pt solid #0a120d;vertical-align:middle}}
@@ -55,7 +59,7 @@ th.tee{{padding-bottom:1mm}}
 .sig{{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:5mm;font-size:5.8pt;color:#5f6a62}}.sig div{{border-top:.5pt solid #0a120d;padding-top:.8mm}}
 .foot{{position:absolute;left:7mm;right:7mm;bottom:4mm;display:flex;justify-content:space-between;font-size:5.2pt;color:#93a498}}
 h2{{font-size:13pt;font-weight:600;letter-spacing:-.02em;margin:0 0 2mm}}
-.map{{background:#fff;border-radius:2.5mm;padding:2mm;margin-bottom:3.5mm}}.map svg{{width:100%;height:auto;display:block}}
+.map{{background:#f6f6f1;border-radius:2.5mm;padding:2mm;margin-bottom:3.5mm}}.map svg{{width:100%;height:auto;display:block}}
 .legend{{display:flex;gap:3.5mm;font-size:5.4pt;color:#5f6a62;margin-top:1.2mm;padding-left:1mm}}
 .lg{{display:inline-flex;align-items:center;gap:1mm}}
 .cols{{display:grid;grid-template-columns:1.25fr 1fr;gap:4.5mm}}
@@ -71,10 +75,10 @@ def flag(pos, label):
     y = {'u': 13, 'm': 8.5, 'o': 4}[pos]
     return f'<div class="flag"><svg width="7mm" height="7mm" viewBox="0 0 16 18"><line x1="5" y1="2" x2="5" y2="17" stroke="#0a120d" stroke-width="1"/><path d="M5 2 L13 4.5 L5 7Z" fill="#e2332b"/><path d="M5 {y} L9.5 {y+1.6} L5 {y+3.2}Z" fill="#f2c230"/></svg><br>{label}</div>'
 MAPSVG = MAP.read_text()
-COLS = '<colgroup><col style="width:7mm">' + ''.join('<col style="width:7.3mm">' for _ in T) + '<col style="width:5.6mm"><col style="width:5.6mm">' + '<col>' * 5 + '</colgroup>'
+COLS = '<colgroup><col style="width:8mm">' + ''.join('<col style="width:9.4mm">' for _ in T) + '<col style="width:7mm"><col style="width:7mm">' + '<col>' * 5 + '</colgroup>'
 P1 = f'''<div class="pg">
-<div class="top"><img class="logo" src="{LOGO}"><div><div class="t1">Scorekarte</div><div class="t2">{html.escape(c['kurz'])}</div></div>
-<div class="qr"><img src="{QR}">Platzstatus<br>live</div></div>
+<div class="top"><img class="logo" src="{LOGO}"><div><div class="t1">Golfclub</div><div class="t2">{html.escape(c['kurz'])}</div><div class="t3">Scorekarte</div></div>
+<div class="qr"><img src="{QR}">Platzstatus</div></div>
 <div class="fields"><div class="f"><span>Wettspiel / Datum</span></div><div class="f"><span>Abschlag</span><div style="position:absolute;left:14mm;top:-.6mm;display:flex">{teepick}</div></div>
 <div class="f"><span>Spieler</span></div><div class="f"><span>Vorgabe / Spielvorgabe</span></div></div>
 <table>{COLS}<thead><tr><th></th>{ghead}<th></th><th></th><th colspan="5" class="grp">Ergebnis</th></tr>
