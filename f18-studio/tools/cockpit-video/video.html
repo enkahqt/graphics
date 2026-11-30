@@ -1,0 +1,77 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:F;src:url(Fraunces-Bold.ttf)}@font-face{font-family:I;src:url(InterTight-Medium.ttf)}@font-face{font-family:IS;src:url(InterTight-SemiBold.ttf)}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#152621;font-family:I;color:#F3F1EB}
+.abs{position:absolute}.sc{position:absolute;inset:0;opacity:0}
+.big{font-family:F;font-size:104px;line-height:1.02;letter-spacing:-1px}.big i{color:#CDAE6E}
+.ey{font-family:IS;font-size:26px;letter-spacing:.2em;color:#CDAE6E;text-transform:uppercase}
+.sub{font-size:40px;color:#dfe5e1;line-height:1.35}
+.bub{background:#F3F1EB;color:#152621;border-radius:40px 40px 40px 8px;padding:34px 46px;font-family:F;font-size:58px}
+#win{position:absolute;left:230px;top:118px;width:1460px;height:951px;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+#bar{height:38px;background:#E8E5DD;display:flex;align-items:center;gap:10px;padding:0 16px;color:#4A564F;font-size:17px}
+#bar span.d{width:13px;height:13px;border-radius:50%;background:#C9C3B6}
+#bar .u{margin-left:20px;background:#F6F4EF;border-radius:8px;padding:4px 16px}
+#view{position:relative;width:1460px;height:913px;overflow:hidden}
+#cam{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0}
+#cam img{position:absolute;inset:0;width:1440px;height:900px}
+#cur{position:absolute;width:34px;height:34px;left:0;top:0;transform-origin:0 0}
+#rip{position:absolute;width:60px;height:60px;border-radius:50%;border:4px solid #CDAE6E;opacity:0;margin:-30px 0 0 -30px}
+#cap{position:absolute;left:50%;top:20px;transform:translateX(-50%);background:rgba(21,38,33,.94);border-radius:60px;padding:16px 38px;font-family:IS;font-size:34px;white-space:nowrap;box-shadow:0 10px 40px rgba(0,0,0,.35);opacity:0}
+#cap b{color:#CDAE6E;margin-right:16px}
+#clock{position:absolute;right:56px;top:28px;font-family:F;font-size:44px;color:#CDAE6E;opacity:0}
+.phone{position:absolute;width:420px;height:908px;background:#07100c;border-radius:62px;padding:14px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.phone img{position:absolute;left:14px;top:14px;width:392px;height:848px;border-radius:48px}
+.feat{display:flex;gap:28px;margin-top:70px}.feat div{flex:1;background:#1d322b;border-radius:28px;padding:40px 40px 44px;border-top:5px solid #CDAE6E}
+.feat b{display:block;font-family:IS;font-size:38px;margin-bottom:12px}.feat span{font-size:28px;color:#c3cdc7;line-height:1.4}
+#logo{width:200px}
+</style></head><body>
+<!-- 1 -->
+<div class="sc" id="s1"><div class="abs" style="left:160px;top:250px"><div class="ey">Samstag, 7:45 Uhr</div><div class="big" style="margin-top:26px">Im Sekretariat<br>klingelt das <i>Telefon.</i></div></div>
+<div class="abs bub" id="b1" style="left:1060px;top:600px">„Ist Loch 10–18<br>heute offen?“</div></div>
+<!-- 2 -->
+<div class="sc" id="s2"><div class="abs" style="left:160px;top:330px"><div class="ey">F18 Cockpit</div><div class="big" style="margin-top:26px">Die Antwort steht<br>auf der Website. <i>Sofort.</i></div></div></div>
+<!-- 3/4 Browser -->
+<div class="sc" id="s3"><div id="win"><div id="bar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="u" id="url">cockpit.f18studio.de · Platzstatus</span></div>
+<div id="view"><div id="cam"><img id="i1" src="dc-1.png"><img id="i2" src="dc-2.png"><img id="i3" src="dc-3.png"><img id="w1" src="dw-vorher.png"><img id="w2" src="dw-nachher.png">
+<div id="rip"></div><svg id="cur" viewBox="0 0 24 24"><path d="M3 2l7.5 19 2.7-7.8L21 10.5z" fill="#152621" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div></div>
+<div id="clock">0:00</div><div id="cap"></div></div>
+<!-- 5 Handy -->
+<div class="sc" id="s5"><div class="abs" style="left:160px;top:350px"><div class="ey">Auch unterwegs</div><div class="big" style="margin-top:26px">Vom Platz aus,<br><i>am Handy.</i></div></div>
+<div class="phone" id="ph" style="left:1240px;top:86px"><img id="p1" src="c-2.png"><img id="p2" src="c-3.png"></div></div>
+<!-- 6 Features -->
+<div class="sc" id="s6"><div class="abs" style="left:160px;right:160px;top:230px"><div class="ey">Was das Cockpit kann</div><div class="big" style="margin-top:26px;font-size:92px">Gemacht für den <i>Club-Alltag.</i></div>
+<div class="feat"><div><b>Alles, was sich ändert</b><span>Platzstatus, News, Turniere und Öffnungszeiten.</span></div>
+<div><b>Sicher</b><span>Eigene Zugänge für jede Person. Jede Änderung lässt sich zurückholen.</span></div>
+<div><b>Nichts zu warten</b><span>Kein WordPress, keine Plugins, keine Updates.</span></div></div></div></div>
+<!-- 7 Ende -->
+<div class="sc" id="s7"><div class="abs" style="left:160px;top:290px"><img id="logo" src="f18-logo-hell.svg"><div class="big" style="margin-top:60px">Ändern in<br><i>zehn Sekunden.</i></div>
+<div class="sub" style="margin-top:34px">F18 Cockpit · in jeder Website von F18 Studio inklusive</div><div class="sub" style="margin-top:8px;color:#CDAE6E">f18studio.de · Nico Koch · 0173 6603356</div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const cl=x=>Math.max(0,Math.min(1,x)),ss=x=>{x=cl(x);return x*x*(3-2*x)},L=(a,b,t)=>a+(b-a)*t;
+const win=(t,a,b,f=.5)=>Math.min(ss((t-a)/f),ss((b-t)/f)); // fade in at a, out at b
+const S=1460/1440;
+// Kamera-Keyframes: [t, zoom, cx, cy] (cx,cy in Screenshot-Koordinaten = Bildmitte)
+const CAM=[[7.5,1,720,450],[9.5,1,720,450],[11,1.75,560,330],[15,1.75,560,330],[16.3,1.3,900,700],[19.5,1.3,1000,720],[20.5,1,720,450],[21.4,1,720,450],[22.6,1.9,1160,690],[26.4,1.9,1160,690],[27.2,1,720,450]];
+function cam(t){let k=CAM[0];for(let i=0;i<CAM.length-1;i++){const a=CAM[i],b=CAM[i+1];if(t>=a[0]&&t<=b[0]){const u=ss((t-a[0])/(b[0]-a[0]));return [L(a[1],b[1],u),L(a[2],b[2],u),L(a[3],b[3],u)]}}return t<CAM[0][0]?CAM[0].slice(1):CAM[CAM.length-1].slice(1)}
+const CUR=[[10,1300,700],[12,1300,700],[13.4,662,350],[14.2,662,350],[16.8,1096,852],[17.6,1096,852],[19.5,1150,760]];
+function cur(t){for(let i=0;i<CUR.length-1;i++){const a=CUR[i],b=CUR[i+1];if(t>=a[0]&&t<=b[0]){const u=ss((t-a[0])/(b[0]-a[0]));return [L(a[1],b[1],u),L(a[2],b[2],u)]}}const z=t<CUR[0][0]?CUR[0]:CUR[CUR.length-1];return [z[1],z[2]]}
+const CAPS=[[9.6,13.3,'<b>1</b>Platzstatus öffnen, Loch 10–18 antippen'],[13.9,16.6,'<b>2</b>Die Vorschau zeigt sofort, wie es aussieht'],[16.8,20.4,'<b>3</b>Veröffentlichen. Fertig.'],[22.2,27.0,'<b>4</b>Live auf der Website, auf jeder Seite']];
+window.N=40*30;
+window.frame=function(i){const t=i/30;
+ $('s1').style.opacity=win(t,0.2,4.6);$('b1').style.transform=`scale(${0.85+0.15*ss((t-1.4)/.5)})`;$('b1').style.opacity=ss((t-1.4)/.5);
+ $('s2').style.opacity=win(t,4.9,7.6);
+ $('s3').style.opacity=win(t,7.7,27.6);
+ const web=t>21.0; $('url').textContent=web?'golf-duderstadt.de':'cockpit.f18studio.de · Platzstatus';
+ $('i1').style.opacity=1;$('i2').style.opacity=t>=13.6?1:0;$('i3').style.opacity=t>=17.8?1:0;
+ $('w1').style.opacity=web?1:0;$('w2').style.opacity=web?ss((t-24.0)/.6):0;
+ let [z,cx,cy]=cam(t);{const hw=730/(z*S),hh=456/(z*S);cx=Math.min(1440-hw,Math.max(hw,cx));cy=Math.min(900-hh,Math.max(hh,cy));}$('cam').style.transform=`translate(${730-cx*z*S}px,${456-cy*z*S}px) scale(${z*S})`;
+ const [x,y]=cur(t);$('cur').style.left=x+'px';$('cur').style.top=y+'px';$('cur').style.transform=`scale(${1/z})`;$('cur').style.opacity=(t>10&&t<20.2)?1:0;
+ let rp=0,rx=0,ry=0;for(const [tc,px,py] of [[13.5,662,350],[17.7,1096,852]]){const u=(t-tc)/.6;if(u>=0&&u<=1){rp=u;rx=px;ry=py}}
+ $('rip').style.left=rx+'px';$('rip').style.top=ry+'px';$('rip').style.opacity=rp?1-rp:0;$('rip').style.transform=`scale(${(0.4+rp*1.2)/z})`;
+ let c='',co=0;for(const [a,b,txt] of CAPS){const o=win(t,a,b,.35);if(o>0){c=txt;co=o}}$('cap').innerHTML=c;$('cap').style.opacity=co;
+ const sec=Math.min(10,Math.max(0,Math.round((t-10)*10/8)));$('clock').textContent='0:'+String(sec).padStart(2,'0');$('clock').style.opacity=win(t,10,20.6,.4);
+ $('s5').style.opacity=win(t,27.9,32.4);$('ph').style.transform=`translateY(${(1-ss((t-28)/.9))*120}px)`;$('p2').style.opacity=ss((t-30)/.4);
+ $('s6').style.opacity=win(t,32.7,36.8);
+ $('s7').style.opacity=ss((t-37.1)/.6);
+};
+</script></body></html>

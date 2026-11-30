@@ -1,0 +1,24 @@
+const { chromium } = require('playwright'); const fs = require('fs');
+const D = process.argv[2]; const OUT = __dirname;
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  const p = await ctx.newPage();
+  const shot = n => p.screenshot({ path: `${OUT}/${n}.png` });
+  const meta = {};
+  await p.goto('file://' + D + '/platzstatus.html?zuruecksetzen=1'); await p.waitForTimeout(800);
+  await p.goto('file://' + D + '/website/index.html'); await p.waitForTimeout(1500); await shot('dw-vorher');
+  const st = p.getByText('Live vom Platz').first();
+  meta.webStatus = await st.evaluate(e => { let n = e; for (let i = 0; i < 4 && n.parentElement; i++) n = n.parentElement; const r = (e.closest('section,div[class*=status],aside') || n).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  await p.goto('file://' + D + '/index.html'); await p.waitForTimeout(1000); await shot('dc-0');
+  await p.goto('file://' + D + '/platzstatus.html'); await p.waitForTimeout(1000); await shot('dc-1');
+  const lab = (await p.locator('input[name="state_1"][value="open"]').evaluateHandle(e => e.closest('label') || e)).asElement();
+  meta.tap = await lab.boundingBox();
+  await lab.click(); await p.waitForTimeout(700); await shot('dc-2');
+  let pub = null; for (const x of await p.locator('button:has-text("Veröffentlichen")').all()) if (await x.isVisible()) pub = x;
+  meta.pub = await pub.boundingBox();
+  await pub.click(); await p.waitForTimeout(1500); await shot('dc-3');
+  await p.goto('file://' + D + '/website/index.html'); await p.waitForTimeout(1500); await shot('dw-nachher');
+  fs.writeFileSync(OUT + '/dmeta.json', JSON.stringify(meta, null, 1));
+  await b.close();
+})();
