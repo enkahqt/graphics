@@ -1,5 +1,6 @@
 # F18 HQ auf dem VPS – läuft hinter dem gemeinsamen Caddy-Proxy (Netz "proxy").
-# Der Code wird bei jedem Start frisch aus dem Repository geholt; Daten liegen im Volume "data".
+# Der Code wird bei jedem Start frisch aus dem Repository geholt (vendor/ bleibt erhalten); Daten liegen im Volume "data".
+# Updates: Projekt neu erstellen (docker compose up) statt nur neu starten, damit die Reihenfolge fetch → deps → hq gilt.
 # Benötigte Variable: HQ_CODE (einmaliger Einrichtungs-Code).
 name: f18-hq
 services:
@@ -15,7 +16,7 @@ services:
         rm -rf /tmp/r; mkdir -p /tmp/r;
         curl -fsSL https://codeload.github.com/enkahqt/graphics/tar.gz/refs/heads/claude/peaceful-archimedes-v7rrql
         | tar -xz -C /tmp/r --strip-components=3 --wildcards '*/f18-studio/hq/*';
-        rm -rf /code/* /code/.htaccess /code/.gitignore;
+        find /code -mindepth 1 -maxdepth 1 ! -name vendor -exec rm -rf {} +;
         cp -a /tmp/r/. /code/; chown -R 33:33 /code; echo FETCH_OK
   deps:
     image: composer:2
