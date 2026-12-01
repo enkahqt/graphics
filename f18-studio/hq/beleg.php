@@ -76,7 +76,7 @@ function hq_beleg_html(array $d, array $f, string $art, array $o = []): string {
     $acc = $L['farbe'];
     $font = ['figtree' => '"Figtree",DejaVu Sans,sans-serif', 'serif' => 'DejaVu Serif,Georgia,serif', 'sans' => 'DejaVu Sans,Helvetica,Arial,sans-serif'][$L['schrift']];
     $logo = $L['logo'] !== '' ? $L['logo'] : 'data:image/svg+xml;base64,' . base64_encode(str_replace('<title>F18</title>', '', (string)@file_get_contents(__DIR__ . '/assets/logo.svg')));
-    $absender = implode(' · ', array_filter([$firma, hq_v($f, 'inhaber') !== $firma ? hq_v($f, 'inhaber') : '', hq_v($f, 'strasse'), hq_v($f, 'plzort')]));
+    $absender = implode(' · ', array_filter([$firma, hq_v($f, 'strasse'), hq_v($f, 'plzort')]));
     $leistung = (!empty($d['leistungVon']) && !empty($d['leistungBis'])) ? hq_dt($d['leistungVon']) . ' – ' . hq_dt($d['leistungBis']) : hq_v($d, 'leistung');
     $faellig = hq_dt($d['faellig'] ?? '');
     $ph = fn(string $t) => strtr($t, ['{nr}' => $nr, '{datum}' => hq_dt($d['datum'] ?? ''), '{faellig}' => $faellig, '{gueltig}' => hq_dt($d['gueltigBis'] ?? ''), '{betrag}' => hq_eur($sum['brutto']), '{netto}' => hq_eur($sum['netto']), '{kunde}' => hq_empf($d)['name'], '{titel}' => hq_v($d, 'titel')]);
