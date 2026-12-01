@@ -1,0 +1,19 @@
+# F18 HQ – Schutz für Hostinger (LiteSpeed/Apache)
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} off
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# Interne Dateien nicht ausliefern
+<FilesMatch "^(config\.php|lib\.php|app\.html|README\.md|\.gitignore)$|\.(sqlite|sqlite-wal|sqlite-shm|json|importiert|log)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+  Header set Strict-Transport-Security "max-age=31536000"
+</IfModule>

@@ -1,0 +1,147 @@
+<?php
+// F18 HQ – gemeinsame Funktionen (Datenbank, Anmeldung)
+declare(strict_types=1);
+if (!defined('HQ')) { http_response_code(403); exit; }
+
+const HQ_COLS = ['clubs', 'projects', 'tasks', 'settings'];
+const HQ_USERS = ['nico' => 'Nico Koch', 'dina' => 'Dina Koch'];
+
+function hq_config(): array {
+    static $c = null;
+    if ($c === null) $c = require __DIR__ . '/config.php';
+    return $c;
+}
+
+function hq_data_dir(): string {
+    $d = trim((string)(hq_config()['DATEN_ORDNER'] ?? ''));
+    if ($d === '') $d = __DIR__ . '/data';
+    if (!is_dir($d)) @mkdir($d, 0750, true);
+    return rtrim($d, '/');
+}
+
+function hq_db(): PDO {
+    static $pdo = null;
+    if ($pdo) return $pdo;
+    $pdo = new PDO('sqlite:' . hq_data_dir() . '/hq.sqlite');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    $pdo->exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS docs (col TEXT NOT NULL, id TEXT NOT NULL, data TEXT, rev INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, updated TEXT, by_user TEXT, PRIMARY KEY (col, id))');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS docs_rev ON docs(rev)');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, hash TEXT NOT NULL)');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS logins (ip TEXT, t INTEGER)');
+    return $pdo;
+}
+
+function hq_has_users(): bool {
+    return (int)hq_db()->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0;
+}
+
+function hq_session(): void {
+    if (session_status() === PHP_SESSION_ACTIVE) return;
+    $days = (int)(hq_config()['ANGEMELDET_TAGE'] ?? 30);
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    session_name('f18hq');
+    session_set_cookie_params(['lifetime' => $days * 86400, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
+    ini_set('session.gc_maxlifetime', (string)($days * 86400));
+    $sd = hq_data_dir() . '/sessions';
+    if (!is_dir($sd)) @mkdir($sd, 0700, true);
+    if (is_dir($sd) && is_writable($sd)) session_save_path($sd);
+    session_start();
+}
+
+function hq_user(): ?string {
+    hq_session();
+    $u = $_SESSION['u'] ?? null;
+    return ($u && isset(HQ_USERS[$u])) ? $u : null;
+}
+
+function hq_ip(): string { return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 64); }
+
+function hq_too_many_logins(): bool {
+    $db = hq_db();
+    $db->prepare('DELETE FROM logins WHERE t < ?')->execute([time() - 900]);
+    $s = $db->prepare('SELECT COUNT(*) FROM logins WHERE ip = ?');
+    $s->execute([hq_ip()]);
+    return (int)$s->fetchColumn() >= 8;
+}
+
+function hq_login(string $user, string $pass): bool {
+    if (hq_too_many_logins()) return false;
+    $s = hq_db()->prepare('SELECT hash FROM users WHERE id = ?');
+    $s->execute([$user]);
+    $h = $s->fetchColumn();
+    if ($h && password_verify($pass, (string)$h)) {
+        hq_session();
+        session_regenerate_id(true);
+        $_SESSION['u'] = $user;
+        $_SESSION['csrf'] = bin2hex(random_bytes(16));
+        return true;
+    }
+    hq_db()->prepare('INSERT INTO logins (ip, t) VALUES (?, ?)')->execute([hq_ip(), time()]);
+    usleep(600000);
+    return false;
+}
+
+function hq_csrf(): string {
+    hq_session();
+    if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
+    return $_SESSION['csrf'];
+}
+
+function hq_rev_next(PDO $db): int {
+    $db->exec("INSERT OR IGNORE INTO meta (k, v) VALUES ('rev', '0')");
+    $db->exec("UPDATE meta SET v = CAST(v AS INTEGER) + 1 WHERE k = 'rev'");
+    return (int)$db->query("SELECT v FROM meta WHERE k = 'rev'")->fetchColumn();
+}
+
+function hq_merge(array $a, array $b): array {
+    foreach ($b as $k => $v) {
+        $isObj = is_array($v) && $v !== [] && !array_is_list($v);
+        if ($isObj && isset($a[$k]) && is_array($a[$k]) && ($a[$k] === [] || !array_is_list($a[$k]))) $a[$k] = hq_merge($a[$k], $v);
+        else $a[$k] = $v;
+    }
+    return $a;
+}
+
+function hq_valid_id(string $s): bool { return (bool)preg_match('/^[A-Za-z0-9_\-.~:@+]{1,200}$/', $s) && $s !== '.' && $s !== '..'; }
+
+function hq_put(string $col, string $id, ?array $data, string $mode, string $by): int {
+    $db = hq_db();
+    $db->beginTransaction();
+    try {
+        $cur = null;
+        if ($mode === 'update') {
+            $s = $db->prepare('SELECT data, deleted FROM docs WHERE col = ? AND id = ?');
+            $s->execute([$col, $id]);
+            $row = $s->fetch();
+            if ($row && !$row['deleted']) $cur = json_decode((string)$row['data'], true) ?: [];
+            $data = hq_merge($cur ?? [], $data ?? []);
+        }
+        $rev = hq_rev_next($db);
+        $json = $mode === 'delete' ? null : json_encode($data ?? new stdClass(), JSON_UNESCAPED_UNICODE);
+        if ($json !== null && strlen($json) > 262144) throw new RuntimeException('too_large');
+        $db->prepare('INSERT INTO docs (col, id, data, rev, deleted, updated, by_user) VALUES (?, ?, ?, ?, ?, ?, ?)
+                      ON CONFLICT(col, id) DO UPDATE SET data = excluded.data, rev = excluded.rev, deleted = excluded.deleted, updated = excluded.updated, by_user = excluded.by_user')
+           ->execute([$col, $id, $json, $rev, $mode === 'delete' ? 1 : 0, gmdate('c'), $by]);
+        $db->commit();
+        return $rev;
+    } catch (Throwable $e) { $db->rollBack(); throw $e; }
+}
+
+function hq_import_file(string $file): int {
+    $j = json_decode((string)file_get_contents($file), true);
+    if (!is_array($j)) return 0;
+    $n = 0;
+    foreach (HQ_COLS as $col) {
+        foreach (($j[$col] ?? []) as $id => $data) {
+            if (!hq_valid_id((string)$id) || !is_array($data)) continue;
+            hq_put($col, (string)$id, $data, 'set', 'import');
+            $n++;
+        }
+    }
+    return $n;
+}
+
+function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
