@@ -1,0 +1,47 @@
+# F18 HQ auf dem VPS – läuft hinter dem gemeinsamen Caddy-Proxy (Netz "proxy").
+# Der Code wird bei jedem Start frisch aus dem Repository geholt; Daten liegen im Volume "data".
+# Benötigte Variable: HQ_CODE (einmaliger Einrichtungs-Code).
+name: f18-hq
+services:
+  fetch:
+    image: alpine:3.20
+    restart: "no"
+    volumes: [code:/code]
+    command:
+      - sh
+      - -c
+      - >-
+        set -e; apk add --no-cache curl tar >/dev/null;
+        rm -rf /tmp/r; mkdir -p /tmp/r;
+        curl -fsSL https://codeload.github.com/enkahqt/graphics/tar.gz/refs/heads/claude/peaceful-archimedes-v7rrql
+        | tar -xz -C /tmp/r --strip-components=3 --wildcards '*/f18-studio/hq/*';
+        rm -rf /tmp/r/deploy /code/* /code/.htaccess /code/.gitignore;
+        cp -a /tmp/r/. /code/; chown -R 33:33 /code; echo FETCH_OK
+  hq:
+    image: php:8.3-apache
+    container_name: f18-hq
+    restart: unless-stopped
+    depends_on:
+      fetch: {condition: service_completed_successfully}
+    environment:
+      HQ_DATEN_ORDNER: /var/hqdata
+      HQ_EINRICHTUNGS_CODE: ${HQ_CODE}
+    volumes:
+      - code:/var/www/html:ro
+      - data:/var/hqdata
+    command:
+      - sh
+      - -c
+      - >-
+        a2enmod rewrite headers >/dev/null;
+        sed -ri 's/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf;
+        mkdir -p /var/hqdata; chown www-data:www-data /var/hqdata; chmod 750 /var/hqdata;
+        exec apache2-foreground
+    networks: [proxy]
+    mem_limit: 256m
+volumes:
+  code: {}
+  data: {}
+networks:
+  proxy:
+    external: true

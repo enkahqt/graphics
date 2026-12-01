@@ -8,7 +8,11 @@ const HQ_USERS = ['nico' => 'Nico Koch', 'dina' => 'Dina Koch'];
 
 function hq_config(): array {
     static $c = null;
-    if ($c === null) $c = require __DIR__ . '/config.php';
+    if ($c === null) {
+        $c = require __DIR__ . '/config.php';
+        // Auf dem Server (Docker) können Werte per Umgebungsvariable gesetzt werden
+        foreach (['EINRICHTUNGS_CODE', 'DATEN_ORDNER'] as $k) { $v = getenv('HQ_' . $k); if ($v !== false && $v !== '') $c[$k] = $v; }
+    }
     return $c;
 }
 
@@ -57,7 +61,15 @@ function hq_user(): ?string {
     return ($u && isset(HQ_USERS[$u])) ? $u : null;
 }
 
-function hq_ip(): string { return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 64); }
+function hq_ip(): string {
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    // Hinter dem eigenen Proxy (privates Netz) die echte Adresse aus X-Forwarded-For nehmen
+    if ($ip !== '' && !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        $xff = trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
+        if (filter_var($xff, FILTER_VALIDATE_IP)) $ip = $xff;
+    }
+    return substr($ip, 0, 64);
+}
 
 function hq_too_many_logins(): bool {
     $db = hq_db();

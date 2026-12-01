@@ -33,19 +33,24 @@ if (!hq_has_users()) {
             $s->execute(['nico', HQ_USERS['nico'], password_hash($pn, PASSWORD_DEFAULT)]);
             $s->execute(['dina', HQ_USERS['dina'], password_hash($pd, PASSWORD_DEFAULT)]);
             $n = 0;
-            foreach ([hq_data_dir() . '/import.json', __DIR__ . '/data/import.json'] as $f) {
-                if (is_file($f)) { $n = hq_import_file($f); @rename($f, $f . '.importiert'); break; }
+            if (!empty($_FILES['import']['tmp_name']) && is_uploaded_file($_FILES['import']['tmp_name'])) {
+                $n = hq_import_file($_FILES['import']['tmp_name']);
+            } else {
+                foreach ([hq_data_dir() . '/import.json', __DIR__ . '/data/import.json'] as $f) {
+                    if (is_file($f)) { $n = hq_import_file($f); @rename($f, $f . '.importiert'); break; }
+                }
             }
             hq_login('nico', $pn);
             header('Location: ./?eingerichtet=' . $n);
             exit;
         }
     }
-    page('Einrichtung', '<p class="m">Einmalig die beiden Zugänge anlegen. Liegt eine <b>import.json</b> im Daten-Ordner, werden die Daten dabei übernommen.</p>'
+    page('Einrichtung', '<p class="m">Einmalig die beiden Zugänge anlegen. Mit einer <b>import.json</b> werden die bisherigen Daten übernommen.</p>'
         . ($msg ? '<p class="err">' . h($msg) . '</p>' : '')
-        . '<form method="post"><label>Einrichtungs-Code (aus config.php)<input name="code" type="password" required autocomplete="off"></label>'
+        . '<form method="post" enctype="multipart/form-data"><label>Einrichtungs-Code<input name="code" type="password" required autocomplete="off"></label>'
         . '<label>Passwort für Nico<input name="pw_nico" type="password" minlength="10" required autocomplete="new-password"></label>'
         . '<label>Passwort für Dina<input name="pw_dina" type="password" minlength="10" required autocomplete="new-password"></label>'
+        . '<label>Daten übernehmen (import.json, optional)<input name="import" type="file" accept=".json,application/json" style="padding-top:9px"></label>'
         . '<button type="submit">Zugänge anlegen</button></form>');
     exit;
 }
