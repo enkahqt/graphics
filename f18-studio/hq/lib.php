@@ -225,4 +225,29 @@ function hq_import_file(string $file): int {
     return $n;
 }
 
+function hq_export_array(): array {
+    $res = ['exportiert' => gmdate('c')];
+    foreach (HQ_COLS as $c) $res[$c] = new stdClass();
+    foreach (hq_db()->query('SELECT col, id, data FROM docs WHERE deleted = 0 ORDER BY col, id') as $r) {
+        if (!is_object($res[$r['col']] ?? null)) continue;
+        $res[$r['col']]->{$r['id']} = json_decode((string)$r['data'], true);
+    }
+    return $res;
+}
+
+function hq_backup_dir(): string { $d = hq_data_dir() . '/sicherungen'; if (!is_dir($d)) @mkdir($d, 0750, true); return $d; }
+
+// Einmal pro Tag eine Sicherung im Daten-Ordner ablegen, die letzten 30 behalten
+function hq_daily_backup(): void {
+    $today = date('Y-m-d');
+    $db = hq_db();
+    if ((string)$db->query("SELECT v FROM meta WHERE k = 'last_backup'")->fetchColumn() === $today) return;
+    $db->prepare("INSERT INTO meta (k, v) VALUES ('last_backup', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")->execute([$today]);
+    $dir = hq_backup_dir();
+    @file_put_contents($dir . '/hq-' . $today . '.json', json_encode(hq_export_array(), JSON_UNESCAPED_UNICODE), LOCK_EX);
+    $files = glob($dir . '/hq-*.json') ?: [];
+    sort($files);
+    foreach (array_slice($files, 0, max(0, count($files) - 30)) as $f) @unlink($f);
+}
+
 function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }

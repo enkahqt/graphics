@@ -21,6 +21,7 @@ session_write_close();
 
 try {
     if ($a === 'pull') {
+        try { hq_daily_backup(); } catch (Throwable $e) { error_log('F18 HQ Sicherung: ' . $e->getMessage()); }
         $since = max(0, (int)($_GET['since'] ?? 0));
         $s = hq_db()->prepare('SELECT col, id, data, rev, deleted FROM docs WHERE rev > ? ORDER BY rev LIMIT 5000');
         $s->execute([$since]);
@@ -43,14 +44,25 @@ try {
         out(['ok' => true, 'rev' => $rev]);
     }
     if ($a === 'export') {
-        $res = ['exportiert' => gmdate('c')];
-        foreach (HQ_COLS as $c) $res[$c] = new stdClass();
-        foreach (hq_db()->query('SELECT col, id, data FROM docs WHERE deleted = 0 ORDER BY col, id') as $r) {
-            if (!is_object($res[$r['col']] ?? null)) continue;
-            $res[$r['col']]->{$r['id']} = json_decode((string)$r['data'], true);
-        }
+        $res = hq_export_array();
         header('Content-Disposition: attachment; filename="f18-hq-sicherung-' . date('Y-m-d') . '.json"');
         echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        exit;
+    }
+    // --- Sicherungen auf dem Server (nur Admins)
+    if ($a === 'backups') {
+        if (!hq_is_admin()) out(['error' => 'Nur Admins.'], 403);
+        $list = [];
+        foreach (array_reverse(glob(hq_backup_dir() . '/hq-*.json') ?: []) as $f) $list[] = ['name' => basename($f), 'size' => filesize($f)];
+        out(['backups' => $list]);
+    }
+    if ($a === 'backup_get') {
+        if (!hq_is_admin()) out(['error' => 'Nur Admins.'], 403);
+        $n = basename((string)($_GET['name'] ?? ''));
+        $f = hq_backup_dir() . '/' . $n;
+        if (!preg_match('/^hq-\d{4}-\d{2}-\d{2}\.json$/', $n) || !is_file($f)) out(['error' => 'not_found'], 404);
+        header('Content-Disposition: attachment; filename="f18-' . $n . '"');
+        readfile($f);
         exit;
     }
     // --- Benutzer & Profil

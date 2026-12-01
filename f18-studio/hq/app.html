@@ -20,7 +20,7 @@
   --shadow-lg:0 12px 32px rgba(16,24,40,.14),0 2px 6px rgba(16,24,40,.08);
   --r:8px; --ui:Figtree,system-ui,-apple-system,'Segoe UI',sans-serif;
   --subtle:#FAFBFC; --hover2:#F8F9FB; --col:#EEF0F3; --colover:#E3EEF9; --chk:#B9C0C6; --border-h:#CFD4DA; --primary-line:#BFD8CF; --link:#1E5E4B;
-  --st-grey:#B3B8BE; --st-empty:#DDE0E4; --ban-bg:#FFF6E5; --ban-bd:#F5D9A8; --ban-tx:#6B4A12; --toast:#1D2724; --done-bg:#E6F8EF; --done-bd:#9EDFC0; --done-tx:#08754A; --scrim:rgba(16,24,40,.18); --ov:rgba(16,24,40,.32);
+  --st-grey:#6B747C; --st-empty:#DDE0E4; --ban-bg:#FFF6E5; --ban-bd:#F5D9A8; --ban-tx:#6B4A12; --toast:#1D2724; --done-bg:#E6F8EF; --done-bd:#9EDFC0; --done-tx:#08754A; --scrim:rgba(16,24,40,.18); --ov:rgba(16,24,40,.32);
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -265,21 +265,21 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.2
 
 /* Tabellen (CRM) */
 .tw{overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);max-height:calc(100vh - 250px)}
-table{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:980px}
 th{position:sticky;top:0;z-index:2;background:var(--subtle);font-size:12.5px;font-weight:600;color:var(--text2);text-align:left;padding:0 12px;height:38px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
 th:hover{color:var(--text)}
 th.s::after{content:" ↓";color:var(--link)} th.s.asc::after{content:" ↑"}
 td{height:46px;padding:0 12px;border-bottom:1px solid var(--border2);white-space:nowrap;font-size:13.5px}
-td.sc{padding:0;width:140px;min-width:130px}
+td.sc{padding:0;width:120px;min-width:112px}
 tr:hover td{background:var(--subtle)}
 th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);border-right:1px solid var(--border2)}
 th:first-child{z-index:3;background:var(--subtle)}
 tr:hover td:first-child{background:var(--subtle)}
-.cname{display:flex;align-items:center;gap:10px;min-width:260px}
+.cname{display:flex;align-items:center;gap:10px;min-width:230px;max-width:290px;position:relative}
 .cav{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;flex:none}
 .cname a{font-weight:600;color:var(--link)}
 .cname a:hover{text-decoration:underline}
-.cname .pv{margin-left:auto;opacity:0;transition:opacity .12s}
+.cname .pv{position:absolute;right:0;top:50%;transform:translateY(-50%);opacity:0;transition:opacity .12s;box-shadow:var(--shadow)}
 tr:hover .cname .pv{opacity:1}
 .bed{display:flex;align-items:center;gap:8px}
 .bed .prog{width:56px;height:6px}
@@ -450,6 +450,7 @@ tr:hover .cname .pv{opacity:1}
   .phchip{height:30px;padding:0 8px 0 11px}
   .tab{height:44px}
 }
+.gr.item:focus-visible,.lrow:focus-visible,.mrow:focus-visible,.dcard:focus-visible,.kc:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 </style>
 
 </head>
@@ -457,7 +458,7 @@ tr:hover .cname .pv{opacity:1}
 <div id="root"><div style="padding:40px;font-family:system-ui;color:#5D6965">F18 HQ wird geladen …</div></div>
 
 <!--HQ_BOOT-->
-<script src="assets/sync.js?v=4"></script>
+<script src="assets/sync.js?v=5"></script>
 <script src="assets/react.min.js"></script>
 <script src="assets/react-dom.min.js"></script>
 <script src="assets/htm.min.js"></script>
@@ -486,17 +487,17 @@ const fRel=s=>{if(!s)return '';const n=dDiff(s,today());if(n===0)return 'Heute';
 const fDT=s=>{const d=new Date(s);return d.getDate()+'. '+MON[d.getMonth()]+' '+d.getFullYear()+', '+pad(d.getHours())+':'+pad(d.getMinutes())};
 const ago=s=>{if(!s)return '–';const m=(Date.now()-new Date(s))/6e4;if(m<1)return 'gerade eben';if(m<60)return 'vor '+Math.round(m)+' Min.';if(m<1440)return 'vor '+Math.round(m/60)+' Std.';const d=Math.round(m/1440);return d===1?'gestern':'vor '+d+' Tagen'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const short=n=>String(n||'').replace(/\s+e\.\s?V\.?$/i,'').replace(/^(Golf[- ]?Club|Golfclub|Golf und Country Club|Golf & Country Club|Golfpark|Golfanlage|GC|Golf)\s+/i,'').trim()||n||'';
+const short=n=>{const full=String(n||'').replace(/\s+e\.\s?V\.?$/i,'').trim();const r=full.replace(/^(Golf[- ]?Club|Golfclub|Golf und Country Club|Golf & Country Club|Golfpark|Golfanlage|GC|Golf)\s+/i,'').trim();return (!r||/^[a-zäöü]/.test(r))?(full||n||''):r};
 const initials=n=>{const w=short(n).replace(/[^A-Za-zÄÖÜäöüß \-]/g,'').split(/[\s-]+/).filter(x=>x.length>1);return ((w[0]||'?')[0]+((w[1]||'')[0]||'')).toUpperCase()};
 const AVC=['#579BFC','#A25DDC','#00A38B','#FDAB3D','#E2445C','#225091','#C9A060','#4ECCC6','#9D7AD2','#1E5E4B'];
 const hashC=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return AVC[Math.abs(h)%AVC.length]};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
 
-const PH=[{k:'offen',l:'Offen',c:'var(--st-grey)',p:0},{k:'kontaktiert',l:'Kontaktiert',c:'#579BFC',p:.1},{k:'termin',l:'Termin',c:'#A25DDC',p:.3},{k:'angebot',l:'Angebot',c:'#FDAB3D',p:.6},{k:'auftrag',l:'Auftrag',c:'#00C875',p:1},{k:'verloren',l:'Kein Interesse',c:'#E2445C',p:0}];
+const PH=[{k:'offen',l:'Offen',c:'var(--st-grey)',p:0},{k:'kontaktiert',l:'Kontaktiert',c:'#2F7BE0',p:.1},{k:'termin',l:'Termin',c:'#8B44C7',p:.3},{k:'angebot',l:'Angebot',c:'#C76E00',p:.6},{k:'auftrag',l:'Auftrag',c:'#008A4E',p:1},{k:'verloren',l:'Kein Interesse',c:'#D13550',p:0}];
 const phO=k=>PH.find(p=>p.k===(k||'offen'))||PH[0];
-const TS=[{k:'offen',l:'Offen',c:'var(--st-grey)'},{k:'arbeit',l:'In Arbeit',c:'#FDAB3D'},{k:'wartet',l:'Wartet',c:'#579BFC'},{k:'erledigt',l:'Erledigt',c:'#00C875'}];
-const PRIO=[{k:'A',l:'A · hoch',c:'#225091'},{k:'B',l:'B · mittel',c:'#579BFC'},{k:'C',l:'C · niedrig',c:'#A9AEB5'},{k:'',l:'–',c:'var(--st-empty)'}];
-const PST=[{k:'Im Plan',l:'Im Plan',c:'#00C875'},{k:'Entwurf',l:'Entwurf',c:'#A9AEB5'},{k:'Gefährdet',l:'Gefährdet',c:'#FDAB3D'},{k:'Verzug',l:'Verzug',c:'#E2445C'},{k:'Läuft',l:'Läuft',c:'#579BFC'},{k:'Abgeschlossen',l:'Abgeschlossen',c:'#225091'}];
+const TS=[{k:'offen',l:'Offen',c:'var(--st-grey)'},{k:'arbeit',l:'In Arbeit',c:'#C76E00'},{k:'wartet',l:'Wartet',c:'#2F7BE0'},{k:'erledigt',l:'Erledigt',c:'#008A4E'}];
+const PRIO=[{k:'A',l:'A · hoch',c:'#225091'},{k:'B',l:'B · mittel',c:'#2F7BE0'},{k:'C',l:'C · niedrig',c:'#6B747C'},{k:'',l:'–',c:'var(--st-empty)',tc:'var(--text2)'}];
+const PST=[{k:'Im Plan',l:'Im Plan',c:'#008A4E'},{k:'Entwurf',l:'Entwurf',c:'#6B747C'},{k:'Gefährdet',l:'Gefährdet',c:'#C76E00'},{k:'Verzug',l:'Verzug',c:'#D13550'},{k:'Läuft',l:'Läuft',c:'#2F7BE0'},{k:'Abgeschlossen',l:'Abgeschlossen',c:'#225091'}];
 const initialsOf=n=>String(n||'?').trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
 let USERS=Array.isArray(window.HQ_USERS)&&window.HQ_USERS.length?window.HQ_USERS:[{id:'nico',name:'Nico Koch',color:'#1E5E4B',active:true,role:'admin'}];
 const PEOPLE={};
@@ -529,11 +530,11 @@ let VER=0;const subs=new Set();const notify=()=>{VER++;subs.forEach(f=>f())};
 const useStore=()=>useSyncExternalStore(f=>{subs.add(f);return()=>subs.delete(f)},()=>VER);
 let db=null;
 const LS={get(k,d){try{const v=localStorage.getItem('f18hq2-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('f18hq2-'+k,JSON.stringify(v))}catch(e){}}};
-const UI={clubView:LS.get('clubView','a'),clubSort:LS.get('clubSort',{k:'rang',asc:true}),dealMode:LS.get('dealMode','board'),projTab:LS.get('projTab',{}),taskTab:LS.get('taskTab','tabelle'),taskWho:LS.get('taskWho','meine'),collapsed:LS.get('collapsed',{}),q:'',showAllOffen:false,recTab:'aktiv'};
+const UI={clubView:LS.get('clubView','a'),clubSort:LS.get('clubSort',{k:'rang',asc:true}),dealMode:LS.get('dealMode','board'),projTab:LS.get('projTab',{}),taskTab:LS.get('taskTab','tabelle'),taskWho:LS.get('taskWho','meine'),collapsed:LS.get('collapsed',{}),mineOnly:LS.get('mineOnly',false),q:'',showAllOffen:false,recTab:'aktiv'};
 const setUI=(k,v,persist)=>{UI[k]=v;if(persist)LS.set(k,v);notify()};
 
 async function write(col,id,data,mode){
-  const m=S[col];
+  const m=S[col] instanceof Map?S[col]:null;
   if(m){if(mode==='del')m.delete(id);else if(mode==='push'){const cur=m.get(id)||{};m.set(id,{...cur,[data.field]:[...(cur[data.field]||[]),data.item].slice(-300),...(data.also||{})})}else{const cur=m.get(id)||{};m.set(id,mode==='set'?{...data}:{...cur,...data})}}
   if(col==='settings')Object.assign(S.settings,data);
   notify();
@@ -564,9 +565,10 @@ async function boot(){
 }
 
 /* ---------- Ableitungen + Aktionen ---------- */
-const clubs=()=>[...S.clubs.entries()].map(([id,c])=>({id,...c}));
+const clubsAll=()=>[...S.clubs.entries()].map(([id,c])=>({id,...c}));
+const clubs=()=>clubsAll().filter(c=>!c.archiviert);
 const tasks=()=>[...S.tasks.entries()].map(([id,t])=>({id,...t}));
-const projs=()=>[...S.projects.entries()].map(([id,p],i)=>({id,...p,farbe:p.farbe||PROJC[i%PROJC.length]}));
+const projs=()=>[...S.projects.entries()].sort((a,b)=>(a[1].start||'9').localeCompare(b[1].start||'9')||String(a[1].name||'').localeCompare(String(b[1].name||''),'de')).map(([id,p],i)=>({id,...p,farbe:p.farbe||PROJC[i%PROJC.length]}));
 const tStat=t=>t.status||(t.erledigt?'erledigt':'offen');
 const mine=t=>(t.zustaendig||'nico')===ME;
 const groupsOf=p=>(p&&p.gruppen&&p.gruppen.length)?p.gruppen:DEFG;
@@ -575,7 +577,7 @@ function setTStat(id,s){const t=S.tasks.get(id);if(!t)return;const was=tStat(t);
   if(s==='erledigt'&&was!=='erledigt'){U.recent.add(id);toast('Aufgabe erledigt',{l:'Rückgängig',f:()=>setTStat(id,was)})}}
 const toggleT=id=>{const t=S.tasks.get(id);setTStat(id,tStat(t)==='erledigt'?'offen':'erledigt')};
 function logEv(cid,typ,text){const c=S.clubs.get(cid);if(!c)return;const now=new Date().toISOString();return pushTo('clubs',cid,'verlauf',{t:now,typ,text,who:ME},{letzte:now})}
-function setPhase(cid,ph){const c=S.clubs.get(cid);if(!c||(c.phase||'offen')===ph)return;const now=new Date().toISOString();const p={phase:ph,letzte:now};if(ph==='auftrag'&&!c.auftragAm)p.auftragAm=today();pushTo('clubs',cid,'verlauf',{t:now,typ:'status',text:phO(c.phase).l+' → '+phO(ph).l,who:ME},p)}
+function setPhase(cid,ph){const c=S.clubs.get(cid);if(!c||(c.phase||'offen')===ph)return;const now=new Date().toISOString();const p={phase:ph,letzte:now};if(!c.owner&&ph!=='offen')p.owner=ME;if(ph==='auftrag'&&!c.auftragAm)p.auftragAm=today();pushTo('clubs',cid,'verlauf',{t:now,typ:'status',text:phO(c.phase).l+' → '+phO(ph).l,who:ME},p)}
 function newTask(data,open=true){const id='t-'+uid();put('tasks',id,{titel:'',status:'offen',erledigt:false,zustaendig:ME,angelegt:new Date().toISOString(),...data});if(open)openPane('task',id,true);return id}
 const openPane=(type,id,fresh)=>{U.pane={type,id,fresh};notify()};
 const closePane=()=>{const p=U.pane;if(p&&p.type==='task'){const t=S.tasks.get(p.id);if(t&&!String(t.titel||'').trim()){if(p.fresh)del('tasks',p.id);else upd('tasks',p.id,{titel:'Ohne Titel'})}}U.pane=null;notify()};
@@ -601,6 +603,10 @@ function quickTask(txt,ctx={}){const q=parseQuick(txt);if(!q.titel)return;const 
 /* ---------- Grundbausteine ---------- */
 const COARSE=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
 const useMedia=q=>{const [m,setM]=useState(()=>matchMedia(q).matches);useEffect(()=>{const mq=matchMedia(q);const h=()=>setM(mq.matches);mq.addEventListener('change',h);return()=>mq.removeEventListener('change',h)},[q]);return m};
+function useTrap(ref){useEffect(()=>{const el=ref.current;if(!el)return;const prev=document.activeElement;const sel='a[href],button:not([disabled]),input:not([tabindex="-1"]),select,textarea,[tabindex]:not([tabindex="-1"])';
+  setTimeout(()=>{if(!el.contains(document.activeElement)){const f=el.querySelector('input:not([type=hidden]):not([tabindex="-1"]),textarea,select')||el.querySelector(sel);f&&f.focus()}},0);
+  const k=e=>{if(e.key!=='Tab')return;const els=[...el.querySelectorAll(sel)].filter(x=>x.offsetParent!==null);if(!els.length)return;const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}};
+  el.addEventListener('keydown',k);return()=>{el.removeEventListener('keydown',k);if(prev&&prev.focus&&document.contains(prev))prev.focus()}},[])}
 const telHref=n=>'tel:'+String(n||'').replace(/[^0-9+]/g,'');
 function PhaseChip({c}){const [a,open,close]=usePop();const o=phO(c.phase);
   return html`<button type="button" className="phchip" style=${{background:o.c}} onClick=${open} aria-label="Phase ändern">${o.l}<${I} n="chev" s=${12}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${c.phase||'offen'} onPick=${v=>v==='angebot'&&!c.wert?editDeal(c.id):setPhase(c.id,v)} items=${PH.map(p=>({v:p.k,l:p.l,dot:p.c}))}/>`}`}
@@ -615,7 +621,7 @@ function Pop({anchor,onClose,children}){
 const usePop=()=>{const [a,setA]=useState(null);return [a,e=>{e.stopPropagation();e.preventDefault();setA(e.currentTarget.getBoundingClientRect())},()=>setA(null)]};
 function StatusCell({opts,value,onChange,label}){
   const [a,open,close]=usePop();const o=opts.find(x=>x.k===(value??''))||opts[0];
-  return html`<button type="button" className="scell" style=${{background:o.c}} onClick=${open} aria-label=${label||'Status'}>${o.l}</button>
+  return html`<button type="button" className="scell" style=${{background:o.c,color:o.tc||'#fff'}} onClick=${open} aria-label=${label||'Status'}>${o.l}</button>
    ${a&&html`<${Pop} anchor=${a} onClose=${close}><div className="sgrid">${opts.map(x=>html`<button type="button" key=${x.k} className=${'sopt'+(x.k===o.k?' on':'')} style=${{background:x.c}} onClick=${()=>{close();onChange(x.k)}}>${x.l}</button>`)}</div><//>`}`;
 }
 function Choice({anchor,onClose,items,value,onPick,search,placeholder}){
@@ -631,7 +637,7 @@ function DateCell({value,onChange,label}){const ref=useRef();const cls=value?(va
   return html`<button type="button" className=${'dcell'+cls} onClick=${open} aria-label=${label||'Datum'}>${value?fRel(value):html`<span className="ph0"><${I} n="cal" s=${16}/></span>`}<input ref=${ref} type="date" tabIndex="-1" value=${value||''} onClick=${e=>e.stopPropagation()} onChange=${e=>onChange(e.target.value||null)}/></button>`}
 function RelCell({value,items,onChange,placeholder,render}){const [a,open,close]=usePop();const it=items.find(i=>i.v===value);
   return html`<button type="button" className="rcell" onClick=${open}>${it?(render?render(it):html`<span className="rtag">${it.dot&&html`<i className="dt" style=${{width:8,height:8,borderRadius:2,background:it.dot,flex:'none'}}/>`}${it.l}</span>`):html`<span className="faint">${placeholder||'–'}</span>`}</button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${value} onPick=${onChange} search=${items.length>8} items=${[{v:null,l:'– keine Zuordnung –'},...items]}/>`}`}
-const clubItems=()=>clubs().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>({v:c.id,l:short(c.name),dot:hashC(c.name)}));
+const clubItems=()=>clubs().map(c=>({v:c.id,l:short(c.name),dot:hashC(c.name)})).sort((a,b)=>a.l.localeCompare(b.l,'de',{sensitivity:'base'}));
 const projItems=()=>projs().map(p=>({v:p.id,l:p.name,dot:p.farbe}));
 function EditText({value,onSave,className,placeholder,autoFocus,onEnter,multiline,ariaLabel}){
   const [v,setV]=useState(value||'');const f=useRef(false);const ref=useRef();
@@ -658,6 +664,7 @@ function route(){const h=(location.hash||'#start').slice(1);const m=h.match(/^(c
 function App(){
   useStore();const r=route();
   useEffect(()=>{const h=()=>{U.side=false;if(U.pane)closePane();notify();const c=document.querySelector('.content');c&&c.scrollTo(0,0)};window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
+  useEffect(()=>{const ent=e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('.gr.item,.lrow[tabindex],.mrow[tabindex],.dcard,.kc')){e.preventDefault();e.target.click()}};document.addEventListener('keydown',ent);return()=>document.removeEventListener('keydown',ent)},[]);
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();U.pal=true;notify()}else if(e.key==='Escape'&&!document.querySelector('.pop')){if(U.side){U.side=false;notify()}else if(U.pal){U.pal=false;notify()}else if(U.modal){U.modal=null;notify()}else if(U.pane)closePane()}};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k)},[]);
   const V={start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team}[r.v]||Start;
   return html`<div className="app">
@@ -689,7 +696,7 @@ function Side({r}){
   return html`<aside className=${'side'+(U.side?' open':'')}>
     <div className="ws"><span dangerouslySetInnerHTML=${{__html:LOGO}}></span><div><b>F18 Studio</b><small>HQ</small></div><button type="button" className="ib sclose" aria-label="Menü schließen" onClick=${()=>{U.side=false;notify()}}><${I} n="x"/></button></div>
     ${it('start','Startseite','home')}${it('aufgaben','Meine Aufgaben','tasks',due)}
-    <div className="sg">CRM</div>${it('clubs','Clubs','clubs',S.clubs.size)}${it('deals','Deals','deals',deals)}
+    <div className="sg">CRM</div>${it('clubs','Clubs','clubs',clubs().length)}${it('deals','Deals','deals',deals)}
     <div className="sg">Projekte<button type="button" aria-label="Neues Projekt" onClick=${newProj}><${I} n="plus" s=${15}/></button></div>
     ${it('projekte','Alle Projekte','proj')}
     ${projs().map(p=>html`<a key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)} className=${'ni'+(r.v==='projekt'&&r.id===p.id?' on':'')}><span className="pico" style=${{background:p.farbe}}>${(p.name||'?')[0].toUpperCase()}</span><span style=${{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>${p.name}</span></a>`)}
@@ -718,7 +725,7 @@ function Start(){
     <div className="ph"><div><div className="muted sm">${WD[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} · KW ${kw(d)}</div><h1>${h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'}, ${MEN}</h1></div></div>
     <div className="kpis">
       <a className="card kpi" href="#deals"><label><${I} n="deals" s=${15}/>Pipeline gewichtet</label><div className="v">${eur(Math.round(weighted))}</div><div className="xs faint">${open.length} offene Deals · ${eur(open.reduce((s,c)=>s+(Number(c.wert)||0),0))} gesamt</div></a>
-      <div className="card kpi"><label><${I} n="target" s=${15}/>Umsatzziel ${d.getMonth()===11?d.getFullYear()+1:d.getFullYear()}</label><div className="v">${eur(won)} <small>/ ${eur(ziel)}</small></div><div className="prog"><i style=${{width:Math.min(100,won/ziel*100)+'%',background:'var(--green)'}}/></div></div>
+      <div className="card kpi"><label><${I} n="target" s=${15}/>Umsatzziel ${zY}<button type="button" className="linkb xs" style=${{marginLeft:'auto'}} onClick=${editGoals}>Ziele ändern</button></label><div className="v">${eur(won)} <small>/ ${eur(ziel)}</small></div><div className="prog"><i style=${{width:Math.min(100,won/ziel*100)+'%',background:'var(--green)'}}/></div></div>
       <div className="card kpi"><label><${I} n="phone" s=${15}/>Kontakte diese Woche</label><div style=${{display:'flex',alignItems:'flex-end',gap:12}}><div className="v">${wc} <small>/ ${wz}</small></div><div style=${{display:'flex',gap:3,alignItems:'flex-end',height:34,marginBottom:10}}>${hist.map((v,i)=>html`<i key=${i} title=${v+' Kontakte'} style=${{width:8,height:Math.max(3,v/hmax*34),borderRadius:2,background:i===5?'var(--link)':'var(--border)'}}/>`)}</div></div><div className="prog"><i style=${{width:Math.min(100,wc/wz*100)+'%',background:'var(--blue)'}}/></div></div>
       <a className="card kpi" href="#aufgaben"><label><${I} n="tasks" s=${15}/>Heute fällig</label><div className="v">${dueT.length}</div><div className="xs faint">${dueT.filter(t=>t.faellig<today()).length} überfällig · ${dueClubs().length} Wiedervorlagen</div></a>
     </div>
@@ -733,11 +740,11 @@ function Start(){
             return html`<div className="r" key=${p.k}><span className="sm">${p.l}${p.k==='offen'?html` <span className="faint xs">Prio A</span>`:''}</span><div><div className="b" style=${{width:Math.max(8,xs.length/mx*100)+'%',background:p.c}}>${xs.length}</div></div><span className="v xs">${sum?eur(sum):''}</span></div>`})}
         </div></div>
         <div className="card"><div className="ch"><h3>Wiedervorlagen</h3><span className="xs faint">${dueClubs().length}</span></div>
-          ${dueClubs().slice(0,6).map(c=>html`<div className="lrow" key=${c.id} onClick=${()=>go('#club-'+encodeURIComponent(c.id))}><span className="cav" style=${{background:hashC(c.name),width:26,height:26,fontSize:11}}>${initials(c.name)}</span><span className="t">${short(c.name)}</span><span className="pill" style=${{background:phO(c.phase).c}}>${phO(c.phase).l}</span><span className="xs" style=${{color:c.wiedervorlage<today()?'var(--red)':'var(--text2)',width:60,textAlign:'right'}}>${fRel(c.wiedervorlage)}</span></div>`)}
+          ${dueClubs().slice(0,6).map(c=>html`<div tabIndex="0" className="lrow" key=${c.id} onClick=${()=>go('#club-'+encodeURIComponent(c.id))}><span className="cav" style=${{background:hashC(c.name),width:26,height:26,fontSize:11}}>${initials(c.name)}</span><span className="t">${short(c.name)}</span><span className="pill" style=${{background:phO(c.phase).c}}>${phO(c.phase).l}</span><span className="xs" style=${{color:c.wiedervorlage<today()?'var(--red)':'var(--text2)',width:60,textAlign:'right'}}>${fRel(c.wiedervorlage)}</span></div>`)}
           ${!dueClubs().length&&html`<div className="empty">Keine Wiedervorlagen fällig.</div>`}</div>
         <div className="card"><div className="ch"><h3>Projekte</h3><div className="act"><a className="btn g sm" href="#projekte">Alle</a></div></div>
           ${projs().map(p=>{const pt=ts.filter(t=>t.projektId===p.id);const c={};pt.forEach(t=>c[tStat(t)]=(c[tStat(t)]||0)+1);
-            return html`<div className="lrow" key=${p.id} onClick=${()=>go('#projekt-'+encodeURIComponent(p.id))}><span className="pico" style=${{background:p.farbe,width:26,height:26,fontSize:12}}>${p.name[0]}</span><span className="t"><b style=${{fontWeight:600}}>${p.name}</b><div className="xs faint">${p.untertitel||''}</div></span><div style=${{width:110}}>${pt.length?html`<${Batt} counts=${c} total=${pt.length}/>`:html`<span className="xs faint">keine Aufgaben</span>`}</div></div>`})}
+            return html`<div tabIndex="0" className="lrow" key=${p.id} onClick=${()=>go('#projekt-'+encodeURIComponent(p.id))}><span className="pico" style=${{background:p.farbe,width:26,height:26,fontSize:12}}>${p.name[0]}</span><span className="t"><b style=${{fontWeight:600}}>${p.name}</b><div className="xs faint">${p.untertitel||''}</div></span><div style=${{width:110}}>${pt.length?html`<${Batt} counts=${c} total=${pt.length}/>`:html`<span className="xs faint">keine Aufgaben</span>`}</div></div>`})}
         </div>
       </div>
     </div></div>`;
@@ -756,7 +763,7 @@ function MyTasksWidget(){const [tab,setTab]=useState('heute');const t0=today();
     <div className="tabs" style=${{padding:'0 10px',marginBottom:0}}>${[['heute','Heute & überfällig'],['woche','Nächste 7 Tage'],['erledigt','Erledigt']].map(([k,l])=>html`<button type="button" key=${k} className=${'tab'+(tab===k?' on':'')} onClick=${()=>setTab(k)}>${l}</button>`)}</div>
     <form className="lrow" style=${{cursor:'text'}} onSubmit=${e=>{e.preventDefault();if(q.trim()){quickTask(q.trim(),{faellig:tab==='woche'?addDays(t0,1):t0});setQ('')}}}><span style=${{color:'var(--text3)',display:'flex'}}><${I} n="plus" s=${18}/></span><input value=${q} onInput=${e=>setQ(e.target.value)} placeholder="Aufgabe eintippen, z. B. „Harz anrufen morgen 10 Uhr“" style=${{flex:1,border:0,outline:0,background:'none',padding:'4px 0'}}/></form>
     ${xs.map(t=>{const c=t.clubId&&S.clubs.get(t.clubId);const p=t.projektId&&S.projects.get(t.projektId);const done=tStat(t)==='erledigt';
-      return html`<div className=${'lrow'+(done?' done':'')} key=${t.id} onClick=${()=>openPane('task',t.id)}><${Check} done=${done} onClick=${()=>toggleT(t.id)}/><span className="t">${t.titel}</span>${(c||p)&&html`<span className="rtag" style=${{maxWidth:170}}><i style=${{width:8,height:8,borderRadius:2,background:c?hashC(c.name):'var(--grey)',flex:'none'}}/>${c?short(c.name):p.name}</span>`}<span className="xs" style=${{width:70,textAlign:'right',color:t.faellig<t0&&!done?'var(--red)':'var(--text2)',fontWeight:t.faellig<t0&&!done?600:400}}>${fRel(t.faellig)}</span></div>`})}
+      return html`<div tabIndex="0" className=${'lrow'+(done?' done':'')} key=${t.id} onClick=${()=>openPane('task',t.id)}><${Check} done=${done} onClick=${()=>toggleT(t.id)}/><span className="t">${t.titel}</span>${(c||p)&&html`<span className="rtag" style=${{maxWidth:170}}><i style=${{width:8,height:8,borderRadius:2,background:c?hashC(c.name):'var(--grey)',flex:'none'}}/>${c?short(c.name):p.name}</span>`}<span className="xs" style=${{width:70,textAlign:'right',color:t.faellig<t0&&!done?'var(--red)':'var(--text2)',fontWeight:t.faellig<t0&&!done?600:400}}>${fRel(t.faellig)}</span></div>`})}
     ${!xs.length&&html`<div className="empty">${tab==='erledigt'?'Noch nichts erledigt.':'Hier ist nichts offen.'}</div>`}</div>`}
 
 /* ---------- Aufgaben (monday-Board) ---------- */
@@ -777,7 +784,7 @@ function TaskGroup({id,name,color,items,ctx,cols,colsDef,addCtx}){
 function TaskRow({t,cols,color,ctx}){
   const st=tStat(t);const sel=U.pane&&U.pane.id===t.id;const nUp=(t.updates||[]).length;
   const p=t.projektId&&S.projects.get(t.projektId);
-  return html`<div className=${'gr item'+(st==='erledigt'?' done':'')+(sel?' sel':'')} style=${{gridTemplateColumns:cols,'--gc':color}} onClick=${()=>openPane('task',t.id)}>
+  return html`<div tabIndex="0" className=${'gr item'+(st==='erledigt'?' done':'')+(sel?' sel':'')} style=${{gridTemplateColumns:cols,'--gc':color}} onClick=${()=>openPane('task',t.id)}>
     <div className="c"><${Check} done=${st==='erledigt'} onClick=${()=>toggleT(t.id)}/>${COARSE?html`<span className="ttl">${t.titel||'Ohne Titel'}</span>`:html`<${EditText} className="ttl" value=${t.titel} placeholder="Ohne Titel" onSave=${v=>v&&upd('tasks',t.id,{titel:v})}/>`}${t.zeit&&html`<span className="xs faint">${t.zeit}</span>`}<button type="button" className="openb" onClick=${e=>{e.stopPropagation();openPane('task',t.id)}}>Öffnen</button><span className="upd" title="Updates"><${I} n="chat" s=${15}/>${nUp||''}</span></div>
     <div className="c" onClick=${e=>e.stopPropagation()}><${PersonCell} value=${t.zustaendig||''} onChange=${v=>upd('tasks',t.id,{zustaendig:v})}/></div>
     <div className="c" onClick=${e=>e.stopPropagation()}><${StatusCell} opts=${TS} value=${st} onChange=${v=>setTStat(t.id,v)}/></div>
@@ -809,17 +816,18 @@ function Kanban({items,addCtx}){const [over,setOver]=useState(null);const drag=u
   return html`<div className="kb">${TS.map(s=>{const xs=items.filter(t=>tStat(t)===s.k);
     return html`<div key=${s.k} className=${'kcol'+(over===s.k?' over':'')} onDragOver=${e=>{if(drag.current){e.preventDefault();setOver(s.k)}}} onDragLeave=${()=>setOver(null)} onDrop=${e=>{e.preventDefault();setOver(null);if(drag.current)setTStat(drag.current,s.k);drag.current=null}}>
       <div className="kh" style=${{background:s.c}}>${s.l}<span className="n">${xs.length}</span></div>
-      <div className="kbd">${xs.map(t=>{const c=t.clubId&&S.clubs.get(t.clubId);return html`<div key=${t.id} className="kc" draggable="true" onDragStart=${e=>{drag.current=t.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',t.id)}catch(_){}}} onDragEnd=${()=>{drag.current=null;setOver(null)}} onClick=${()=>openPane('task',t.id)}>
+      <div className="kbd">${xs.map(t=>{const c=t.clubId&&S.clubs.get(t.clubId);return html`<div key=${t.id} tabIndex="0" className="kc" draggable="true" onDragStart=${e=>{drag.current=t.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',t.id)}catch(_){}}} onDragEnd=${()=>{drag.current=null;setOver(null)}} onClick=${()=>openPane('task',t.id)}>
         <div style=${{fontWeight:500}}>${t.titel||'Ohne Titel'}</div><div className="m"><span onClick=${e=>e.stopPropagation()} style=${{display:'inline-flex'}}><${TaskStatusChip} t=${t}/></span><${Av} who=${t.zustaendig||''} size=${22}/>${t.faellig&&html`<span className="xs" style=${{color:t.faellig<today()&&s.k!=='erledigt'?'var(--red)':'var(--text2)'}}>${fRel(t.faellig)}</span>`}${c&&html`<span className="rtag">${short(c.name)}</span>`}</div></div>`})}
         <button type="button" className="more" onClick=${()=>newTask({...addCtx,status:s.k,erledigt:s.k==='erledigt'})}>+ Aufgabe</button></div></div>`})}</div>`}
 
 /* ---------- Aufgaben-Panel ---------- */
 function TaskPane({id,fresh}){
+  const paneRef=useRef();useTrap(paneRef);
   const t=S.tasks.get(id);const [u,setU]=useState('');const [sub,setSub]=useState('');
   if(!t)return html`<aside className="pane"><div className="phd"><span style=${{flex:1}}></span><button className="ib" type="button" onClick=${closePane} aria-label="Schließen"><${I} n="x"/></button></div><div className="empty">Diese Aufgabe gibt es nicht mehr.</div></aside>`;
   const p=t.projektId&&S.projects.get(t.projektId);const st=tStat(t);const subs=t.unteraufgaben||[];const ups=[...(t.updates||[])].reverse();
   const post=()=>{if(!u.trim())return;pushTo('tasks',id,'updates',{t:new Date().toISOString(),who:ME,text:u.trim()});setU('')};
-  return html`<aside className="pane" role="dialog" aria-label="Aufgabe">
+  return html`<aside className="pane" role="dialog" aria-modal="true" aria-label="Aufgabe" ref=${paneRef}>
     <div className="phd">
       <button type="button" className="btn sm" style=${st==='erledigt'?{background:'var(--done-bg)',borderColor:'var(--done-bd)',color:'var(--done-tx)'}:{}} onClick=${()=>toggleT(id)}><${I} n="check" s=${15}/>${st==='erledigt'?'Erledigt':'Als erledigt markieren'}</button>
       <span style=${{flex:1}}></span>
@@ -849,47 +857,47 @@ function TaskPane({id,fresh}){
 }
 
 /* ---------- Clubs (CRM-Tabelle) ---------- */
-const VIEWS=[{k:'alle',l:'Alle Clubs',f:()=>true},{k:'a',l:'Prio A',f:c=>c.prio==='A'},{k:'dez',l:'Welle Dezember',f:c=>c.reihenfolge==='Dezember'},{k:'wv',l:'Wiedervorlage fällig',f:c=>c.wiedervorlage&&c.wiedervorlage<=today()&&!['auftrag','verloren'].includes(c.phase)},{k:'gespraech',l:'Im Gespräch',f:c=>['kontaktiert','termin','angebot'].includes(c.phase)},{k:'kunden',l:'Kunden',f:c=>c.phase==='auftrag'}];
+const VIEWS=[{k:'alle',l:'Alle Clubs',f:()=>true},{k:'a',l:'Prio A',f:c=>c.prio==='A'},{k:'dez',l:'Welle Dezember',f:c=>c.reihenfolge==='Dezember'},{k:'wv',l:'Wiedervorlage fällig',f:c=>c.wiedervorlage&&c.wiedervorlage<=today()&&!['auftrag','verloren'].includes(c.phase)},{k:'gespraech',l:'Im Gespräch',f:c=>['kontaktiert','termin','angebot'].includes(c.phase)},{k:'kunden',l:'Kunden',f:c=>c.phase==='auftrag'},{k:'archiv',l:'Archiv',f:c=>!!c.archiviert}];
 function Clubs(){
   const narrowList=useMedia('(max-width:700px)');
-  const cs=clubs();const v=VIEWS.find(x=>x.k===UI.clubView)||VIEWS[0];const q=UI.q.toLowerCase();
+  const v=VIEWS.find(x=>x.k===UI.clubView)||VIEWS[0];const all=clubsAll();const cs=v.k==='archiv'?all:all.filter(c=>!c.archiviert);const q=UI.q.toLowerCase();
   const [ph,setPh]=useState(null);const [a,open,close]=usePop();
-  let rows=cs.filter(v.f).filter(c=>!q||[c.name,c.ort,c.kontakt,c.notizen,c.email].join(' ').toLowerCase().includes(q)).filter(c=>!ph||(c.phase||'offen')===ph);
-  const so=UI.clubSort;const key={rang:c=>(c.prio==='A'?0:c.prio==='B'?1:c.prio==='C'?2:3)*1000+(c.km||999),name:c=>c.name||'',km:c=>c.km??999,score:c=>c.score??-1,phase:c=>PH.findIndex(p=>p.k===(c.phase||'offen')),wv:c=>c.wiedervorlage||'9999',letzte:c=>c.letzte||'',prio:c=>c.prio||'Z'}[so.k]||(()=>0);
+  let rows=cs.filter(v.f).filter(c=>!UI.mineOnly||c.owner===ME).filter(c=>!q||[c.name,c.ort,c.kontakt,c.notizen,c.email].join(' ').toLowerCase().includes(q)).filter(c=>!ph||(c.phase||'offen')===ph);
+  const so=UI.clubSort;const key={rang:c=>(c.prio==='A'?0:c.prio==='B'?1:c.prio==='C'?2:3)*1000+(c.km||999),name:c=>c.name||'',km:c=>c.km??999,owner:c=>(PEOPLE[c.owner]||{n:'~'}).n,score:c=>c.score??-1,phase:c=>PH.findIndex(p=>p.k===(c.phase||'offen')),wv:c=>c.wiedervorlage||'9999',letzte:c=>c.letzte||'',prio:c=>c.prio||'Z'}[so.k]||(()=>0);
   rows.sort((x,y)=>{const m=key(x),n=key(y);return (m<n?-1:m>n?1:0)*(so.asc?1:-1)});
   const th=(k,l)=>html`<th key=${l} className=${so.k===k?'s'+(so.asc?' asc':''):''} onClick=${()=>k&&setUI('clubSort',{k,asc:so.k===k?!so.asc:!['score','letzte'].includes(k)},true)}>${l}</th>`;
   return html`<div>
     <div className="ph"><div><h1>Clubs</h1><div className="muted sm" style=${{marginTop:2}}>${cs.length} Golfanlagen im Umkreis von 150 km</div></div><div className="r"><button className="btn p" type="button" onClick=${newClub}><${I} n="plus" s=${16}/>Club anlegen</button></div></div>
-    <div className="tabs">${VIEWS.map(x=>html`<button type="button" key=${x.k} className=${'tab'+(x.k===UI.clubView?' on':'')} onClick=${()=>setUI('clubView',x.k,true)}>${x.l}<span className="n">${cs.filter(x.f).length}</span></button>`)}</div>
+    <div className="tabs">${VIEWS.map(x=>html`<button type="button" key=${x.k} className=${'tab'+(x.k===UI.clubView?' on':'')} onClick=${()=>setUI('clubView',x.k,true)}>${x.l}<span className="n">${(x.k==='archiv'?all:all.filter(c=>!c.archiviert)).filter(x.f).length}</span></button>`)}</div>
     <div style=${{display:'flex',gap:8,alignItems:'center',marginBottom:12,flexWrap:'wrap'}}>
       <div style=${{position:'relative',flex:'0 1 280px'}}><span style=${{position:'absolute',left:10,top:9,color:'var(--text3)'}}><${I} n="search" s=${16}/></span><input className="inp" style=${{paddingLeft:34,width:'100%'}} placeholder="In Ansicht suchen" value=${UI.q} onInput=${e=>setUI('q',e.target.value)}/></div>
       <button type="button" className=${'chipf'+(ph?' on':'')} onClick=${open}>${ph?'Status: '+phO(ph).l:'Status'}<${I} n="chev" s=${14}/></button>
       ${a&&html`<${Choice} anchor=${a} onClose=${close} value=${ph} onPick=${setPh} items=${[{v:null,l:'Alle Status'},...PH.map(p=>({v:p.k,l:p.l,dot:p.c}))]}/>`}
+      <button type="button" className=${'chipf'+(UI.mineOnly?' on':'')} onClick=${()=>setUI('mineOnly',!UI.mineOnly,true)}><${Av} who=${ME} size=${18}/>Nur meine</button>
       ${ph&&html`<button type="button" className="btn g sm" onClick=${()=>setPh(null)}>Filter zurücksetzen</button>`}
       <span className="sm faint" style=${{marginLeft:'auto'}}>${rows.length} Datensätze</span>
     </div>
-    ${narrowList?html`<div className="card mlist">${rows.map(c=>html`<div className="mrow" key=${c.id} onClick=${()=>go('#club-'+encodeURIComponent(c.id))}>
+    ${narrowList?html`<div className="card mlist">${rows.map(c=>html`<div tabIndex="0" className="mrow" key=${c.id} onClick=${()=>go('#club-'+encodeURIComponent(c.id))}>
         <span className="cav" style=${{background:hashC(c.name)}}>${initials(c.name)}</span>
         <div style=${{flex:1,minWidth:0}}><div style=${{fontWeight:600,color:'var(--link)'}}>${short(c.name)}</div><div className="xs faint">${[c.ort,c.km!=null?c.km+' km':'',c.prio?'Prio '+c.prio:''].filter(Boolean).join(' · ')}</div>
           <div style=${{display:'flex',gap:6,marginTop:6,alignItems:'center',flexWrap:'wrap'}} onClick=${e=>e.stopPropagation()}><${PhaseChip} c=${c}/>${c.wiedervorlage&&html`<span className="xs" style=${{color:c.wiedervorlage<=today()?'var(--red)':'var(--text2)'}}>WV ${fRel(c.wiedervorlage)}</span>`}</div></div>
         ${c.telefon&&html`<a className="ib" href=${telHref(c.telefon)} onClick=${e=>e.stopPropagation()} aria-label=${'Anrufen: '+c.telefon}><${I} n="phone"/></a>`}</div>`)}${!rows.length&&html`<div className="empty">Keine Clubs in dieser Ansicht.</div>`}</div>`:html`
-    <div className="tw"><table><thead><tr>${th('name','Name')}${th('phase','Status')}${th('prio','Prio')}${th('score','Handlungsbedarf')}${th('wv','Wiedervorlage')}${th(null,'Ansprechpartner')}${th(null,'Telefon')}${th('km','Entfernung')}${th('letzte','Letzte Aktivität')}</tr></thead>
+    <div className="tw"><table><thead><tr>${th('name','Name')}${th('phase','Status')}${th('prio','Prio')}${th('score','Bedarf')}${th('wv','Wiedervorlage')}${th(null,'Kontakt')}${th('owner','Verantwortlich')}${th('letzte','Aktivität')}</tr></thead>
       <tbody>${rows.map(c=>html`<tr key=${c.id}>
-        <td><div className="cname"><span className="cav" style=${{background:hashC(c.name)}}>${initials(c.name)}</span><div style=${{minWidth:0}}><a href=${'#club-'+encodeURIComponent(c.id)}>${short(c.name)}</a><div className="xs faint">${c.ort||''}</div></div><button type="button" className="btn sm pv" onClick=${()=>openPane('club',c.id)}><${I} n="eye" s=${14}/>Vorschau</button></div></td>
+        <td><div className="cname"><span className="cav" style=${{background:hashC(c.name)}}>${initials(c.name)}</span><div style=${{minWidth:0,maxWidth:230,overflow:'hidden',textOverflow:'ellipsis'}}><a href=${'#club-'+encodeURIComponent(c.id)} title=${c.name}>${short(c.name)}</a><div className="xs faint">${[c.ort,c.km!=null?c.km+' km':''].filter(Boolean).join(' · ')}</div></div><button type="button" className="btn sm pv" onClick=${()=>openPane('club',c.id)}><${I} n="eye" s=${14}/>Vorschau</button></div></td>
         <td className="sc"><${StatusCell} opts=${PH} value=${c.phase||'offen'} onChange=${v=>setPhase(c.id,v)}/></td>
-        <td className="sc" style=${{width:110}}><${StatusCell} opts=${PRIO} value=${c.prio||''} onChange=${v=>upd('clubs',c.id,{prio:v})} label="Prio"/></td>
+        <td className="sc" style=${{width:100,minWidth:100}}><${StatusCell} opts=${PRIO} value=${c.prio||''} onChange=${v=>upd('clubs',c.id,{prio:v})} label="Prio"/></td>
         <td><div className="bed"><div className="prog"><i style=${{width:(c.score||0)*10+'%',background:(c.score||0)>=6?'var(--red)':(c.score||0)>=4?'var(--orange)':'var(--green)'}}/></div><span className="sm">${c.score??'–'}</span></div></td>
-        <td className="sc" style=${{width:130}}><${DateCell} value=${c.wiedervorlage} onChange=${v=>upd('clubs',c.id,{wiedervorlage:v})}/></td>
-        <td style=${{maxWidth:240,overflow:'hidden',textOverflow:'ellipsis'}} title=${c.kontakt||''}>${c.kontakt||html`<span className="faint">–</span>`}</td>
-        <td className="sm">${c.telefon||html`<span className="faint">–</span>`}</td>
-        <td className="sm">${c.km!=null?c.km+' km':'–'}</td>
+        <td className="sc" style=${{width:110,minWidth:104}}><${DateCell} value=${c.wiedervorlage} onChange=${v=>upd('clubs',c.id,{wiedervorlage:v})}/></td>
+        <td title=${c.kontakt||''}><div style=${{maxWidth:200,overflow:'hidden',textOverflow:'ellipsis'}}>${c.kontakt||html`<span className="faint">–</span>`}</div><div className="xs faint">${c.telefon||''}</div></td>
+        <td className="sc" style=${{width:110,minWidth:100}}><${PersonCell} value=${c.owner||''} onChange=${x=>upd('clubs',c.id,{owner:x})}/></td>
         <td className="sm muted">${c.letzte?ago(c.letzte):'–'}</td></tr>`)}</tbody></table>
       ${!rows.length&&html`<div className="empty">${S.loaded?'Keine Clubs in dieser Ansicht.':'Daten werden geladen …'}</div>`}</div>`}
   </div>`;
 }
-function ClubPreview({id}){const c=S.clubs.get(id);
+function ClubPreview({id}){const c=S.clubs.get(id);const paneRef=useRef();useTrap(paneRef);
   if(!c)return null;const ev=[...(c.verlauf||[])].reverse().slice(0,4);
-  return html`<aside className="pane" role="dialog" aria-label="Club-Vorschau"><div className="phd"><b>Vorschau</b><span style=${{flex:1}}></span><a className="btn sm" href=${'#club-'+encodeURIComponent(id)} onClick=${()=>{U.pane=null}}>Datensatz öffnen</a><button className="ib" type="button" onClick=${closePane} aria-label="Schließen"><${I} n="x"/></button></div>
+  return html`<aside className="pane" role="dialog" aria-modal="true" aria-label="Club-Vorschau" ref=${paneRef}><div className="phd"><b>Vorschau</b><span style=${{flex:1}}></span><a className="btn sm" href=${'#club-'+encodeURIComponent(id)} onClick=${()=>{U.pane=null}}>Datensatz öffnen</a><button className="ib" type="button" onClick=${closePane} aria-label="Schließen"><${I} n="x"/></button></div>
     <div className="pbd"><div style=${{display:'flex',gap:14,alignItems:'center'}}><span className="bigav" style=${{background:hashC(c.name),margin:0}}>${initials(c.name)}</span><div><h1 style=${{fontSize:20}}>${c.name}</h1><div className="muted sm">${c.ort||''}${c.km!=null?' · '+c.km+' km':''}</div></div></div>
       <div className="fields"><label>Status</label><div className="fv"><${StatusCell} opts=${PH} value=${c.phase||'offen'} onChange=${v=>setPhase(id,v)}/></div><label>Wiedervorlage</label><div className="fv"><${DateCell} value=${c.wiedervorlage} onChange=${v=>upd('clubs',id,{wiedervorlage:v})}/></div><label>Ansprechpartner</label><div className="fv sm">${c.kontakt||'–'}</div><label>Telefon</label><div className="fv sm">${c.telefon||'–'}</div><label>E-Mail</label><div className="fv sm">${c.email||'–'}</div><label>Handlungsbedarf</label><div className="fv sm">${c.score??'–'} / 10</div></div>
       <div className="sec">Letzte Aktivitäten</div>${ev.map((e,i)=>html`<${ActItem} key=${i} e=${e}/>`)}${!ev.length&&html`<div className="faint sm">Noch keine Aktivitäten.</div>`}</div></aside>`}
@@ -899,7 +907,11 @@ function callClub(id){const c=S.clubs.get(id);if(!c||!c.telefon)return;if(COARSE
   U.modal={title:'Anruf festhalten · '+short(c.name),fields:[{k:'text',l:'Wie lief das Gespräch?',type:'textarea'},{k:'wv',l:'Wiedervorlage',type:'date',v:addDays(today(),7)},{k:'phase',l:'Status',type:'select',v:(c.phase||'offen')==='offen'?'kontaktiert':c.phase,options:PH.map(p=>[p.k,p.l])}],ok:'Anruf speichern',onOk:async o=>{await logEv(id,'anruf',o.text||'Angerufen');if(o.wv)upd('clubs',id,{wiedervorlage:o.wv});setPhase(id,o.phase)}};notify()}
 function Prop({c,id,k,l}){const v=c[k]==null?'':String(c[k]);const href=v&&(k==='telefon'?telHref(v):k==='email'&&/^[^\s@]+@[^\s@]+$/.test(v)?'mailto:'+v:k==='website'?safeUrl(v):'');
   return html`<div className="prop"><label>${l}</label><div style=${{display:'flex',alignItems:'center',gap:4}}><${EditText} value=${v} placeholder="–" ariaLabel=${l} onSave=${x=>upd('clubs',id,{[k]:k==='km'?(x===''?null:Number(x)):x})}/>${href&&html`<a className="ib" href=${href} target=${k==='website'?'_blank':undefined} rel="noopener" aria-label=${k==='telefon'?'Anrufen':k==='email'?'E-Mail schreiben':'Website öffnen'}><${I} n=${k==='telefon'?'phone':k==='email'?'mail':'link'} s=${16}/></a>`}</div></div>`}
-function ActItem({e}){const a=ATYP[e.typ]||ATYP.notiz;return html`<div className="aci"><span className="ic" style=${{background:a.c}}><${I} n=${a.i}/></span><div><div className="h"><b>${a.l}</b> · ${fDT(e.t)}</div><div className="x">${e.text}</div></div></div>`}
+function ClubMenu({id,c}){const [a,open,close]=usePop();
+  const items=c.archiviert?[{v:()=>{upd('clubs',id,{archiviert:false});toast('Wiederhergestellt')},l:'Aus dem Archiv holen'},{v:()=>{U.modal={title:'Club endgültig löschen?',info:short(c.name)+' wird mit Verlauf und Notizen gelöscht. Aufgaben bleiben erhalten.',ok:'Endgültig löschen',onOk:()=>{const d={...c};delete d.id;del('clubs',id);go('#clubs');toast('Club gelöscht',{l:'Rückgängig',f:()=>put('clubs',id,d)})}};notify()},l:'Endgültig löschen …'}]
+    :[{v:()=>{upd('clubs',id,{archiviert:true});toast('Ins Archiv verschoben',{l:'Rückgängig',f:()=>upd('clubs',id,{archiviert:false})})},l:'Archivieren'}];
+  return html`<button type="button" className="btn sm" onClick=${open} aria-label="Weitere Aktionen"><${I} n="more" s=${16}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} onPick=${f=>f()} items=${items}/>`}`}
+function ActItem({e}){const a=ATYP[e.typ]||ATYP.notiz;return html`<div className="aci"><span className="ic" style=${{background:a.c}}><${I} n=${a.i}/></span><div><div className="h"><b>${a.l}</b>${e.who&&PEOPLE[e.who]?' · '+PEOPLE[e.who].n.split(' ')[0]:''} · ${fDT(e.t)}</div><div className="x">${e.text}</div></div></div>`}
 function ClubRec({r}){
   const narrow=useMedia('(max-width:860px)');const [propsOpen,setPropsOpen]=useState(!narrow);
   const id=r.id;const c=S.clubs.get(id);const [typ,setTyp]=useState('notiz');const [txt,setTxt]=useState('');const [wv,setWv]=useState('');const ta=useRef();
@@ -911,7 +923,7 @@ function ClubRec({r}){
   const save=()=>{const tx=txt.trim();if(!tx)return;logEv(id,typ,tx);if(wv)upd('clubs',id,{wiedervorlage:wv});const ph=c.phase||'offen';if(['anruf','post','mail'].includes(typ)&&ph==='offen')setPhase(id,'kontaktiert');if(typ==='termin'&&['offen','kontaktiert'].includes(ph))setPhase(id,'termin');setTxt('');setWv('');toast(ATYP[typ].l+' gespeichert')};
   const months={};ev.forEach(e=>{const d=new Date(e.t);const k=MONL[d.getMonth()]+' '+d.getFullYear();(months[k]=months[k]||[]).push(e)});
   return html`<div>
-    <div style=${{marginBottom:12}}><a href="#clubs" className="btn g sm" style=${{paddingLeft:4}}><${I} n="left" s=${16}/>Clubs</a></div>
+    <div style=${{marginBottom:12,display:'flex',alignItems:'center',gap:8}}><a href="#clubs" className="btn g sm" style=${{paddingLeft:4}}><${I} n="left" s=${16}/>Clubs</a>${c.archiviert&&html`<span className="pill" style=${{background:'#6B747C'}}>Archiviert</span>`}<span style=${{marginLeft:'auto'}}><${ClubMenu} id=${id} c=${c}/></span></div>
     <div className="rec">
       <div className="card rleft">
         <div className="top"><span className="bigav" style=${{background:hashC(c.name)}}>${initials(c.name)}</span><div style=${{fontSize:18,fontWeight:700,lineHeight:1.25}}>${c.name}</div>
@@ -923,6 +935,7 @@ function ClubRec({r}){
           <div className="prop"><label>Status</label><${StatusCell} opts=${PH} value=${c.phase||'offen'} onChange=${v=>setPhase(id,v)}/></div>
           <div className="prop"><label>Prio</label><${StatusCell} opts=${PRIO} value=${c.prio||''} onChange=${v=>upd('clubs',id,{prio:v})} label="Prio"/></div>
           <div className="prop"><label>Wiedervorlage</label><${DateCell} value=${c.wiedervorlage} onChange=${v=>upd('clubs',id,{wiedervorlage:v})}/></div>
+          <div className="prop"><label>Verantwortlich</label><div style=${{display:'flex',alignItems:'center',gap:6}}><${PersonCell} value=${c.owner||''} onChange=${v=>upd('clubs',id,{owner:v})}/><span className="sm">${(PEOPLE[c.owner]||{}).n||'Niemand'}</span></div></div>
           <${Prop} c=${c} id=${id} k="kontakt" l="Ansprechpartner"/><${Prop} c=${c} id=${id} k="persoenlich" l="Kennt jemanden"/><${Prop} c=${c} id=${id} k="telefon" l="Telefon"/><${Prop} c=${c} id=${id} k="email" l="E-Mail"/><${Prop} c=${c} id=${id} k="website" l="Website"/><${Prop} c=${c} id=${id} k="ort" l="Ort"/><${Prop} c=${c} id=${id} k="km" l="Entfernung (km)"/>
           <div className="prop"><label>Welle</label><${RelCell} value=${c.reihenfolge||null} items=${['Dezember','Januar','Februar','März'].map(x=>({v:x,l:x}))} onChange=${v=>upd('clubs',id,{reihenfolge:v||''})}/></div>
           <div className="prop"><label>Kanal</label><${RelCell} value=${c.kanal||null} items=${['Scorekarte','Telefon','Besuch','Brief + Plakat','Empfehlung'].map(x=>({v:x,l:x}))} onChange=${v=>upd('clubs',id,{kanal:v||''})}/></div></div>`}
@@ -949,7 +962,7 @@ function ClubRec({r}){
         <div className="card"><div className="ch"><h3>Deal</h3><div className="act"><button className="btn g sm" type="button" onClick=${()=>editDeal(id)}>${c.wert?'Bearbeiten':'+ Hinzufügen'}</button></div></div>
           ${c.wert||['angebot','auftrag'].includes(c.phase)?html`<div className="cb"><div style=${{fontWeight:600,color:'var(--link)',marginBottom:6}}>${short(c.name)} · ${c.paket||'Angebot'}</div><div className="kv"><span>Betrag</span><b>${eur(c.wert)}</b></div><div className="kv"><span>Phase</span><span className="pill" style=${{background:phO(c.phase).c}}>${phO(c.phase).l}</span></div><div className="kv"><span>Gültig bis</span><b>${fDY(c.angebotBis)}</b></div><div className="kv"><span>Wahrscheinlichkeit</span><b>${Math.round(phO(c.phase).p*100)} %</b></div></div>`:html`<div className="empty" style=${{padding:16}}>Noch kein Angebot.</div>`}</div>
         <div className="card"><div className="ch"><h3>Aufgaben</h3><span className="xs faint">${ct.filter(t=>tStat(t)!=='erledigt').length} offen</span><div className="act"><button className="btn g sm" type="button" onClick=${()=>newTask({clubId:id,faellig:today()})}>+ Neu</button></div></div>
-          ${ct.slice(0,8).map(t=>html`<div className=${'lrow'+(tStat(t)==='erledigt'?' done':'')} key=${t.id} onClick=${()=>openPane('task',t.id)}><${Check} done=${tStat(t)==='erledigt'} onClick=${()=>toggleT(t.id)}/><span className="t sm">${t.titel}</span><span className="xs" style=${{color:t.faellig&&t.faellig<today()&&tStat(t)!=='erledigt'?'var(--red)':'var(--text3)'}}>${fRel(t.faellig)}</span></div>`)}
+          ${ct.slice(0,8).map(t=>html`<div tabIndex="0" className=${'lrow'+(tStat(t)==='erledigt'?' done':'')} key=${t.id} onClick=${()=>openPane('task',t.id)}><${Check} done=${tStat(t)==='erledigt'} onClick=${()=>toggleT(t.id)}/><span className="t sm">${t.titel}</span><span className="xs" style=${{color:t.faellig&&t.faellig<today()&&tStat(t)!=='erledigt'?'var(--red)':'var(--text3)'}}>${fRel(t.faellig)}</span></div>`)}
           ${!ct.length&&html`<div className="empty" style=${{padding:16}}>Keine Aufgaben.</div>`}</div>
         ${cp.length?html`<div className="card"><div className="ch"><h3>Projekte</h3></div>${cp.map(p=>html`<a className="lrow" key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)}><span className="pico" style=${{background:p.farbe}}>${p.name[0]}</span><span className="t sm">${p.name}</span></a>`)}</div>`:''}
         <div className="card"><div className="ch"><h3>Website-Check</h3><span className="xs faint">${c.cms||''}</span></div><div className="cb">
@@ -964,19 +977,19 @@ function editDeal(id){const c=S.clubs.get(id);U.modal={title:'Deal · '+short(c.
 function Deals(){
   const cs=clubs();const [over,setOver]=useState(null);const drag=useRef(null);const mode=UI.dealMode;
   const cols=PH.filter(p=>p.k!=='verloren');
-  const items=k=>{let xs=cs.filter(c=>(c.phase||'offen')===k);if(k==='offen')xs=xs.filter(c=>c.prio==='A').sort((a,b)=>(a.km||999)-(b.km||999));else xs.sort((a,b)=>(a.angebotBis||a.wiedervorlage||'9').localeCompare(b.angebotBis||b.wiedervorlage||'9'));return xs};
+  const items=k=>{let xs=cs.filter(c=>(c.phase||'offen')===k).filter(c=>!UI.mineOnly||c.owner===ME);if(k==='offen')xs=xs.filter(c=>c.prio==='A').sort((a,b)=>(a.km||999)-(b.km||999));else xs.sort((a,b)=>(a.angebotBis||a.wiedervorlage||'9').localeCompare(b.angebotBis||b.wiedervorlage||'9'));return xs};
   const lost=cs.filter(c=>c.phase==='verloren').length;
   return html`<div>
     <div className="ph"><div><h1>Deals</h1><div className="muted sm" style=${{marginTop:2}}>Pipeline Akquise · Karten ziehen, um die Phase zu ändern</div></div>
-      <div className="r"><div className="seg">${[['board','Board','kanban'],['tabelle','Tabelle','table']].map(([k,l,ic])=>html`<button type="button" key=${k} className=${mode===k?'on':''} onClick=${()=>setUI('dealMode',k,true)}><${I} n=${ic}/>${l}</button>`)}</div></div></div>
+      <div className="r"><button type="button" className=${'chipf'+(UI.mineOnly?' on':'')} onClick=${()=>setUI('mineOnly',!UI.mineOnly,true)}><${Av} who=${ME} size=${18}/>Nur meine</button><div className="seg">${[['board','Board','kanban'],['tabelle','Tabelle','table']].map(([k,l,ic])=>html`<button type="button" key=${k} className=${mode===k?'on':''} onClick=${()=>setUI('dealMode',k,true)}><${I} n=${ic}/>${l}</button>`)}</div></div></div>
     ${mode==='board'?html`<div className="board">${cols.map(p=>{const xs=items(p.k);const sum=xs.reduce((s,c)=>s+(Number(c.wert)||0),0);const lim=p.k==='offen'&&!UI.showAllOffen?8:999;
       return html`<div key=${p.k} className=${'col'+(over===p.k?' over':'')} onDragOver=${e=>{if(drag.current){e.preventDefault();setOver(p.k)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setOver(null)}} onDrop=${e=>{e.preventDefault();setOver(null);const id=drag.current;drag.current=null;if(!id)return;if(p.k==='angebot'&&!S.clubs.get(id).wert)editDeal(id);else setPhase(id,p.k)}}>
         <div className="colh"><div className="t">${p.l}<span className="n">${xs.length}</span></div><div className="bar" style=${{background:p.c}}></div></div>
-        <div className="colb">${xs.slice(0,lim).map(c=>html`<div key=${c.id} className="dcard" draggable="true" onDragStart=${e=>{drag.current=c.id;e.currentTarget.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',c.id)}catch(_){}}} onDragEnd=${e=>{e.currentTarget.classList.remove('drag');drag.current=null;setOver(null)}} onClick=${()=>go('#club-'+encodeURIComponent(c.id))}>
+        <div className="colb">${xs.slice(0,lim).map(c=>html`<div key=${c.id} tabIndex="0" className="dcard" draggable="true" onDragStart=${e=>{drag.current=c.id;e.currentTarget.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',c.id)}catch(_){}}} onDragEnd=${e=>{e.currentTarget.classList.remove('drag');drag.current=null;setOver(null)}} onClick=${()=>go('#club-'+encodeURIComponent(c.id))}>
           <div style=${{display:'flex',gap:8,alignItems:'flex-start'}}><div className="nm" style=${{flex:1}}>${short(c.name)}</div><span onClick=${e=>e.stopPropagation()}><${PhaseChip} c=${c}/></span></div>
           ${c.wert?html`<div className="kv"><span>Betrag</span><b>${eur(c.wert)}</b></div>`:''}
           ${c.angebotBis?html`<div className="kv"><span>Gültig bis</span><span style=${{color:c.angebotBis<today()?'var(--red)':''}}>${fD(c.angebotBis)}</span></div>`:''}
-          <div className="ft"><span>${c.km??'–'} km</span>${c.score!=null?html`<span>· Bedarf ${c.score}</span>`:''}${c.wiedervorlage&&html`<span style=${{marginLeft:'auto',color:c.wiedervorlage<=today()?'var(--red)':''}}>${fRel(c.wiedervorlage)}</span>`}</div></div>`)}
+          <div className="ft"><${Av} who=${c.owner||''} size=${20}/><span>${c.km??'–'} km</span>${c.score!=null?html`<span>· Bedarf ${c.score}</span>`:''}${c.wiedervorlage&&html`<span style=${{marginLeft:'auto',color:c.wiedervorlage<=today()?'var(--red)':''}}>${fRel(c.wiedervorlage)}</span>`}</div></div>`)}
           ${xs.length>lim&&html`<button type="button" className="more" onClick=${()=>setUI('showAllOffen',true)}>+ ${xs.length-lim} weitere anzeigen</button>`}
           ${!xs.length&&html`<div className="xs faint" style=${{padding:'14px 6px',textAlign:'center'}}>${p.k==='auftrag'?'Hier landet der erste Auftrag':'Hierher ziehen'}</div>`}</div>
         <div className="colf">Gesamt: <b>${eur(sum)}</b>${p.p&&p.p<1&&sum?html` · gewichtet ${eur(Math.round(sum*p.p))}`:''}</div></div>`})}</div>
@@ -1031,13 +1044,13 @@ function ProjOverview({p,pt}){
     <div style=${{display:'flex',flexDirection:'column',gap:16}}>
       <div className="card"><div className="ch"><h3>Projektbeschreibung</h3></div><div className="cb"><${Area} minH=${120} value=${p.notizen} placeholder="Ziel, Umfang, Absprachen, Zugänge (keine Passwörter) …" onSave=${v=>upd('projects',p.id,{notizen:v})}/></div></div>
       <div className="card"><div className="ch"><h3>Phasen</h3><div className="act"><button className="btn g sm" type="button" onClick=${()=>editPhase(p.id,-1)}>+ Phase</button></div></div>
-        ${(p.phasen||[]).map((x,i)=>html`<div className="lrow" key=${i} onClick=${()=>editPhase(p.id,i)}><span style=${{width:10,height:10,borderRadius:3,background:x.wer==='Club'?'var(--gold)':p.farbe,flex:'none'}}></span><span className="t">${x.titel}<span className="xs faint"> ${x.notiz?'· '+x.notiz:''}</span></span><span className="xs muted">${fD(x.start)} – ${fD(x.ende)}</span>${x.wer==='Club'&&html`<span className="pill" style=${{background:'var(--gold)'}}>Club</span>`}</div>`)}
+        ${(p.phasen||[]).map((x,i)=>html`<div tabIndex="0" className="lrow" key=${i} onClick=${()=>editPhase(p.id,i)}><span style=${{width:10,height:10,borderRadius:3,background:x.wer==='Club'?'var(--gold)':p.farbe,flex:'none'}}></span><span className="t">${x.titel}<span className="xs faint"> ${x.notiz?'· '+x.notiz:''}</span></span><span className="xs muted">${fD(x.start)} – ${fD(x.ende)}</span>${x.wer==='Club'&&html`<span className="pill" style=${{background:'var(--gold)'}}>Club</span>`}</div>`)}
         ${!(p.phasen||[]).length&&html`<div className="empty">Noch keine Phasen.</div>`}</div>
     </div>
     <div style=${{display:'flex',flexDirection:'column',gap:16}}>
       <div className="card"><div className="hl" style=${{gridTemplateColumns:'1fr 1fr'}}><div><label>Fortschritt</label><b>${n?Math.round(done/n*100):0} %</b></div><div><label>Wert</label><b>${p.wert?eur(p.wert):'–'}</b></div><div><label>Aufgaben offen</label><b>${n-done}</b></div><div><label>${next?next.titel:'Meilenstein'}</label><b>${next?fDY(next.datum):'–'}</b></div></div><div style=${{padding:'0 16px 16px'}}>${n?html`<${Batt} counts=${c} total=${n}/>`:''}</div></div>
       <div className="card"><div className="ch"><h3>Meilensteine</h3><div className="act"><button className="btn g sm" type="button" onClick=${()=>editMs(p.id,-1)}>+ Neu</button></div></div>
-        ${ms.map((m,i)=>html`<div className=${'lrow'+(m.erledigt?' done':'')} key=${i} onClick=${()=>editMs(p.id,i)}><${Check} done=${m.erledigt} onClick=${()=>upd('projects',p.id,{meilensteine:ms.map((x,j)=>j===i?{...x,erledigt:!x.erledigt}:x)})}/><span className="t">${m.titel}</span><span className="xs muted">${fDY(m.datum)}</span></div>`)}
+        ${ms.map((m,i)=>html`<div tabIndex="0" className=${'lrow'+(m.erledigt?' done':'')} key=${i} onClick=${()=>editMs(p.id,i)}><${Check} done=${m.erledigt} onClick=${()=>upd('projects',p.id,{meilensteine:ms.map((x,j)=>j===i?{...x,erledigt:!x.erledigt}:x)})}/><span className="t">${m.titel}</span><span className="xs muted">${fDY(m.datum)}</span></div>`)}
         ${!ms.length&&html`<div className="empty">Keine Meilensteine.</div>`}</div>
       <div className="card"><div className="ch"><h3>Rechnungen</h3><div className="act"><button className="btn g sm" type="button" onClick=${()=>{U.modal={title:'Neuer Posten',fields:[{k:'titel',l:'Titel'},{k:'betrag',l:'Betrag'},{k:'wann',l:'Wann?'}],onOk:o=>o.titel&&pushTo('projects',p.id,'zahlungen',{...o,bezahlt:false})};notify()}}>+ Posten</button></div></div>
         ${pay.map((z,i)=>html`<div className="lrow" key=${i}><${Check} done=${z.bezahlt} onClick=${()=>upd('projects',p.id,{zahlungen:pay.map((x,j)=>j===i?{...x,bezahlt:!x.bezahlt}:x)})}/><span className="t">${z.titel}<div className="xs faint">${z.wann||''}${z.bezahlt?' · bezahlt':''}</div></span><b className="sm">${z.betrag}</b></div>`)}
@@ -1067,13 +1080,17 @@ function Gantt({p,pt,G}){
 
 /* ---------- Formulare ---------- */
 function Modal({title,fields=[],ok,onOk,danger,onDanger,info,cancel}){
+  const mref=useRef();useTrap(mref);
   const [v,setV]=useState(()=>Object.fromEntries(fields.map(f=>[f.k,f.v??(f.type==='check'?false:'')])));
   const close=()=>{U.modal=null;notify()};
   const submit=e=>{e.preventDefault();const o={};fields.forEach(f=>{let x=v[f.k];if(f.type==='number')x=x===''||x==null?null:Number(x);else if(typeof x==='string')x=x.trim();o[f.k]=x});close();onOk&&onOk(o)};
-  return html`<div className="ov" onMouseDown=${e=>{if(e.target===e.currentTarget)close()}}><form className="modal" role="dialog" aria-modal="true" aria-label=${title} onSubmit=${submit}><h3>${title}</h3><div className="bd">${info&&html`<p className="sm muted" style=${{margin:'0 0 12px',whiteSpace:'pre-wrap'}}>${info}</p>`}
+  return html`<div className="ov" onMouseDown=${e=>{if(e.target===e.currentTarget)close()}}><form className="modal" role="dialog" aria-modal="true" aria-label=${title} onSubmit=${submit} ref=${mref}><h3>${title}</h3><div className="bd">${info&&html`<p className="sm muted" style=${{margin:'0 0 12px',whiteSpace:'pre-wrap'}}>${info}</p>`}
     ${fields.map((f,i)=>html`<div className="f" key=${f.k}><label htmlFor=${'m-'+f.k}>${f.l}</label>${f.type==='select'?html`<select id=${'m-'+f.k} className="inp" value=${v[f.k]} onChange=${e=>setV({...v,[f.k]:e.target.value})}>${f.options.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select>`:f.type==='textarea'?html`<textarea id=${'m-'+f.k} className="area" autoFocus=${i===0} value=${v[f.k]} onInput=${e=>setV({...v,[f.k]:e.target.value})}></textarea>`:f.type==='check'?html`<input id=${'m-'+f.k} type="checkbox" style=${{width:18,height:18}} checked=${!!v[f.k]} onChange=${e=>setV({...v,[f.k]:e.target.checked})}/>`:html`<input id=${'m-'+f.k} className="inp" autoFocus=${i===0} type=${f.type||'text'} required=${!!f.req} value=${v[f.k]??''} onInput=${e=>setV({...v,[f.k]:e.target.value})}/>`}</div>`)}
     </div><div className="ftr">${danger&&html`<button type="button" className="btn g" style=${{marginRight:'auto',color:'var(--red)'}} onClick=${()=>{close();onDanger()}}>${danger}</button>`}${cancel!==false&&html`<button type="button" className="btn" onClick=${close}>Abbrechen</button>`}<button type="submit" className="btn p">${ok||'Speichern'}</button></div></form></div>`;
 }
+/* ---------- Ziele ---------- */
+function editGoals(){U.modal={title:'Ziele',fields:[{k:'jahresziel',l:'Umsatzziel pro Jahr (€)',type:'number',v:S.settings.jahresziel},{k:'kontakteZiel',l:'Kontakte pro Woche',type:'number',v:S.settings.kontakteZiel}],onOk:o=>{const d={jahresziel:Number(o.jahresziel)||0,kontakteZiel:Number(o.kontakteZiel)||0};put('settings','main',{...S.settings,...d});toast('Ziele gespeichert')}};notify()}
+
 /* ---------- Team & Profil ---------- */
 const COLOR_NAMES=[['#1E5E4B','Grün'],['#B8975A','Gold'],['#579BFC','Blau'],['#A25DDC','Lila'],['#E2445C','Rot'],['#00A38B','Türkis'],['#FDAB3D','Orange'],['#225091','Marine']];
 const genPw=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';const a=new Uint32Array(12);crypto.getRandomValues(a);const s=[...a].map(x=>c[x%c.length]).join('');return 'F18-'+s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8)};
@@ -1096,8 +1113,13 @@ function Team(){
       ${u.id===ME&&html`<button type="button" className="btn sm" onClick=${editProfile}>Profil</button>`}
     </div>`)}</div>
     ${!IS_ADMIN&&html`<p className="sm faint" style=${{marginTop:12}}>Neue Personen einladen kann nur ein Admin.</p>`}
+    ${IS_ADMIN&&html`<${Backups}/>`}
   </div>`;
 }
+function Backups(){const [list,setList]=useState(null);
+  useEffect(()=>{api('backups').then(j=>setList(j.backups||[]),()=>setList([]))},[]);
+  return html`<div className="card" style=${{marginTop:20}}><div className="ch"><h3>Sicherungen auf dem Server</h3><span className="xs faint">täglich automatisch, die letzten 30 Tage</span><div className="act"><a className="btn g sm" href="api.php?a=export">Jetzt sichern</a></div></div>
+    ${list===null?html`<div className="empty">Wird geladen …</div>`:list.length?list.slice(0,10).map(b=>html`<a className="lrow" key=${b.name} href=${'api.php?a=backup_get&name='+encodeURIComponent(b.name)}><span style=${{color:'var(--text3)',display:'flex'}}><${I} n="folder" s=${16}/></span><span className="t">${fDY(b.name.slice(3,13))}</span><span className="xs faint">${Math.round(b.size/1024)} KB</span></a>`):html`<div className="empty">Noch keine Sicherung – die erste entsteht heute automatisch.</div>`}</div>`}
 function UserMenu({u}){const [a,open,close]=usePop();
   return html`<button type="button" className="ib" aria-label=${'Aktionen für '+u.name} onClick=${open}><${I} n="more"/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} onPick=${f=>f()} items=${[{v:()=>{U.modal={title:'Person bearbeiten',fields:[{k:'name',l:'Name',v:u.name,req:1},{k:'email',l:'E-Mail (zum Anmelden)',type:'email',v:u.email||'',req:1}],onOk:o=>api('user_update',{id:u.id,...o}).then(()=>toast('Gespeichert'),showErr)};notify()},l:'Name und E-Mail ändern'},{v:()=>resetUser(u),l:'Passwort zurücksetzen'},{v:()=>api('user_update',{id:u.id,active:u.active===false}).then(()=>toast(u.active===false?'Wieder aktiviert':'Deaktiviert – kann sich nicht mehr anmelden'),showErr),l:u.active===false?'Wieder aktivieren':'Deaktivieren'}]}/>`}`}
 
@@ -1113,6 +1135,7 @@ function editMs(pid,i){const p=S.projects.get(pid);const arr=[...(p.meilensteine
 function Palette(){const [q,setQ]=useState('');const [sel,setSel]=useState(0);const close=()=>{U.pal=false;notify()};
   const ql=q.trim().toLowerCase();const items=[];const add=(s,l,r,run,ic)=>items.push({s,l,r,run,ic});
   [['Startseite','#start','home'],['Meine Aufgaben','#aufgaben','tasks'],['Clubs','#clubs','clubs'],['Deals','#deals','deals'],['Projekte','#projekte','proj']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Gehe zu',x[0],'',()=>go(x[1]),x[2]));
+  [['Ziele ändern',editGoals,'target']].filter(x=>ql&&'ziele ändern umsatz'.includes(ql)).forEach(x=>add('Einstellungen',x[0],'',x[1],x[2]));
   [['Dunkelmodus',()=>setTheme('dark'),'moon'],['Hellmodus',()=>setTheme('light'),'sun'],['Darstellung wie System',()=>setTheme('system'),'monitor']].filter(x=>ql&&(x[0].toLowerCase().includes(ql)||'dunkel hell modus theme darstellung'.includes(ql))).forEach(x=>add('Darstellung',x[0],'',x[1],x[2]));
   [['Club anlegen',newClub],['Projekt anlegen',newProj]].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Anlegen',x[0],'',x[1],'plus'));
   if(ql){clubs().filter(c=>[c.name,c.ort,c.kontakt].join(' ').toLowerCase().includes(ql)).slice(0,8).forEach(c=>add('Clubs',c.name,phO(c.phase).l,()=>go('#club-'+encodeURIComponent(c.id)),'clubs'));
