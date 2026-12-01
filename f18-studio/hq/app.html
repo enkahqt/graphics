@@ -1186,7 +1186,7 @@ function Finanzen(){
     :tab==='archiv'?html`<${ArchivList}/>`:tab==='layout'?html`<${LayoutForm}/>`:html`<${FirmaForm}/>`}
   </div>`;
 }
-const LAYOUT_DEF={farbe:'#B8975A',schrift:'figtree',logo:'',logoGroesse:14,logoPos:'links',zeigeName:true,zeigeZusatz:true,posNummern:true,unterschrift:true,gruss:'Mit freundlichen Grüßen',fussZusatz:'',agb:'',
+const LAYOUT_DEF={farbe:'#B8975A',schrift:'figtree',logoArt:'haupt',logo:'',logoGroesse:22,logoPos:'links',zeigeName:false,zeigeZusatz:true,posNummern:true,unterschrift:true,gruss:'Mit freundlichen Grüßen',fussZusatz:'',agb:'',
   angebotEinleitung:'vielen Dank für das Gespräch. Gerne bieten wir Ihnen folgende Leistungen an:',angebotSchluss:'Dieses Angebot gilt bis zum {gueltig}. Wir freuen uns auf die Zusammenarbeit.',
   rechnungEinleitung:'vielen Dank für Ihren Auftrag. Für unsere Leistungen berechnen wir Ihnen:',rechnungSchluss:'Bitte überweisen Sie den Betrag von {betrag} bis zum {faellig} ohne Abzug auf das unten genannte Konto. Verwendungszweck: {nr}.',
   mahnungEinleitung:'sicher ist es Ihrer Aufmerksamkeit entgangen: Wir konnten für die Rechnung {nr} vom {datum} (fällig am {faellig}) bis heute keinen Zahlungseingang feststellen.',
@@ -1197,7 +1197,7 @@ function LayoutForm(){
   const set=x=>{setV({...v,...x});setDirty(true)};
   useEffect(()=>{const t=setTimeout(()=>{fref.current&&fref.current.submit()},350);return()=>clearTimeout(t)},[v,art]);
   useEffect(()=>{const el=wrap.current;if(!el)return;const ro=new ResizeObserver(()=>setK(Math.min(1,el.clientWidth/840)));ro.observe(el);return()=>ro.disconnect()},[]);
-  const upload=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|svg\+xml)$/.test(f.type)){toast('Bitte ein PNG, JPG oder SVG wählen.');return}if(f.size>280000){toast('Das Logo ist zu groß (max. 280 KB).');return}const r=new FileReader();r.onload=()=>set({logo:String(r.result)});r.readAsDataURL(f)};
+  const upload=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|svg\+xml)$/.test(f.type)){toast('Bitte ein PNG, JPG oder SVG wählen.');return}if(f.size>280000){toast('Das Logo ist zu groß (max. 280 KB).');return}const r=new FileReader();r.onload=()=>set({logo:String(r.result),logoArt:'eigen'});r.readAsDataURL(f)};
   const T=(k2,l,rows=3)=>html`<label key=${k2} className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>${l}<textarea className="area" style=${{minHeight:rows*22}} value=${v[k2]} onInput=${e=>set({[k2]:e.target.value})}></textarea></label>`;
   const C=(k2,l)=>html`<label key=${k2} className="sm" style=${{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked=${!!v[k2]} onChange=${e=>set({[k2]:e.target.checked})}/>${l}</label>`;
   return html`<div className="rec" style=${{gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)'}}>
@@ -1208,7 +1208,8 @@ function LayoutForm(){
           <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Schrift<select className="inp" value=${v.schrift} onChange=${e=>set({schrift:e.target.value})}><option value="figtree">Figtree (F18)</option><option value="sans">Klassisch ohne Serifen</option><option value="serif">Mit Serifen</option></select></label>
         </div>
         <div style=${{display:'flex',gap:16,flexWrap:'wrap',alignItems:'flex-end'}}>
-          <div className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Logo<span style=${{display:'flex',gap:8,alignItems:'center'}}><label className="btn sm" style=${{cursor:'pointer'}}>Eigenes Logo hochladen<input type="file" accept="image/png,image/jpeg,image/svg+xml" onChange=${upload} style=${{display:'none'}}/></label>${v.logo&&html`<button type="button" className="btn g sm" onClick=${()=>set({logo:''})}>F18-Logo verwenden</button>`}</span></div>
+          <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Logo<select className="inp" value=${v.logoArt||'haupt'} onChange=${e=>set({logoArt:e.target.value})}><option value="haupt">Hauptlogo F18 Studio</option><option value="bildmarke">Bildmarke (18 im Kreis)</option>${v.logo&&html`<option value="eigen">Eigenes Logo</option>`}</select></label>
+          <label className="btn sm" style=${{cursor:'pointer',alignSelf:'flex-end'}}>Eigenes Logo hochladen<input type="file" accept="image/png,image/jpeg,image/svg+xml" onChange=${upload} style=${{display:'none'}}/></label>
           <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4,minWidth:160}}>Logo-Größe: ${v.logoGroesse} mm<input type="range" min="8" max="40" value=${v.logoGroesse} onInput=${e=>set({logoGroesse:Number(e.target.value)})}/></label>
           <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Position<select className="inp" value=${v.logoPos} onChange=${e=>set({logoPos:e.target.value})}><option value="links">Links</option><option value="rechts">Rechts</option></select></label>
         </div>

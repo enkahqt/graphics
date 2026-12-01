@@ -16,7 +16,7 @@ const HQ_FIRMA_DEF = ['name' => 'F18 Studio', 'zusatz' => 'Design · Fotografie 
 
 // Layout der Belege (Finanzen → Layout). Wird beim Festschreiben zusammen mit den Firmendaten eingefroren.
 const HQ_LAYOUT_DEF = [
-    'farbe' => '#B8975A', 'schrift' => 'figtree', 'logo' => '', 'logoGroesse' => 14, 'logoPos' => 'links', 'zeigeName' => true, 'zeigeZusatz' => true,
+    'farbe' => '#B8975A', 'schrift' => 'figtree', 'logoArt' => 'haupt', 'logo' => '', 'logoGroesse' => 22, 'logoPos' => 'links', 'zeigeName' => false, 'zeigeZusatz' => true,
     'posNummern' => true, 'unterschrift' => true, 'gruss' => 'Mit freundlichen Grüßen', 'fussZusatz' => '', 'agb' => '',
     'angebotEinleitung' => 'vielen Dank für das Gespräch. Gerne bieten wir Ihnen folgende Leistungen an:',
     'angebotSchluss' => 'Dieses Angebot gilt bis zum {gueltig}. Wir freuen uns auf die Zusammenarbeit.',
@@ -30,6 +30,7 @@ function hq_layout_clean(array $l): array {
     if (!preg_match('/^#[0-9A-Fa-f]{6}$/', (string)$l['farbe'])) $l['farbe'] = HQ_LAYOUT_DEF['farbe'];
     if (!in_array($l['schrift'], ['figtree', 'serif', 'sans'], true)) $l['schrift'] = 'figtree';
     if (!in_array($l['logoPos'], ['links', 'rechts'], true)) $l['logoPos'] = 'links';
+    if (!in_array($l['logoArt'], ['haupt', 'bildmarke', 'eigen'], true)) $l['logoArt'] = 'haupt';
     $l['logoGroesse'] = max(8, min(40, (int)$l['logoGroesse']));
     if ($l['logo'] !== '' && (!preg_match('#^data:image/(png|jpeg|svg\+xml);base64,[A-Za-z0-9+/=]+$#', (string)$l['logo']) || strlen((string)$l['logo']) > 400000)) $l['logo'] = '';
     foreach (['zeigeName', 'zeigeZusatz', 'posNummern', 'unterschrift'] as $k) $l[$k] = (bool)$l[$k];
@@ -75,8 +76,12 @@ function hq_beleg_html(array $d, array $f, string $art, array $o = []): string {
     $L = hq_layout_clean(is_array($f['layout'] ?? null) ? $f['layout'] : []);
     $acc = $L['farbe'];
     $font = ['figtree' => '"Figtree",DejaVu Sans,sans-serif', 'serif' => 'DejaVu Serif,Georgia,serif', 'sans' => 'DejaVu Sans,Helvetica,Arial,sans-serif'][$L['schrift']];
-    $logo = $L['logo'] !== '' ? $L['logo'] : 'data:image/svg+xml;base64,' . base64_encode(str_replace('<title>F18</title>', '', (string)@file_get_contents(__DIR__ . '/assets/logo.svg')));
-    $absender = implode(' · ', array_filter([$firma, hq_v($f, 'strasse'), hq_v($f, 'plzort')]));
+    $svg = fn(string $file) => 'data:image/svg+xml;base64,' . base64_encode((string)preg_replace('#<title>.*?</title>#', '', (string)@file_get_contents(__DIR__ . '/assets/' . $file)));
+    $logo = ($L['logoArt'] === 'eigen' && $L['logo'] !== '') ? $L['logo'] : ($L['logoArt'] === 'bildmarke' ? $svg('logo.svg') : $svg('logo-haupt.svg'));
+    // Kurzname ohne Rechtsform (z. B. „F18 Studio“) für Briefkopf und Absenderzeile; die Rechtsform steht in der Fußzeile
+    $kurz = trim(str_replace(hq_v($f, 'inhaber', '§§§'), '', $firma), " ·-–,");
+    $kurz = trim((string)preg_replace('/\s*[·\-–,|]\s*[^·\-–,|]*\b(GbR|GmbH|UG|e\.\s?K\.|OHG|KG|PartG)\b.*$/u', '', $kurz)) ?: $firma;
+    $absender = implode(' · ', array_filter([$kurz, hq_v($f, 'strasse'), hq_v($f, 'plzort')]));
     $leistung = (!empty($d['leistungVon']) && !empty($d['leistungBis'])) ? hq_dt($d['leistungVon']) . ' – ' . hq_dt($d['leistungBis']) : hq_v($d, 'leistung');
     $faellig = hq_dt($d['faellig'] ?? '');
     $ph = fn(string $t) => strtr($t, ['{nr}' => $nr, '{datum}' => hq_dt($d['datum'] ?? ''), '{faellig}' => $faellig, '{gueltig}' => hq_dt($d['gueltigBis'] ?? ''), '{betrag}' => hq_eur($sum['brutto']), '{netto}' => hq_eur($sum['netto']), '{kunde}' => hq_empf($d)['name'], '{titel}' => hq_v($d, 'titel')]);
@@ -109,12 +114,12 @@ function hq_beleg_html(array $d, array $f, string $art, array $o = []): string {
     $taxRow = $sum['klein'] ? '<tr><td>Keine Umsatzsteuer (Kleinunternehmer, § 19 UStG)</td><td class="n">0,00 €</td></tr>'
         : '<tr><td>Umsatzsteuer ' . $h(rtrim(rtrim(number_format($sum['satz'], 1, ',', ''), '0'), ',')) . ' %</td><td class="n">' . hq_eur($sum['steuer']) . '</td></tr>';
     $fz = trim($L['fussZusatz']) !== '' ? '<tr><td colspan="4" style="padding-top:1.5mm;width:auto">' . $h($L['fussZusatz']) . '</td></tr>' : '';
-    $foot = '<table class="ft"><tr><td><b>' . $h($firma) . '</b><br>' . $h(hq_v($f, 'inhaber')) . '<br>' . $h(hq_v($f, 'strasse')) . '<br>' . $h(hq_v($f, 'plzort')) . '</td>'
+    $foot = '<table class="ft"><tr><td><b>' . $h($kurz) . '</b><br>' . $h(hq_v($f, 'inhaber')) . '<br>' . $h(hq_v($f, 'strasse')) . '<br>' . $h(hq_v($f, 'plzort')) . '</td>'
         . '<td><b>Kontakt</b><br>' . $h(hq_v($f, 'telefon')) . '<br>' . $h(hq_v($f, 'email')) . '<br>' . $h(hq_v($f, 'web')) . '</td>'
         . '<td><b>Steuer</b><br>' . (hq_v($f, 'steuernummer') !== '' ? 'Steuernummer ' . $h($f['steuernummer']) . '<br>' : '') . (hq_v($f, 'ustid') !== '' ? 'USt-IdNr. ' . $h($f['ustid']) : '') . '</td>'
         . '<td><b>Bankverbindung</b><br>' . $h(hq_v($f, 'bank')) . '<br>' . (hq_v($f, 'iban') !== '' ? 'IBAN ' . $h($f['iban']) . '<br>' : '') . (hq_v($f, 'bic') !== '' ? 'BIC ' . $h($f['bic']) : '') . '</td></tr>' . $fz . '</table>';
     $brandImg = '<td><img src="' . $logo . '" alt="" style="height:' . $L['logoGroesse'] . 'mm;width:auto;max-width:70mm"></td>';
-    $brandText = ($L['zeigeName'] || $L['zeigeZusatz']) ? '<td' . ($L['logoPos'] === 'rechts' ? ' style="text-align:right;padding-right:3mm"' : '') . '>' . ($L['zeigeName'] ? '<div class="bn">' . $h($firma) . '</div>' : '') . ($L['zeigeZusatz'] && hq_v($f, 'zusatz') !== '' ? '<div class="bz">' . $h(hq_v($f, 'zusatz')) . '</div>' : '') . '</td>' : '';
+    $brandText = ($L['zeigeName'] || $L['zeigeZusatz']) ? '<td' . ($L['logoPos'] === 'rechts' ? ' style="text-align:right;padding-right:3mm"' : '') . '>' . ($L['zeigeName'] ? '<div class="bn">' . $h($kurz) . '</div>' : '') . ($L['zeigeZusatz'] && hq_v($f, 'zusatz') !== '' ? '<div class="bz">' . $h(hq_v($f, 'zusatz')) . '</div>' : '') . '</td>' : '';
     $draft = !empty($o['entwurf']) ? '<div class="draft">ENTWURF</div>' : '';
     $zugferd = !empty($o['zugferd']) ? '<div class="zf">E-Rechnung (ZUGFeRD/Factur-X EN 16931) – die strukturierten Rechnungsdaten sind in dieser PDF-Datei eingebettet.</div>' : '';
     $agb = $art === 'angebot' && trim($L['agb']) !== '' ? '<p class="agb">' . nl2br($h($ph($L['agb']))) . '</p>' : '';
@@ -154,7 +159,7 @@ p{margin:0 0 3mm}
 <table class="pos"><thead><tr>' . ($L['posNummern'] ? '<th class="c">Pos.</th>' : '') . '<th>Leistung</th><th class="n">Menge</th><th class="n">Einzelpreis</th><th class="n">Gesamt</th></tr></thead><tbody>' . $rows . '</tbody></table>
 <table class="sum"><tr><td>Summe netto</td><td class="n">' . hq_eur($sum['netto']) . '</td></tr>' . $taxRow . '<tr class="tot"><td>' . ($art === 'angebot' ? 'Gesamt brutto' : ($art === 'storno' ? 'Gutschriftsbetrag' : 'Rechnungsbetrag')) . '</td><td class="n">' . hq_eur($sum['brutto']) . '</td></tr></table>
 <p style="margin-top:6mm">' . nl2br($h($outro)) . '</p>
-<p style="margin-top:6mm">' . $h($L['gruss']) . '<br>' . $h(hq_v($f, 'kontakt')) . ' · ' . $h($firma) . '</p>' . $agb . $accept . $zugferd . '
+<p style="margin-top:6mm">' . $h($L['gruss']) . '<br>' . $h(hq_v($f, 'kontakt')) . ' · ' . $h($kurz) . '</p>' . $agb . $accept . $zugferd . '
 </body></html>';
 }
 
