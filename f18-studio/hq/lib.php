@@ -4,7 +4,7 @@ declare(strict_types=1);
 if (!defined('HQ')) { http_response_code(403); exit; }
 
 const HQ_COLS = ['clubs', 'projects', 'tasks', 'settings'];
-const HQ_USERS = ['nico' => 'Nico Koch', 'dina' => 'Dina Koch'];
+const HQ_COLORS = ['#1E5E4B', '#B8975A', '#579BFC', '#A25DDC', '#E2445C', '#00A38B', '#FDAB3D', '#225091'];
 
 function hq_config(): array {
     static $c = null;
@@ -35,6 +35,18 @@ function hq_db(): PDO {
     $pdo->exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
     $pdo->exec('CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, hash TEXT NOT NULL)');
     $pdo->exec('CREATE TABLE IF NOT EXISTS logins (ip TEXT, t INTEGER)');
+    // Benutzer-Tabelle erweitern (E-Mail-Login, Rollen, mehrere Benutzer)
+    $cols = array_column($pdo->query('PRAGMA table_info(users)')->fetchAll(), 'name');
+    $add = ['email' => 'TEXT', 'role' => "TEXT NOT NULL DEFAULT 'member'", 'color' => 'TEXT', 'active' => 'INTEGER NOT NULL DEFAULT 1', 'must_change' => 'INTEGER NOT NULL DEFAULT 0', 'created' => 'TEXT'];
+    $migrated = false;
+    foreach ($add as $c => $def) if (!in_array($c, $cols, true)) { $pdo->exec("ALTER TABLE users ADD COLUMN $c $def"); $migrated = true; }
+    if ($migrated && !in_array('role', $cols, true)) {
+        // Bisherige Zugänge (Nico, Dina) werden Admins und behalten ihre Farbe
+        $pdo->exec("UPDATE users SET role = 'admin'");
+        $pdo->exec("UPDATE users SET color = '#1E5E4B' WHERE id = 'nico' AND color IS NULL");
+        $pdo->exec("UPDATE users SET color = '#B8975A' WHERE id = 'dina' AND color IS NULL");
+    }
+    $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email)');
     return $pdo;
 }
 
@@ -55,10 +67,48 @@ function hq_session(): void {
     session_start();
 }
 
-function hq_user(): ?string {
-    hq_session();
-    $u = $_SESSION['u'] ?? null;
-    return ($u && isset(HQ_USERS[$u])) ? $u : null;
+function hq_user_row(?string $id = null): ?array {
+    if ($id === null) { hq_session(); $id = $_SESSION['u'] ?? null; if (!$id) return null; }
+    $s = hq_db()->prepare('SELECT id, name, email, role, color, active, must_change FROM users WHERE id = ?');
+    $s->execute([$id]);
+    $r = $s->fetch();
+    return ($r && (int)$r['active'] === 1) ? $r : null;
+}
+
+function hq_user(): ?string { $r = hq_user_row(); return $r ? (string)$r['id'] : null; }
+
+function hq_is_admin(): bool { $r = hq_user_row(); return $r && $r['role'] === 'admin'; }
+
+function hq_users_public(): array {
+    $out = [];
+    foreach (hq_db()->query('SELECT id, name, email, role, color, active FROM users ORDER BY active DESC, name') as $r) {
+        $out[] = ['id' => $r['id'], 'name' => (string)$r['name'], 'email' => $r['email'], 'role' => $r['role'], 'color' => $r['color'] ?: HQ_COLORS[0], 'active' => (int)$r['active'] === 1];
+    }
+    return $out;
+}
+
+function hq_norm_email(string $e): string { return strtolower(trim($e)); }
+function hq_valid_email(string $e): bool { return (bool)filter_var($e, FILTER_VALIDATE_EMAIL) && strlen($e) <= 190; }
+
+function hq_new_user_id(string $name): string {
+    $base = preg_replace('/[^a-z0-9]+/', '-', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name) ?: 'nutzer'));
+    $base = trim((string)$base, '-') ?: 'nutzer';
+    $base = substr($base, 0, 30);
+    $id = $base; $n = 2;
+    $s = hq_db()->prepare('SELECT 1 FROM users WHERE id = ?');
+    while (true) { $s->execute([$id]); if (!$s->fetchColumn()) return $id; $id = $base . '-' . $n++; }
+}
+
+function hq_create_user(string $name, string $email, string $pass, string $role, bool $mustChange): string {
+    $db = hq_db();
+    $email = hq_norm_email($email);
+    $s = $db->prepare('SELECT 1 FROM users WHERE email = ?'); $s->execute([$email]);
+    if ($s->fetchColumn()) throw new RuntimeException('email_taken');
+    $id = hq_new_user_id($name);
+    $count = (int)$db->query('SELECT COUNT(*) FROM users')->fetchColumn();
+    $db->prepare('INSERT INTO users (id, name, email, hash, role, color, active, must_change, created) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)')
+       ->execute([$id, $name, $email, password_hash($pass, PASSWORD_DEFAULT), $role === 'admin' ? 'admin' : 'member', HQ_COLORS[$count % count(HQ_COLORS)], $mustChange ? 1 : 0, gmdate('c')]);
+    return $id;
 }
 
 function hq_ip(): string {
@@ -79,15 +129,17 @@ function hq_too_many_logins(): bool {
     return (int)$s->fetchColumn() >= 8;
 }
 
-function hq_login(string $user, string $pass): bool {
+function hq_login(string $login, string $pass): bool {
     if (hq_too_many_logins()) return false;
-    $s = hq_db()->prepare('SELECT hash FROM users WHERE id = ?');
-    $s->execute([$user]);
-    $h = $s->fetchColumn();
-    if ($h && password_verify($pass, (string)$h)) {
+    $login = trim($login);
+    // Anmeldung per E-Mail; ältere Zugänge ohne E-Mail zusätzlich über den Kurznamen (z. B. „nico“)
+    $s = hq_db()->prepare('SELECT id, hash FROM users WHERE active = 1 AND (email = ? OR (email IS NULL AND id = ?))');
+    $s->execute([hq_norm_email($login), strtolower($login)]);
+    $row = $s->fetch();
+    if ($row && password_verify($pass, (string)$row['hash'])) {
         hq_session();
         session_regenerate_id(true);
-        $_SESSION['u'] = $user;
+        $_SESSION['u'] = (string)$row['id'];
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
         return true;
     }

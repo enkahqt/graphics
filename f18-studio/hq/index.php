@@ -25,13 +25,12 @@ if (!hq_has_users()) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         hq_session();
         $ok = hq_too_many_logins() ? false : hash_equals($code, (string)($_POST['code'] ?? ''));
-        $pn = (string)($_POST['pw_nico'] ?? ''); $pd = (string)($_POST['pw_dina'] ?? '');
+        $name = trim((string)($_POST['name'] ?? '')); $email = hq_norm_email((string)($_POST['email'] ?? '')); $pw = (string)($_POST['pass'] ?? '');
         if (!$ok) { $db->prepare('INSERT INTO logins (ip, t) VALUES (?, ?)')->execute([hq_ip(), time()]); $msg = 'Der Einrichtungs-Code stimmt nicht.'; }
-        elseif (strlen($pn) < 10 || strlen($pd) < 10) $msg = 'Bitte für beide Zugänge ein Passwort mit mindestens 10 Zeichen wählen.';
+        elseif ($name === '' || !hq_valid_email($email)) $msg = 'Bitte Namen und eine gültige E-Mail-Adresse eintragen.';
+        elseif (strlen($pw) < 10) $msg = 'Bitte ein Passwort mit mindestens 10 Zeichen wählen.';
         else {
-            $s = $db->prepare('INSERT INTO users (id, name, hash) VALUES (?, ?, ?)');
-            $s->execute(['nico', HQ_USERS['nico'], password_hash($pn, PASSWORD_DEFAULT)]);
-            $s->execute(['dina', HQ_USERS['dina'], password_hash($pd, PASSWORD_DEFAULT)]);
+            hq_create_user($name, $email, $pw, 'admin', false);
             $n = 0;
             if (!empty($_FILES['import']['tmp_name']) && is_uploaded_file($_FILES['import']['tmp_name'])) {
                 $n = hq_import_file($_FILES['import']['tmp_name']);
@@ -40,18 +39,19 @@ if (!hq_has_users()) {
                     if (is_file($f)) { $n = hq_import_file($f); @rename($f, $f . '.importiert'); break; }
                 }
             }
-            hq_login('nico', $pn);
+            hq_login($email, $pw);
             header('Location: ./?eingerichtet=' . $n);
             exit;
         }
     }
-    page('Einrichtung', '<p class="m">Einmalig die beiden Zugänge anlegen. Mit einer <b>import.json</b> werden die bisherigen Daten übernommen.</p>'
+    page('Einrichtung', '<p class="m">Einmalig den ersten Zugang (Admin) anlegen. Weitere Personen lädst du danach in der App unter „Team“ ein. Mit einer <b>import.json</b> werden bisherige Daten übernommen.</p>'
         . ($msg ? '<p class="err">' . h($msg) . '</p>' : '')
         . '<form method="post" enctype="multipart/form-data"><label>Einrichtungs-Code<input name="code" type="password" required autocomplete="off"></label>'
-        . '<label>Passwort für Nico<input name="pw_nico" type="password" minlength="10" required autocomplete="new-password"></label>'
-        . '<label>Passwort für Dina<input name="pw_dina" type="password" minlength="10" required autocomplete="new-password"></label>'
+        . '<label>Dein Name<input name="name" required autocomplete="name" value="' . h((string)($_POST['name'] ?? '')) . '"></label>'
+        . '<label>E-Mail<input name="email" type="email" required autocomplete="email" value="' . h((string)($_POST['email'] ?? '')) . '"></label>'
+        . '<label>Passwort (mind. 10 Zeichen)<input name="pass" type="password" minlength="10" required autocomplete="new-password"></label>'
         . '<label>Daten übernehmen (import.json, optional)<input name="import" type="file" accept=".json,application/json" style="padding-top:9px"></label>'
-        . '<button type="submit">Zugänge anlegen</button></form>');
+        . '<button type="submit">Zugang anlegen</button></form>');
     exit;
 }
 
@@ -66,24 +66,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['abmelden'])) {
 }
 
 // --- Anmelden
-$user = hq_user();
-if (!$user) {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $u = (string)($_POST['user'] ?? '');
+$me = hq_user_row();
+if (!$me) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'])) {
         if (hq_too_many_logins()) $msg = 'Zu viele Versuche. Bitte in 15 Minuten erneut probieren.';
-        elseif (isset(HQ_USERS[$u]) && hq_login($u, (string)($_POST['pass'] ?? ''))) { header('Location: ./'); exit; }
-        else $msg = 'Name oder Passwort stimmt nicht.';
+        elseif (hq_login((string)$_POST['email'], (string)($_POST['pass'] ?? ''))) { header('Location: ./'); exit; }
+        else $msg = 'E-Mail oder Passwort stimmt nicht.';
     }
     page('Anmelden', ($msg ? '<p class="err">' . h($msg) . '</p>' : '')
-        . '<form method="post"><label>Wer bist du?<select name="user">' . (function () { $sel = (string)($_POST['user'] ?? ''); $o = ''; foreach (HQ_USERS as $k => $n) $o .= '<option value="' . h($k) . '"' . ($k === $sel ? ' selected' : '') . '>' . h($n) . '</option>'; return $o; })() . '</select></label>'
-        . '<label>Passwort<input name="pass" type="password" required autofocus autocomplete="current-password"></label>'
-        . '<button type="submit">Anmelden</button></form>');
+        . '<form method="post"><label>E-Mail<input name="email" type="text" inputmode="email" required autocomplete="username" autofocus value="' . h((string)($_POST['email'] ?? '')) . '"></label>'
+        . '<label>Passwort<input name="pass" type="password" required autocomplete="current-password"></label>'
+        . '<button type="submit">Anmelden</button></form>'
+        . '<p class="m" style="margin:16px 0 0">Passwort vergessen? Ein Admin aus deinem Team kann es zurücksetzen.</p>');
+    exit;
+}
+
+// --- Neues Passwort festlegen (nach Einladung oder Zurücksetzen)
+if ((int)$me['must_change'] === 1) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['neu'])) {
+        $p1 = (string)$_POST['neu']; $p2 = (string)($_POST['neu2'] ?? '');
+        if (!hash_equals(hq_csrf(), (string)($_POST['token'] ?? ''))) $msg = 'Bitte noch einmal versuchen.';
+        elseif (strlen($p1) < 10) $msg = 'Das Passwort braucht mindestens 10 Zeichen.';
+        elseif ($p1 !== $p2) $msg = 'Die beiden Passwörter stimmen nicht überein.';
+        else {
+            $db->prepare('UPDATE users SET hash = ?, must_change = 0 WHERE id = ?')->execute([password_hash($p1, PASSWORD_DEFAULT), $me['id']]);
+            header('Location: ./'); exit;
+        }
+    }
+    page('Eigenes Passwort festlegen', '<p class="m">Hallo ' . h(explode(' ', (string)$me['name'])[0]) . ', bitte lege jetzt dein eigenes Passwort fest.</p>' . ($msg ? '<p class="err">' . h($msg) . '</p>' : '')
+        . '<form method="post"><input type="hidden" name="token" value="' . h(hq_csrf()) . '">'
+        . '<label>Neues Passwort (mind. 10 Zeichen)<input name="neu" type="password" minlength="10" required autocomplete="new-password" autofocus></label>'
+        . '<label>Noch einmal<input name="neu2" type="password" minlength="10" required autocomplete="new-password"></label>'
+        . '<button type="submit">Speichern und weiter</button></form>');
     exit;
 }
 
 // --- App ausliefern
 $html = (string)file_get_contents(__DIR__ . '/app.html');
-$boot = '<script>window.HQ_USER=' . json_encode($user) . ';window.HQ_TOKEN=' . json_encode(hq_csrf()) . ';</script>';
+$boot = '<script>window.HQ_USER=' . json_encode($me['id']) . ';window.HQ_ROLE=' . json_encode($me['role']) . ';window.HQ_USERS=' . json_encode(hq_users_public(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ';window.HQ_TOKEN=' . json_encode(hq_csrf()) . ';</script>';
 echo str_replace('<!--HQ_BOOT-->', $boot, $html);
 
 function page(string $title, string $body): void {

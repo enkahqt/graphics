@@ -401,6 +401,7 @@ tr:hover .cname .pv{opacity:1}
 /* Runde 1: Handy & Bedienung */
 .ss,.sclose{display:none}
 .sscrim{display:none}
+.mebtn{border:0;background:none;padding:0;cursor:pointer;border-radius:50%}
 .linkb{border:0;background:none;padding:0;font:inherit;cursor:pointer;color:var(--text3)}
 .linkb:hover{color:var(--text)}
 .phchip{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 6px 0 9px;border:0;border-radius:12px;color:#fff;font-size:12px;font-weight:600;white-space:nowrap;flex:none;cursor:pointer}
@@ -456,7 +457,7 @@ tr:hover .cname .pv{opacity:1}
 <div id="root"><div style="padding:40px;font-family:system-ui;color:#5D6965">F18 HQ wird geladen …</div></div>
 
 <!--HQ_BOOT-->
-<script src="assets/sync.js?v=3"></script>
+<script src="assets/sync.js?v=4"></script>
 <script src="assets/react.min.js"></script>
 <script src="assets/react-dom.min.js"></script>
 <script src="assets/htm.min.js"></script>
@@ -496,8 +497,15 @@ const phO=k=>PH.find(p=>p.k===(k||'offen'))||PH[0];
 const TS=[{k:'offen',l:'Offen',c:'var(--st-grey)'},{k:'arbeit',l:'In Arbeit',c:'#FDAB3D'},{k:'wartet',l:'Wartet',c:'#579BFC'},{k:'erledigt',l:'Erledigt',c:'#00C875'}];
 const PRIO=[{k:'A',l:'A · hoch',c:'#225091'},{k:'B',l:'B · mittel',c:'#579BFC'},{k:'C',l:'C · niedrig',c:'#A9AEB5'},{k:'',l:'–',c:'var(--st-empty)'}];
 const PST=[{k:'Im Plan',l:'Im Plan',c:'#00C875'},{k:'Entwurf',l:'Entwurf',c:'#A9AEB5'},{k:'Gefährdet',l:'Gefährdet',c:'#FDAB3D'},{k:'Verzug',l:'Verzug',c:'#E2445C'},{k:'Läuft',l:'Läuft',c:'#579BFC'},{k:'Abgeschlossen',l:'Abgeschlossen',c:'#225091'}];
-const PEOPLE={nico:{n:'Nico Koch',i:'NK',c:'#1E5E4B'},dina:{n:'Dina Koch',i:'DK',c:'#B8975A'}};
-const ME=(window.HQ_USER&&PEOPLE[window.HQ_USER])?window.HQ_USER:'nico';const MEN=PEOPLE[ME].n.split(' ')[0];
+const initialsOf=n=>String(n||'?').trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
+let USERS=Array.isArray(window.HQ_USERS)&&window.HQ_USERS.length?window.HQ_USERS:[{id:'nico',name:'Nico Koch',color:'#1E5E4B',active:true,role:'admin'}];
+const PEOPLE={};
+function setUsers(list){USERS=list;for(const k in PEOPLE)delete PEOPLE[k];USERS.forEach(u=>PEOPLE[u.id]={n:u.name||u.id,i:initialsOf(u.name||u.id),c:u.color||'#1E5E4B',active:u.active!==false,email:u.email||'',role:u.role||'member'})}
+setUsers(USERS);
+const ME=(window.HQ_USER&&PEOPLE[window.HQ_USER])?window.HQ_USER:USERS[0].id;let MEN=PEOPLE[ME].n.split(' ')[0];
+const IS_ADMIN=(window.HQ_ROLE||PEOPLE[ME].role)==='admin';
+const personItems=()=>[...USERS.filter(u=>u.active!==false).map(u=>({v:u.id,l:u.name,av:u.id})),{v:'',l:'Niemand',av:'x'}];
+async function api(action,body){const r=await fetch('api.php?a='+action,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json','X-HQ-Token':window.HQ_TOKEN||''}:{},body:body?JSON.stringify(body):undefined});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error&&j.error.length>20?j.error:'Das hat nicht geklappt'+(j.error?' ('+j.error+')':'')+'.');if(j.users){setUsers(j.users);notify()}return j}
 const ATYP={notiz:{l:'Notiz',c:'#8B9592',i:'note'},anruf:{l:'Anruf',c:'#579BFC',i:'phone'},mail:{l:'E-Mail',c:'#00A38B',i:'mail'},post:{l:'Post',c:'#C9A060',i:'send'},termin:{l:'Termin',c:'#A25DDC',i:'cal'},status:{l:'Status',c:'#FDAB3D',i:'flag'}};
 const PROJC=['#00C875','#579BFC','#FDAB3D','#A25DDC','#E2445C','#4ECCC6'];
 const PAKETE=['A · Club (6.900 €)','B · Club + Saison (7.900 €)','Pflege (149 €/Monat)','Pflege Plus (299 €/Monat)','Individuell'];
@@ -617,7 +625,7 @@ function Choice({anchor,onClose,items,value,onPick,search,placeholder}){
 }
 function Av({who,size=26}){const p=PEOPLE[who];if(!p)return html`<span className="av none" style=${{width:size,height:size,fontSize:size*.42}} title="Niemand"><${I} n="user" s=${size*.55}/></span>`;return html`<span className="av" style=${{width:size,height:size,background:p.c,fontSize:size*.4}} title=${p.n}>${p.i}</span>`}
 function PersonCell({value,onChange}){const [a,open,close]=usePop();
-  return html`<button type="button" className="dcell" onClick=${open} aria-label="Person"><${Av} who=${value}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${value||''} onPick=${onChange} items=${[{v:'nico',l:'Nico Koch',av:'nico'},{v:'dina',l:'Dina Koch',av:'dina'},{v:'',l:'Niemand',av:'x'}]}/>`}`}
+  return html`<button type="button" className="dcell" onClick=${open} aria-label="Person"><${Av} who=${value}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${value||''} onPick=${onChange} items=${personItems()}/>`}`}
 function DateCell({value,onChange,label}){const ref=useRef();const cls=value?(value<today()?' late':value===today()?' today':''):'';
   const open=e=>{e.stopPropagation();const i=ref.current;try{i.showPicker()}catch(_){i.style.pointerEvents='auto';i.focus()}};
   return html`<button type="button" className=${'dcell'+cls} onClick=${open} aria-label=${label||'Datum'}>${value?fRel(value):html`<span className="ph0"><${I} n="cal" s=${16}/></span>`}<input ref=${ref} type="date" tabIndex="-1" value=${value||''} onClick=${e=>e.stopPropagation()} onChange=${e=>onChange(e.target.value||null)}/></button>`}
@@ -651,7 +659,7 @@ function App(){
   useStore();const r=route();
   useEffect(()=>{const h=()=>{U.side=false;if(U.pane)closePane();notify();const c=document.querySelector('.content');c&&c.scrollTo(0,0)};window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();U.pal=true;notify()}else if(e.key==='Escape'&&!document.querySelector('.pop')){if(U.side){U.side=false;notify()}else if(U.pal){U.pal=false;notify()}else if(U.modal){U.modal=null;notify()}else if(U.pane)closePane()}};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k)},[]);
-  const V={start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt}[r.v]||Start;
+  const V={start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team}[r.v]||Start;
   return html`<div className="app">
     <${Side} r=${r}/>
     ${U.side&&html`<div className="sscrim" onClick=${()=>{U.side=false;notify()}}/>`}
@@ -661,7 +669,7 @@ function App(){
         <button className="search" type="button" onClick=${()=>{U.pal=true;notify()}}><${I} n="search" s=${16}/><span className="sl">Clubs, Aufgaben, Projekte suchen</span><span className="ss">Suchen</span><kbd>⌘K</kbd></button>
         <div style=${{marginLeft:'auto',display:'flex',gap:8,alignItems:'center'}}><${NewBtn}/><${Av} who=${ME} size=${32}/></div>
       </header>
-      <div className="content">${S.dbs==='off'&&html`<div className="banner">Keine Verbindung zum Server. Bitte Internet prüfen – Änderungen in dieser Zeit werden nicht gespeichert.</div>`}<${V} r=${r}/></div>
+      <div className="content">${!PEOPLE[ME].email&&html`<div className="banner">Bitte hinterlege deine E-Mail-Adresse – damit meldest du dich künftig an. <button type="button" className="btn sm" style=${{marginLeft:8}} onClick=${editProfile}>Profil öffnen</button></div>`}${S.dbs==='off'&&html`<div className="banner">Keine Verbindung zum Server. Bitte Internet prüfen – Änderungen in dieser Zeit werden nicht gespeichert.</div>`}<${V} r=${r}/></div>
     </div>
     ${U.pane&&html`<div className="scrim" onClick=${closePane}/>`}
     ${U.pane&&U.pane.type==='task'&&html`<${TaskPane} key=${U.pane.id} id=${U.pane.id} fresh=${U.pane.fresh}/>`}
@@ -685,7 +693,8 @@ function Side({r}){
     <div className="sg">Projekte<button type="button" aria-label="Neues Projekt" onClick=${newProj}><${I} n="plus" s=${15}/></button></div>
     ${it('projekte','Alle Projekte','proj')}
     ${projs().map(p=>html`<a key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)} className=${'ni'+(r.v==='projekt'&&r.id===p.id?' on':'')}><span className="pico" style=${{background:p.farbe}}>${(p.name||'?')[0].toUpperCase()}</span><span style=${{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>${p.name}</span></a>`)}
-    <div className="sfoot"><${Av} who=${ME} size=${30}/><div style=${{lineHeight:1.25,minWidth:0,flex:1}}><div style=${{fontWeight:600,fontSize:13}}>${PEOPLE[ME].n}</div><div className=${'save'+(S.dbs==='off'?' off':S.pend?' busy':'')}><i></i>${S.dbs==='off'?'Nicht verbunden':S.dbs==='wait'?'Verbinde …':S.pend?'Speichert …':'Alles gespeichert'}</div><div className="xs" style=${{marginTop:4,display:'flex',gap:10}}><a href="api.php?a=export" className="faint" title="Alle Daten als Datei herunterladen">Sicherung</a><form method="post" action="./" style=${{display:'inline'}}><input type="hidden" name="abmelden" value="1"/><input type="hidden" name="token" value=${window.HQ_TOKEN||''}/><button type="submit" className="linkb faint">Abmelden</button></form></div></div><${ThemeBtn}/></div>
+    <div className="sg">Studio</div>${it('team','Team','user',USERS.filter(u=>u.active!==false).length)}
+    <div className="sfoot"><button type="button" className="mebtn" onClick=${editProfile} title="Profil bearbeiten"><${Av} who=${ME} size=${30}/></button><div style=${{lineHeight:1.25,minWidth:0,flex:1}}><button type="button" className="linkb" style=${{fontWeight:600,fontSize:13,color:'var(--text)'}} onClick=${editProfile}>${PEOPLE[ME].n}</button><div className=${'save'+(S.dbs==='off'?' off':S.pend?' busy':'')}><i></i>${S.dbs==='off'?'Nicht verbunden':S.dbs==='wait'?'Verbinde …':S.pend?'Speichert …':'Alles gespeichert'}</div><div className="xs" style=${{marginTop:4,display:'flex',gap:10}}><a href="api.php?a=export" className="faint" title="Alle Daten als Datei herunterladen">Sicherung</a><form method="post" action="./" style=${{display:'inline'}}><input type="hidden" name="abmelden" value="1"/><input type="hidden" name="token" value=${window.HQ_TOKEN||''}/><button type="submit" className="linkb faint">Abmelden</button></form></div></div><${ThemeBtn}/></div>
   </aside>`;
 }
 
@@ -834,7 +843,7 @@ function TaskPane({id,fresh}){
       <form className="subt" onSubmit=${e=>{e.preventDefault();if(sub.trim()){pushTo('tasks',id,'unteraufgaben',{titel:sub.trim(),erledigt:false});setSub('')}}}><span style=${{width:18,display:'flex',justifyContent:'center',color:'var(--text3)'}}><${I} n="plus" s=${16}/></span><input value=${sub} onInput=${e=>setSub(e.target.value)} placeholder="Unteraufgabe hinzufügen"/></form>
       <div className="sec" style=${{marginTop:28}}><${I} n="chat" s=${16}/>Updates</div>
       <div className="updbox"><textarea value=${u} onInput=${e=>setU(e.target.value)} placeholder="Update schreiben …" onKeyDown=${e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();post()}}}></textarea><div className="bar"><span className="xs faint">⌘ + Enter zum Senden</span><button className="btn p sm" type="button" style=${{marginLeft:'auto'}} onClick=${post}>Senden</button></div></div>
-      ${ups.map((x,i)=>html`<div className="upost" key=${i}><div className="h"><${Av} who=${x.who||'nico'} size=${24}/><b>${(PEOPLE[x.who]||PEOPLE.nico).n}</b><span className="faint xs">${ago(x.t)}</span></div><div className="x">${x.text}</div></div>`)}
+      ${ups.map((x,i)=>html`<div className="upost" key=${i}><div className="h"><${Av} who=${x.who||'nico'} size=${24}/><b>${(PEOPLE[x.who||'nico']||{n:'Unbekannt'}).n}</b><span className="faint xs">${ago(x.t)}</span></div><div className="x">${x.text}</div></div>`)}
       <div className="xs faint" style=${{marginTop:16}}>Angelegt ${t.angelegt?fDT(t.angelegt):''}</div>
     </div></aside>`;
 }
@@ -1057,14 +1066,41 @@ function Gantt({p,pt,G}){
 }
 
 /* ---------- Formulare ---------- */
-function Modal({title,fields,ok,onOk,danger,onDanger}){
+function Modal({title,fields=[],ok,onOk,danger,onDanger,info,cancel}){
   const [v,setV]=useState(()=>Object.fromEntries(fields.map(f=>[f.k,f.v??(f.type==='check'?false:'')])));
   const close=()=>{U.modal=null;notify()};
   const submit=e=>{e.preventDefault();const o={};fields.forEach(f=>{let x=v[f.k];if(f.type==='number')x=x===''||x==null?null:Number(x);else if(typeof x==='string')x=x.trim();o[f.k]=x});close();onOk&&onOk(o)};
-  return html`<div className="ov" onMouseDown=${e=>{if(e.target===e.currentTarget)close()}}><form className="modal" role="dialog" aria-modal="true" aria-label=${title} onSubmit=${submit}><h3>${title}</h3><div className="bd">
+  return html`<div className="ov" onMouseDown=${e=>{if(e.target===e.currentTarget)close()}}><form className="modal" role="dialog" aria-modal="true" aria-label=${title} onSubmit=${submit}><h3>${title}</h3><div className="bd">${info&&html`<p className="sm muted" style=${{margin:'0 0 12px',whiteSpace:'pre-wrap'}}>${info}</p>`}
     ${fields.map((f,i)=>html`<div className="f" key=${f.k}><label htmlFor=${'m-'+f.k}>${f.l}</label>${f.type==='select'?html`<select id=${'m-'+f.k} className="inp" value=${v[f.k]} onChange=${e=>setV({...v,[f.k]:e.target.value})}>${f.options.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select>`:f.type==='textarea'?html`<textarea id=${'m-'+f.k} className="area" autoFocus=${i===0} value=${v[f.k]} onInput=${e=>setV({...v,[f.k]:e.target.value})}></textarea>`:f.type==='check'?html`<input id=${'m-'+f.k} type="checkbox" style=${{width:18,height:18}} checked=${!!v[f.k]} onChange=${e=>setV({...v,[f.k]:e.target.checked})}/>`:html`<input id=${'m-'+f.k} className="inp" autoFocus=${i===0} type=${f.type||'text'} required=${!!f.req} value=${v[f.k]??''} onInput=${e=>setV({...v,[f.k]:e.target.value})}/>`}</div>`)}
-    </div><div className="ftr">${danger&&html`<button type="button" className="btn g" style=${{marginRight:'auto',color:'var(--red)'}} onClick=${()=>{close();onDanger()}}>${danger}</button>`}<button type="button" className="btn" onClick=${close}>Abbrechen</button><button type="submit" className="btn p">${ok||'Speichern'}</button></div></form></div>`;
+    </div><div className="ftr">${danger&&html`<button type="button" className="btn g" style=${{marginRight:'auto',color:'var(--red)'}} onClick=${()=>{close();onDanger()}}>${danger}</button>`}${cancel!==false&&html`<button type="button" className="btn" onClick=${close}>Abbrechen</button>`}<button type="submit" className="btn p">${ok||'Speichern'}</button></div></form></div>`;
 }
+/* ---------- Team & Profil ---------- */
+const COLOR_NAMES=[['#1E5E4B','Grün'],['#B8975A','Gold'],['#579BFC','Blau'],['#A25DDC','Lila'],['#E2445C','Rot'],['#00A38B','Türkis'],['#FDAB3D','Orange'],['#225091','Marine']];
+const genPw=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';const a=new Uint32Array(12);crypto.getRandomValues(a);const s=[...a].map(x=>c[x%c.length]).join('');return 'F18-'+s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8)};
+const showErr=e=>toast(e&&e.message?e.message:'Das hat nicht geklappt.');
+function editProfile(){const p=PEOPLE[ME];U.modal={title:'Mein Profil',fields:[{k:'name',l:'Name',v:p.n,req:1},{k:'email',l:'E-Mail (zum Anmelden)',type:'email',v:p.email,req:1},{k:'color',l:'Farbe',type:'select',v:p.c,options:COLOR_NAMES}],danger:'Passwort ändern',onDanger:changePw,onOk:async o=>{try{await api('profile',o);MEN=PEOPLE[ME].n.split(' ')[0];toast('Profil gespeichert')}catch(e){showErr(e)}}};notify()}
+function changePw(){U.modal={title:'Passwort ändern',fields:[{k:'old',l:'Bisheriges Passwort',type:'password',req:1},{k:'new',l:'Neues Passwort (mind. 10 Zeichen)',type:'password',req:1},{k:'new2',l:'Neues Passwort wiederholen',type:'password',req:1}],ok:'Passwort ändern',onOk:async o=>{if(o.new!==o.new2){toast('Die neuen Passwörter stimmen nicht überein.');return}try{await api('password',{old:o.old,new:o.new});toast('Passwort geändert')}catch(e){showErr(e)}}};notify()}
+function inviteUser(){const pw=genPw();U.modal={title:'Person einladen',info:'Lege Name, E-Mail und ein Startpasswort fest. Gib beides an die Person weiter – beim ersten Anmelden legt sie ein eigenes Passwort fest.',fields:[{k:'name',l:'Name',req:1},{k:'email',l:'E-Mail',type:'email',req:1},{k:'role',l:'Rolle',type:'select',v:'member',options:[['member','Mitglied – arbeitet mit allen Daten'],['admin','Admin – kann zusätzlich das Team verwalten']]},{k:'password',l:'Startpasswort',v:pw,req:1}],ok:'Einladen',onOk:async o=>{try{await api('user_add',o);showCreds(o.name,o.email,o.password)}catch(e){showErr(e)}}};notify()}
+function showCreds(name,email,pw){const txt='F18 HQ – dein Zugang\nAdresse: '+location.origin+'/\nE-Mail: '+email+'\nStartpasswort: '+pw+'\n(Beim ersten Anmelden legst du ein eigenes Passwort fest.)';
+  U.modal={title:'Zugang für '+name,info:txt+'\n\nDas Startpasswort wird nur jetzt angezeigt.',ok:'Text kopieren und schließen',cancel:false,onOk:()=>{try{navigator.clipboard.writeText(txt).then(()=>toast('Kopiert'),()=>{})}catch(e){}}};notify()}
+function resetUser(u){const pw=genPw();U.modal={title:'Passwort zurücksetzen · '+u.name,info:'Die Person muss sich danach mit diesem Startpasswort anmelden und ein eigenes festlegen.',fields:[{k:'password',l:'Neues Startpasswort',v:pw,req:1}],ok:'Zurücksetzen',onOk:async o=>{try{await api('user_reset',{id:u.id,password:o.password});showCreds(u.name,u.email||'(keine E-Mail hinterlegt)',o.password)}catch(e){showErr(e)}}};notify()}
+function Team(){
+  const ROLE=[{k:'admin',l:'Admin',c:'#225091'},{k:'member',l:'Mitglied',c:'#579BFC'}];
+  return html`<div>
+    <div className="ph"><div><h1>Team</h1><div className="muted sm" style=${{marginTop:2}}>${USERS.filter(u=>u.active!==false).length} aktive Personen · Anmeldung per E-Mail und Passwort</div></div>${IS_ADMIN&&html`<div className="r"><button className="btn p" type="button" onClick=${inviteUser}><${I} n="plus" s=${16}/>Person einladen</button></div>`}</div>
+    <div className="card mlist">${USERS.map(u=>html`<div className="mrow" key=${u.id} style=${{alignItems:'center',cursor:'default',opacity:u.active===false?.55:1}}>
+      <${Av} who=${u.id} size=${36}/>
+      <div style=${{flex:1,minWidth:0}}><div style=${{fontWeight:600}}>${u.name}${u.id===ME?html` <span className="xs faint">(du)</span>`:''}</div><div className="xs faint" style=${{overflow:'hidden',textOverflow:'ellipsis'}}>${u.email||'keine E-Mail hinterlegt'}${u.active===false?' · deaktiviert':''}</div></div>
+      ${IS_ADMIN&&u.id!==ME?html`<div style=${{width:110,height:30,borderRadius:6,overflow:'hidden',flex:'none'}}><${StatusCell} opts=${ROLE} value=${u.role} label="Rolle" onChange=${v=>api('user_update',{id:u.id,role:v}).then(()=>toast('Rolle geändert'),showErr)}/></div>
+        <${UserMenu} u=${u}/>`:html`<span className="pill" style=${{background:u.role==='admin'?'#225091':'#579BFC'}}>${u.role==='admin'?'Admin':'Mitglied'}</span>`}
+      ${u.id===ME&&html`<button type="button" className="btn sm" onClick=${editProfile}>Profil</button>`}
+    </div>`)}</div>
+    ${!IS_ADMIN&&html`<p className="sm faint" style=${{marginTop:12}}>Neue Personen einladen kann nur ein Admin.</p>`}
+  </div>`;
+}
+function UserMenu({u}){const [a,open,close]=usePop();
+  return html`<button type="button" className="ib" aria-label=${'Aktionen für '+u.name} onClick=${open}><${I} n="more"/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} onPick=${f=>f()} items=${[{v:()=>{U.modal={title:'Person bearbeiten',fields:[{k:'name',l:'Name',v:u.name,req:1},{k:'email',l:'E-Mail (zum Anmelden)',type:'email',v:u.email||'',req:1}],onOk:o=>api('user_update',{id:u.id,...o}).then(()=>toast('Gespeichert'),showErr)};notify()},l:'Name und E-Mail ändern'},{v:()=>resetUser(u),l:'Passwort zurücksetzen'},{v:()=>api('user_update',{id:u.id,active:u.active===false}).then(()=>toast(u.active===false?'Wieder aktiviert':'Deaktiviert – kann sich nicht mehr anmelden'),showErr),l:u.active===false?'Wieder aktivieren':'Deaktivieren'}]}/>`}`}
+
 function newClub(){U.modal={title:'Club anlegen',fields:[{k:'name',l:'Name',req:1},{k:'ort',l:'Ort'},{k:'km',l:'Entfernung (km)',type:'number'},{k:'website',l:'Website (https://…)'},{k:'telefon',l:'Telefon'},{k:'prio',l:'Prio',type:'select',v:'B',options:[['A','A'],['B','B'],['C','C']]}],ok:'Anlegen',onOk:async o=>{if(!o.name)return;const id='c-'+o.name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)+'-'+uid().slice(-4);await put('clubs',id,{...o,phase:'offen',verlauf:[],angelegt:new Date().toISOString()});go('#club-'+encodeURIComponent(id))}};notify()}
 function newProj(){U.modal={title:'Neues Projekt',fields:[{k:'name',l:'Name',req:1},{k:'untertitel',l:'Worum geht es?'},{k:'clubId',l:'Club',type:'select',v:'',options:[['','– kein Club –'],...clubs().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.id,c.name])]},{k:'start',l:'Start',type:'date',v:today()},{k:'ende',l:'Ende',type:'date',v:addDays(today(),90)},{k:'wert',l:'Wert (€)',type:'number'}],ok:'Anlegen',onOk:async o=>{if(!o.name)return;const id='p-'+uid();if(!o.clubId)delete o.clubId;await put('projects',id,{...o,status:'Entwurf',gruppen:[{id:'g1',name:'Vorbereitung',farbe:'#579BFC'},{id:'g2',name:'Umsetzung',farbe:'#A25DDC'},{id:'g3',name:'Abschluss',farbe:'#00C875'}],phasen:[],meilensteine:[],zahlungen:[]});go('#projekt-'+id)}};notify()}
 function editProj(id){const p=S.projects.get(id);U.modal={title:'Projekt bearbeiten',fields:[{k:'name',l:'Name',v:p.name,req:1},{k:'untertitel',l:'Worum geht es?',v:p.untertitel||''},{k:'wert',l:'Wert (€)',type:'number',v:p.wert??''},{k:'ordner',l:'Drive-Ordner',v:p.ordner||''},{k:'farbe',l:'Farbe',type:'select',v:p.farbe||'',options:[['','automatisch'],...PROJC.map((c,i)=>[c,['Grün','Blau','Orange','Lila','Rot','Türkis'][i]])]},{k:'gruppen',l:'Gruppen (mit Komma getrennt)',v:groupsOf(p).map(g=>g.name).join(', ')}],danger:'Projekt löschen',onDanger:()=>{const d={...p};const pt=tasks().filter(t=>t.projektId===id);del('projects',id);pt.forEach(t=>del('tasks',t.id));go('#projekte');toast('Projekt'+(pt.length?' und '+pt.length+' Aufgaben':'')+' gelöscht',{l:'Rückgängig',f:()=>{put('projects',id,d);pt.forEach(({id:tid,...t})=>put('tasks',tid,t))}})},onOk:o=>{const old=groupsOf(p);const names=String(o.gruppen||'').split(',').map(s=>s.trim()).filter(Boolean);o.gruppen=names.length?names.map((n,i)=>old[i]?{...old[i],name:n}:{id:'g'+uid()+i,name:n,farbe:PROJC[(i+1)%PROJC.length]}):old;upd('projects',id,o)}};notify()}

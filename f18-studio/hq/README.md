@@ -24,7 +24,7 @@ Alle Schriften und Bibliotheken liegen auf dem eigenen Server (keine Google-Font
 4. **Dateien hochladen:** hPanel → Dateimanager → Ordner der Subdomain öffnen → `F18-HQ-Server.zip` hochladen → rechte Maustaste → Entpacken.
    Danach liegen `index.php`, `config.php` usw. direkt in diesem Ordner.
 5. **Einrichtungs-Code setzen:** `config.php` im Dateimanager öffnen und `BITTE-AENDERN` durch ein eigenes Wort ersetzen (mindestens 8 Zeichen). Speichern.
-6. **Einrichten:** https://hq.f18studio.de aufrufen → Code eingeben, Passwörter für Nico und Dina festlegen (je mindestens 10 Zeichen).
+6. **Einrichten:** https://hq.f18studio.de aufrufen → Code eingeben, Name, E-Mail und Passwort für den ersten Zugang (Admin) festlegen. Weitere Personen lädt ein Admin danach in der App unter **Team** ein.
    Die mitgelieferte `data/import.json` (alle Clubs, Projekte, Aufgaben) wird dabei automatisch übernommen und danach in `import.json.importiert` umbenannt.
 7. **Prüfen:** https://hq.f18studio.de/data/hq.sqlite muss „403 Forbidden“ zeigen. Danach `data/import.json.importiert` im Dateimanager löschen.
 
@@ -40,10 +40,13 @@ z. B. `'DATEN_ORDNER' => '/home/u123456789/domains/f18studio.de/hq-daten'` (den 
 - Zusätzlich macht Hostinger automatische Backups (hPanel → Dateien → Backups).
 - Wiederherstellen: Datei als `import.json` in den Daten-Ordner legen, `hq.sqlite` löschen, Seite aufrufen und neu einrichten.
 
-## Passwort vergessen
+## Benutzer
 
-Im Dateimanager `data/hq.sqlite` herunterladen (Sicherung!) und mit einem SQLite-Programm die Tabelle `users` leeren.
-Danach erscheint wieder die Einrichtung (Daten bleiben erhalten). Alternativ: Sicherung ziehen, `hq.sqlite` löschen, mit `import.json` neu einrichten.
+- Anmeldung mit **E-Mail und Passwort**. Beliebig viele Benutzer, Rollen **Admin** (verwaltet das Team) und **Mitglied**.
+- Admins laden unter **Team** neue Personen ein (Name, E-Mail, Startpasswort). Beim ersten Anmelden legt die Person ein eigenes Passwort fest.
+- **Passwort vergessen:** Ein Admin setzt es unter Team → ⋯ → „Passwort zurücksetzen“ zurück.
+- Ältere Zugänge ohne E-Mail melden sich einmalig mit ihrem Kurznamen (z. B. `nico`) an und hinterlegen dann im Profil ihre E-Mail.
+- Notfall (kein Admin kommt mehr hinein): Sicherung ziehen, in `hq.sqlite` die Tabelle `users` leeren – dann erscheint wieder die Einrichtung, die Daten bleiben erhalten.
 
 ## Auf einem VPS (nginx + PHP-FPM)
 
