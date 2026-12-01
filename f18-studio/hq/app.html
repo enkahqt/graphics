@@ -473,7 +473,7 @@ tr:hover .cname .pv{opacity:1}
 <div id="root"><div style="padding:40px;font-family:system-ui;color:#5D6965">F18 HQ wird geladen …</div></div>
 
 <!--HQ_BOOT-->
-<script src="assets/sync.js?v=8"></script>
+<script src="assets/sync.js?v=9"></script>
 <script src="assets/react.min.js"></script>
 <script src="assets/react-dom.min.js"></script>
 <script src="assets/htm.min.js"></script>
@@ -576,6 +576,7 @@ async function boot(){
   let n=0;
   for(const col of ['clubs','projects','tasks','angebote','rechnungen','abos'])db.collection(col).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));S[col]=m;if(col==='clubs')S.loaded=true;notify()},e=>{if(e&&e.code==='revoked'){S.dbs='off';notify()}});
   window.addEventListener('hq-online',e=>{S.dbs=e.detail?'ok':'off';notify()});
+  loadGoogle();
   db.doc('settings/layout').onSnapshot(s=>{S.layout=s.exists?s.data():null;notify()},()=>{});
   db.doc('settings/firma').onSnapshot(s=>{S.firma=s.exists?s.data():null;notify()},()=>{});
   db.doc('settings/main').onSnapshot(s=>{if(s.exists)Object.assign(S.settings,s.data());notify()},()=>{});
@@ -677,13 +678,13 @@ function Check({done,onClick}){return html`<button type="button" className=${'ch
 function Batt({counts,total}){return html`<div className="batt">${TS.map(s=>counts[s.k]?html`<i key=${s.k} style=${{width:(counts[s.k]/total*100)+'%',background:s.c}} title=${s.l+': '+counts[s.k]}/>`:null)}</div>`}
 
 /* ---------- App-Rahmen ---------- */
-function route(){const h=(location.hash||'#start').slice(1);const m=h.match(/^(club|projekt|angebot|rechnung)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2])}:{v:h||'start'}}
+function route(){const h=(location.hash||'#start').slice(1);const m=h.match(/^(club|projekt|angebot|rechnung|einstellungen)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2])}:{v:h||'start'}}
 function App(){
   useStore();const r=route();
   useEffect(()=>{const h=()=>{U.side=false;if(U.pane)closePane();notify();const c=document.querySelector('.content');c&&c.scrollTo(0,0)};window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
   useEffect(()=>{const ent=e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('.gr.item,.lrow[tabindex],.mrow[tabindex],.dcard,.kc')){e.preventDefault();e.target.click()}};document.addEventListener('keydown',ent);return()=>document.removeEventListener('keydown',ent)},[]);
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();U.pal=true;notify()}else if(e.key==='Escape'&&!document.querySelector('.pop')){if(U.side){U.side=false;notify()}else if(U.pal){U.pal=false;notify()}else if(U.modal){U.modal=null;notify()}else if(U.pane)closePane()}};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k)},[]);
-  const V={start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team,finanzen:Finanzen,angebot:DocView,rechnung:DocView}[r.v]||Start;
+  const V={start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team,einstellungen:Einstellungen,finanzen:Finanzen,angebot:DocView,rechnung:DocView}[r.v]||Start;
   return html`<div className="app">
     <${Side} r=${r}/>
     ${U.side&&html`<div className="sscrim" onClick=${()=>{U.side=false;notify()}}/>`}
@@ -717,7 +718,7 @@ function Side({r}){
     <div className="sg">Projekte<button type="button" aria-label="Neues Projekt" onClick=${newProj}><${I} n="plus" s=${15}/></button></div>
     ${it('projekte','Alle Projekte','proj')}
     ${projs().map(p=>html`<a key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)} className=${'ni'+(r.v==='projekt'&&r.id===p.id?' on':'')}><span className="pico" style=${{background:p.farbe}}>${(p.name||'?')[0].toUpperCase()}</span><span style=${{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>${p.name}</span></a>`)}
-    <div className="sg">Studio</div>${it('team','Team','user',USERS.filter(u=>u.active!==false).length)}
+    <div className="sg">Studio</div>${S.google&&S.google.root?html`<a className="ni" href=${driveUrl(S.google.root)} target="_blank" rel="noopener"><${I} n="folder"/>Google Drive<span className="n" style=${{background:'none'}}>↗</span></a>`:''}${it('team','Team','user',USERS.filter(u=>u.active!==false).length)}${IS_ADMIN?it('einstellungen','Einstellungen','status'):''}
     <div className="sfoot"><button type="button" className="mebtn" onClick=${editProfile} title="Profil bearbeiten"><${Av} who=${ME} size=${30}/></button><div style=${{lineHeight:1.25,minWidth:0,flex:1}}><button type="button" className="linkb" style=${{fontWeight:600,fontSize:13,color:'var(--text)'}} onClick=${editProfile}>${PEOPLE[ME].n}</button><div className=${'save'+(S.dbs==='off'?' off':S.pend?' busy':'')}><i></i>${S.dbs==='off'?'Nicht verbunden':S.dbs==='wait'?'Verbinde …':S.pend?'Speichert …':'Alles gespeichert'}</div><div className="xs" style=${{marginTop:4,display:'flex',gap:10}}><a href="api.php?a=export" className="faint" title="Alle Daten als Datei herunterladen">Sicherung</a><form method="post" action="./" style=${{display:'inline'}}><input type="hidden" name="abmelden" value="1"/><input type="hidden" name="token" value=${window.HQ_TOKEN||''}/><button type="submit" className="linkb faint">Abmelden</button></form></div></div><${ThemeBtn}/></div>
   </aside>`;
 }
@@ -983,6 +984,7 @@ function ClubRec({r}){
           ${!ct.length&&html`<div className="empty" style=${{padding:16}}>Keine Aufgaben.</div>`}</div>
         ${cp.length?html`<div className="card"><div className="ch"><h3>Projekte</h3></div>${cp.map(p=>html`<a className="lrow" key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)}><span className="pico" style=${{background:p.farbe}}>${p.name[0]}</span><span className="t sm">${p.name}</span></a>`)}</div>`:''}
         <${ClubFinance} id=${id}/>
+        <${DriveCard} col="clubs" id=${id} doc=${c} name=${c.name}/>
         <div className="card"><div className="ch"><h3>Website-Check</h3><span className="xs faint">${c.cms||''}</span></div><div className="cb">
           ${c.score!=null?html`<div style=${{display:'flex',alignItems:'center',gap:10,marginBottom:10}}><div className="prog" style=${{flex:1}}><i style=${{width:c.score*10+'%',background:c.score>=6?'var(--red)':c.score>=4?'var(--orange)':'var(--green)'}}/></div><b>${c.score}/10</b></div>
           <div className="kv"><span>Startseite</span><b>${c.mb??'–'} MB</b></div><div className="kv"><span>Zu kleine Tippflächen</span><b>${c.kleineTipp??'–'}</b></div><div className="kv"><span>Telefon antippbar</span><b>${c.telLink||'–'}</b></div><div className="sm muted" style=${{marginTop:8}}>${c.beobachtung||''}</div>`:html`<div className="faint sm">Noch kein Check.</div>`}</div></div>
@@ -1070,6 +1072,7 @@ function ProjOverview({p,pt}){
       <div className="card"><div className="ch"><h3>Meilensteine</h3><div className="act"><button className="btn g sm" type="button" onClick=${()=>editMs(p.id,-1)}>+ Neu</button></div></div>
         ${ms.map((m,i)=>html`<div tabIndex="0" className=${'lrow'+(m.erledigt?' done':'')} key=${i} onClick=${()=>editMs(p.id,i)}><${Check} done=${m.erledigt} onClick=${()=>upd('projects',p.id,{meilensteine:ms.map((x,j)=>j===i?{...x,erledigt:!x.erledigt}:x)})}/><span className="t">${m.titel}</span><span className="xs muted">${fDY(m.datum)}</span></div>`)}
         ${!ms.length&&html`<div className="empty">Keine Meilensteine.</div>`}</div>
+      <${DriveCard} col="projects" id=${p.id} doc=${p} name=${p.name}/>
       <div className="card"><div className="ch"><h3>Rechnungen</h3><div className="act"><button className="btn g sm" type="button" onClick=${()=>{U.modal={title:'Neuer Posten',fields:[{k:'titel',l:'Titel'},{k:'betrag',l:'Betrag'},{k:'wann',l:'Wann?'}],onOk:o=>o.titel&&pushTo('projects',p.id,'zahlungen',{...o,bezahlt:false})};notify()}}>+ Posten</button></div></div>
         ${pay.map((z,i)=>html`<div className="lrow" key=${i}><${Check} done=${z.bezahlt} onClick=${()=>upd('projects',p.id,{zahlungen:pay.map((x,j)=>j===i?{...x,bezahlt:!x.bezahlt}:x)})}/><span className="t">${z.titel}<div className="xs faint">${z.wann||''}${z.bezahlt?' · bezahlt':''}</div></span><b className="sm">${z.betrag}</b></div>`)}
         ${p.ordner&&html`<div className="lrow" style=${{cursor:'default'}}><span style=${{color:'var(--text3)',display:'flex'}}><${I} n="folder" s=${16}/></span><span className="t xs muted">${p.ordner}</span></div>`}</div>
@@ -1314,11 +1317,14 @@ function DocView({r}){
           ${!isA&&d.status==='gestellt'&&html`<div className="xs muted" style=${{marginTop:8}}>${d.faellig<today()?html`<b style=${{color:'var(--red)'}}>Seit ${-dDiff(d.faellig,today())} Tagen überfällig.</b>`:'Fällig '+fRel(d.faellig)+'.'}${(d.mahnungen||[]).length?' '+(d.mahnungen.length)+' Erinnerung(en) erstellt.':''}</div>`}
         </div></div>
         <div className="card"><div className="ch"><h3>Aktionen</h3></div><div className="cb" style=${{display:'flex',flexDirection:'column',gap:8,alignItems:'flex-start'}}>
+          ${d.archivId&&html`<button className="btn p sm" type="button" onClick=${()=>mailDoc(col,d,isA?'angebot':(d.art==='storno'?'storno':'rechnung'))}><${I} n="mail" s=${15}/>Per E-Mail senden</button>`}
+          ${(d.mails||[]).slice(-3).map((m,i)=>html`<div key=${i} className="xs muted">Gesendet ${fDT(m.t)} an ${(m.to||[]).join(', ')}</div>`)}
           ${isA&&html`<button className="btn sm" type="button" onClick=${newVersion}>Neue Version anlegen</button><button className="btn sm" type="button" onClick=${()=>newRechnung({clubId:d.clubId,angebotId:id,titel:d.titel,positionen:(d.positionen||[]).filter(p=>p.einheit!=='Monat')})}>In Rechnung übernehmen</button>`}
           ${!isA&&d.status==='gestellt'&&html`<button className="btn sm" type="button" onClick=${remind}>Zahlungserinnerung erstellen</button>`}
           ${!isA&&['gestellt','bezahlt'].includes(d.status)&&d.art!=='storno'&&html`<button className="btn sm" type="button" onClick=${storno}>Stornieren</button>`}
           ${!isA&&d.status==='bezahlt'&&html`<button className="btn g sm" type="button" style=${{paddingLeft:0}} onClick=${()=>{u({status:'gestellt',bezahltAm:null});docLog(col,id,'Zahlung zurückgenommen')}}>Zahlung zurücknehmen</button>`}
           ${(d.mahnungen||[]).map((m,i)=>html`<a key=${i} className="xs" style=${{color:'var(--link)'}} href=${'doc.php?archiv='+m.archivId} target="_blank" rel="noopener">${m.stufe>1?m.stufe+'. ':''}Erinnerung vom ${fDY(m.t.slice(0,10))}</a>`)}
+          ${(d.mahnungen||[]).length&&d.status==='gestellt'?html`<button className="btn sm" type="button" onClick=${()=>{const m=d.mahnungen[d.mahnungen.length-1];mailDoc(col,d,'mahnung',m.archivId)}}><${I} n="mail" s=${15}/>Letzte Erinnerung per E-Mail</button>`:''}
           ${d.refId&&html`<a className="btn g sm" style=${{paddingLeft:0}} href=${'#rechnung-'+d.refId}>Zur ursprünglichen Rechnung ${d.refNr}</a>`}
           ${d.stornoId&&html`<a className="btn g sm" style=${{paddingLeft:0}} href=${'#rechnung-'+d.stornoId}>Zur Stornorechnung ${d.stornoNr}</a>`}
           ${d.archivId&&html`<div className="xs muted" style=${{display:'flex',gap:6,alignItems:'center'}}><${I} n="status" s=${14}/>Festgeschrieben und archiviert (GoBD)</div>`}
@@ -1356,6 +1362,77 @@ function ClubFinance({id}){const as=angebote().filter(a=>a.clubId===id),rs=rechn
     ${!as.length&&!rs.length&&!ab.length&&html`<div className="empty" style=${{padding:16}}>Noch keine Angebote oder Rechnungen. <button type="button" className="linkb" style=${{color:'var(--link)'}} onClick=${()=>editAbo(null,{clubId:id})}>Abo anlegen</button></div>`}
     ${(as.length||rs.length)&&!ab.length?html`<div style=${{padding:'4px 16px 12px'}}><button type="button" className="btn g sm" style=${{paddingLeft:0}} onClick=${()=>editAbo(null,{clubId:id})}>+ Pflege-Abo</button></div>`:''}
   </div>`}
+
+/* ---------- Google Workspace: Einstellungen, Drive, Gmail ---------- */
+const driveUrl=id=>'https://drive.google.com/drive/folders/'+encodeURIComponent(id);
+const driveIdOf=s=>{s=String(s||'').trim();const m=s.match(/\/folders\/([A-Za-z0-9_\-]{10,})/)||s.match(/[?&]id=([A-Za-z0-9_\-]{10,})/);return m?m[1]:(/^[A-Za-z0-9_\-]{10,}$/.test(s)?s:'')};
+function loadGoogle(){api('google_status').then(j=>{S.google=j;notify()},()=>{})}
+function Einstellungen({r}){
+  const g=S.google||{};const [cid,setCid]=useState('');const [sec,setSec]=useState('');const [root,setRoot]=useState(null);const [bk,setBk]=useState(null);const [busy,setBusy]=useState(false);
+  const msg=(r.id||'');useEffect(()=>{if(msg==='verbunden')toast('Google ist verbunden.');else if(msg==='fehler')toast('Die Verbindung mit Google hat nicht geklappt. Bitte Zugangsdaten prüfen und erneut versuchen.');else if(msg==='abgebrochen')toast('Anmeldung bei Google abgebrochen.');loadGoogle()},[]);
+  if(!IS_ADMIN)return html`<div><div className="ph"><h1>Einstellungen</h1></div><div className="card"><div className="cb">Einstellungen können nur Admins ändern.</div></div></div>`;
+  const save=async(action,body,okMsg)=>{setBusy(true);try{const j=await api(action,body);S.google=j;notify();okMsg&&toast(okMsg)}catch(e){showErr(e)}setBusy(false)};
+  const step=(n,t,c)=>html`<li style=${{marginBottom:6}}><b>${t}</b>${c?html`<div className="xs muted">${c}</div>`:''}</li>`;
+  return html`<div style=${{maxWidth:900}}>
+    <div className="ph"><div><h1>Einstellungen</h1><div className="muted sm" style=${{marginTop:2}}>Google Drive, Gmail und Sicherung</div></div></div>
+    <div className="card" style=${{marginBottom:16}}><div className="ch"><h3>Google Workspace</h3><span className="pill" style=${{background:g.connected?'#008A4E':'#6B747C'}}>${g.connected?'Verbunden'+(g.email?' · '+g.email:''):'Nicht verbunden'}</span></div><div className="cb">
+      ${!g.configured&&html`<div className="sm" style=${{marginBottom:12}}>Einmalig einrichten (ca. 10 Minuten, als Admin eures Google Workspace):</div>
+      <ol className="sm" style=${{paddingLeft:18,margin:'0 0 14px'}}>
+        ${step(1,'console.cloud.google.com öffnen und ein Projekt „F18 HQ“ anlegen.')}
+        ${step(2,'Unter „APIs & Dienste → Bibliothek“ die Google Drive API und die Gmail API aktivieren.')}
+        ${step(3,'„OAuth-Zustimmungsbildschirm“: Nutzertyp Intern, App-Name „F18 HQ“, Support-E-Mail hallo@f18studio.de.','Intern bedeutet: Nur Konten eurer Domain können sich verbinden, keine Prüfung durch Google nötig.')}
+        ${step(4,'„Anmeldedaten → Anmeldedaten erstellen → OAuth-Client-ID“: Typ Webanwendung.','Autorisierte Weiterleitungs-URI: '+(g.redirect||'https://hq.f18studio.de/google.php'))}
+        ${step(5,'Client-ID und Clientschlüssel hier eintragen und speichern, dann „Mit Google verbinden“.')}
+      </ol>`}
+      <div style=${{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:12}}>
+        <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Client-ID${g.configured?' (gespeichert)':''}<input className="inp" value=${cid} placeholder=${g.configured?'••• gespeichert – nur zum Ändern ausfüllen':'…apps.googleusercontent.com'} onInput=${e=>setCid(e.target.value)}/></label>
+        <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Clientschlüssel (Secret)<input className="inp" type="password" value=${sec} placeholder=${g.configured?'••• gespeichert':''} autocomplete="off" onInput=${e=>setSec(e.target.value)}/></label>
+      </div>
+      <div style=${{display:'flex',gap:8,marginTop:12,flexWrap:'wrap'}}>
+        <button className="btn" type="button" disabled=${busy||!cid||!sec} onClick=${()=>save('google_config',{client_id:cid,client_secret:sec},'Zugangsdaten gespeichert').then(()=>{setCid('');setSec('')})}>Zugangsdaten speichern</button>
+        <a className=${'btn'+(g.configured?' p':'')} href="google.php" style=${!g.configured?{pointerEvents:'none',opacity:.5}:{}}>${g.connected?'Neu verbinden':'Mit Google verbinden'}</a>
+        ${g.connected&&html`<button className="btn g" type="button" onClick=${()=>save('google_disconnect',{},'Verbindung getrennt')}>Verbindung trennen</button>`}
+      </div>
+      <div className="xs faint" style=${{marginTop:8}}>Melde dich beim Verbinden mit dem Konto an, über das gesendet werden soll (z. B. hallo@f18studio.de). Zugangsdaten bleiben nur auf eurem Server.</div>
+    </div></div>
+    <div className="card" style=${{marginBottom:16}}><div className="ch"><h3>Google Drive</h3></div><div className="cb" style=${{display:'flex',flexDirection:'column',gap:12}}>
+      <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Hauptordner (euer F18-Drive) – Link einfügen<input className="inp" value=${root??(g.root?driveUrl(g.root):'')} placeholder="https://drive.google.com/drive/folders/…" onInput=${e=>setRoot(e.target.value)}/><span className="xs faint">Wird in der Seitenleiste verlinkt. Neue Kunden- und Projektordner legt das HQ darin unter „Kunden“ bzw. „Projekte“ an.</span></label>
+      <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Ordner für die tägliche Sicherung – Link einfügen<input className="inp" value=${bk??(g.backup?driveUrl(g.backup):'')} placeholder="z. B. 00 Verwaltung / HQ-Sicherung" onInput=${e=>setBk(e.target.value)}/><span className="xs faint">Täglich wird „hq-sicherung-aktuell.json“ überschrieben; jeder festgeschriebene Beleg kommt einmalig in den Unterordner „Belegarchiv“.</span></label>
+      <label className="sm" style=${{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked=${!!g.belegeKopie} onChange=${e=>save('google_settings',{belegeKopie:e.target.checked},'Gespeichert')}/>Festgeschriebene Belege automatisch in den Drive-Ordner des Clubs kopieren (Unterordner „Belege“)</label>
+      <div style=${{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
+        <button className="btn p" type="button" disabled=${busy||(root===null&&bk===null)} onClick=${()=>save('google_settings',{...(root!==null?{root}:{}),...(bk!==null?{backup:bk}:{})},'Ordner gespeichert').then(()=>{setRoot(null);setBk(null)})}>Ordner speichern</button>
+        <button className="btn" type="button" disabled=${busy||!g.connected||!g.backup} onClick=${()=>save('google_mirror',{},'Sicherung nach Drive kopiert')}>Jetzt sichern</button>
+        <span className="xs faint">${g.lastMirror?'Letzte Sicherung in Drive: '+fDT(g.lastMirror):'Noch keine Sicherung in Drive.'}</span>
+        ${g.lastMirrorError&&html`<span className="xs" style=${{color:'var(--red)'}}>Letzter Fehler: ${g.lastMirrorError}</span>`}
+      </div>
+    </div></div>
+    <div className="card"><div className="ch"><h3>Server-Backups bei Hostinger</h3></div><div className="cb sm">Zusätzlich zur täglichen Sicherung im HQ und in Drive empfiehlt sich ein tägliches Backup des ganzen Servers: hPanel → VPS → Backups → „Tägliche Backups“ aktivieren (kostenpflichtige Option bei Hostinger).</div></div>
+  </div>`;
+}
+function DriveCard({col,id,doc,name}){
+  const g=S.google||{};const fid=driveIdOf(doc.driveFolder);const [list,setList]=useState(null);const [err,setErr]=useState('');const [busy,setBusy]=useState(false);
+  useEffect(()=>{setList(null);setErr('');if(fid&&g.connected)api('drive_list&folder='+encodeURIComponent(fid)).then(j=>setList(j.files||[]),e=>setErr(e.message))},[fid,g.connected]);
+  const link=()=>{U.modal={title:'Drive-Ordner verknüpfen',info:'Öffne den Ordner in Google Drive und kopiere den Link aus der Adresszeile.',fields:[{k:'url',l:'Link zum Ordner',v:fid?driveUrl(fid):''}],onOk:o=>{const x=driveIdOf(o.url);if(o.url&&!x){toast('Das ist kein Link zu einem Drive-Ordner.');return}upd(col,id,{driveFolder:x||null});toast(x?'Ordner verknüpft':'Verknüpfung entfernt')}};notify()};
+  const create=async()=>{setBusy(true);try{await api('drive_folder_create',{col,id,name});toast('Ordner in Google Drive angelegt')}catch(e){showErr(e)}setBusy(false)};
+  return html`<div className="card"><div className="ch"><h3>Google Drive</h3><div className="act">${fid&&html`<a className="btn g sm" href=${driveUrl(fid)} target="_blank" rel="noopener">In Drive öffnen ↗</a>`}<button className="btn g sm" type="button" onClick=${link}>${fid?'Ändern':'Verknüpfen'}</button></div></div>
+    ${!fid?html`<div className="cb sm muted">Noch kein Ordner verknüpft.${g.connected&&g.root?html` <button type="button" className="btn sm" style=${{marginLeft:6}} disabled=${busy} onClick=${create}>Ordner anlegen</button>`:''}</div>`
+    :!g.connected?html`<div className="cb sm muted">Ordner verknüpft. Für die Dateiliste im HQ unter Einstellungen Google verbinden.</div>`
+    :err?html`<div className="cb sm" style=${{color:'var(--red)'}}>${err}</div>`
+    :list===null?html`<div className="empty">Dateien werden geladen …</div>`
+    :html`<div>${list.slice(0,12).map(f=>html`<a className="lrow" key=${f.id} href=${f.link} target="_blank" rel="noopener">${f.icon?html`<img src=${f.icon} alt="" width="16" height="16"/>`:html`<${I} n=${f.folder?'folder':'note'} s=${16}/>`}<span className="t sm">${f.name}</span><span className="xs faint">${f.modified?fD(f.modified.slice(0,10)):''}</span></a>`)}${list.length>12&&html`<a className="lrow" href=${driveUrl(fid)} target="_blank" rel="noopener"><span className="t sm faint">+ ${list.length-12} weitere in Drive</span></a>`}${!list.length&&html`<div className="empty">Der Ordner ist leer.</div>`}</div>`}
+  </div>`}
+const MAILTPL={
+  angebot:{b:'Angebot {nr} – {titel}',t:'Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unser Angebot {nr}{titelsatz}. Es gilt bis zum {gueltig}.\n\nBei Fragen melden Sie sich jederzeit gern.\n\nMit freundlichen Grüßen\n{kontakt}\nF18 Studio\n{telefon}\n{web}'},
+  rechnung:{b:'Rechnung {nr} – F18 Studio',t:'Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unsere Rechnung {nr} über {betrag}, zahlbar bis zum {faellig}.\n\nDie Rechnung ist eine E-Rechnung im ZUGFeRD-Format: Die strukturierten Rechnungsdaten sind in der PDF-Datei enthalten.\n\nVielen Dank für die Zusammenarbeit.\n\nMit freundlichen Grüßen\n{kontakt}\nF18 Studio\n{telefon}\n{web}'},
+  storno:{b:'Stornorechnung {nr} zur Rechnung {ref}',t:'Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie die Stornorechnung {nr} zur Rechnung {ref}.\n\nMit freundlichen Grüßen\n{kontakt}\nF18 Studio'},
+  mahnung:{b:'Zahlungserinnerung zur Rechnung {nr}',t:'Sehr geehrte Damen und Herren,\n\nsicher ist es Ihrer Aufmerksamkeit entgangen: Für unsere Rechnung {nr} über {betrag} (fällig am {faellig}) konnten wir noch keinen Zahlungseingang feststellen. Die Zahlungserinnerung finden Sie im Anhang.\n\nSollte sich Ihre Zahlung mit dieser Nachricht überschnitten haben, betrachten Sie sie bitte als gegenstandslos.\n\nMit freundlichen Grüßen\n{kontakt}\nF18 Studio\n{telefon}'}};
+function mailDoc(col,d,art,archivId){
+  const g=S.google||{};if(!g.connected){toast('Für den E-Mail-Versand bitte zuerst unter Einstellungen Google verbinden.');return}
+  const f=firma();const e=empfOf(d);const c=d.clubId&&S.clubs.get(d.clubId);
+  const ph=s=>s.replace(/\{(\w+)\}/g,(_,k)=>({nr:d.nr||'',titel:d.titel||'',titelsatz:d.titel?' für „'+d.titel+'“':'',gueltig:fDY(d.gueltigBis),faellig:fDY(d.faellig),betrag:eur2(gross(d)),ref:d.refNr||'',kontakt:f.kontakt||'',telefon:f.telefon||'',web:f.web||''}[k]??''));
+  const tpl=MAILTPL[art]||MAILTPL.rechnung;
+  U.modal={title:'Per E-Mail senden',info:'Versand über Gmail als '+(g.email||'verbundenes Konto')+'. Das festgeschriebene PDF wird angehängt.',fields:[{k:'to',l:'An',v:e.email||(c&&(c.rechnungEmail||c.email))||'',req:1},{k:'cc',l:'Kopie an (optional)'},{k:'betreff',l:'Betreff',v:ph(tpl.b).replace(/ – $/,''),req:1},{k:'text',l:'Nachricht',type:'textarea',v:ph(tpl.t)},{k:'kopie',l:'Kopie an mich ('+(g.email||'')+')',type:'check',v:true}],ok:'Senden',
+    onOk:async o=>{try{await api('mail_send',{col,id:d.id,archivId:archivId||d.archivId,...o});toast('E-Mail gesendet');if(d.clubId)logEv(d.clubId,'mail',({angebot:'Angebot',rechnung:'Rechnung',storno:'Stornorechnung',mahnung:'Zahlungserinnerung'}[art])+' '+d.nr+' per E-Mail an '+o.to)}catch(err){showErr(err)}}};notify()}
 
 /* ---------- Ziele ---------- */
 function editGoals(){U.modal={title:'Ziele',fields:[{k:'jahresziel',l:'Umsatzziel pro Jahr (€)',type:'number',v:S.settings.jahresziel},{k:'kontakteZiel',l:'Kontakte pro Woche',type:'number',v:S.settings.kontakteZiel}],onOk:o=>{const d={jahresziel:Number(o.jahresziel)||0,kontakteZiel:Number(o.kontakteZiel)||0};put('settings','main',{...S.settings,...d});toast('Ziele gespeichert')}};notify()}

@@ -288,10 +288,10 @@ function hq_export_array(): array {
 function hq_backup_dir(): string { $d = hq_data_dir() . '/sicherungen'; if (!is_dir($d)) @mkdir($d, 0750, true); return $d; }
 
 // Einmal pro Tag eine Sicherung im Daten-Ordner ablegen, die letzten 30 behalten
-function hq_daily_backup(): void {
+function hq_daily_backup(): bool {
     $today = date('Y-m-d');
     $db = hq_db();
-    if ((string)$db->query("SELECT v FROM meta WHERE k = 'last_backup'")->fetchColumn() === $today) return;
+    if ((string)$db->query("SELECT v FROM meta WHERE k = 'last_backup'")->fetchColumn() === $today) return false;
     $db->prepare("INSERT INTO meta (k, v) VALUES ('last_backup', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")->execute([$today]);
     $dir = hq_backup_dir();
     @file_put_contents($dir . '/hq-' . $today . '.json', json_encode(hq_export_array(), JSON_UNESCAPED_UNICODE), LOCK_EX);
@@ -303,6 +303,7 @@ function hq_daily_backup(): void {
     $files = glob($dir . '/hq-*.json') ?: [];
     sort($files);
     foreach (array_slice($files, 0, max(0, count($files) - 30)) as $f) @unlink($f);
+    return true;
 }
 
 // Fortlaufende Nummer je Art und Jahr vergeben (A = Angebot, R = Rechnung), z. B. R-2026-001

@@ -4,6 +4,7 @@ declare(strict_types=1);
 define('HQ', 1);
 require __DIR__ . '/lib.php';
 require __DIR__ . '/beleg.php';
+require __DIR__ . '/gapi.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -22,7 +23,7 @@ session_write_close();
 
 try {
     if ($a === 'pull') {
-        try { hq_daily_backup(); } catch (Throwable $e) { error_log('F18 HQ Sicherung: ' . $e->getMessage()); }
+        try { if (hq_daily_backup()) hq_drive_mirror(); } catch (Throwable $e) { error_log('F18 HQ Sicherung: ' . $e->getMessage()); }
         $since = max(0, (int)($_GET['since'] ?? 0));
         $s = hq_db()->prepare('SELECT col, id, data, rev, deleted FROM docs WHERE rev > ? ORDER BY rev LIMIT 5000');
         $s->execute([$since]);
@@ -130,6 +131,17 @@ try {
                 $res += ['archivId' => $aid];
             }
             $db->exec('COMMIT');
+            // Kopie des festgeschriebenen Belegs in den Drive-Ordner des Clubs (optional, Fehler blockieren nichts)
+            if (hq_secret_get('g_belege_kopie') === '1' && !empty($d['clubId'])) {
+                try {
+                    $club = hq_doc('clubs', (string)$d['clubId']);
+                    $fid = $club ? hq_drive_id((string)($club['driveFolder'] ?? '')) : '';
+                    $aid = (int)($res['archivId'] ?? 0);
+                    if ($a === 'rechnung_storno') { $sd = hq_doc('rechnungen', (string)$res['stornoId']); $aid = (int)($sd['archivId'] ?? 0); }
+                    $row = $aid ? hq_archive_row($aid) : null;
+                    if ($fid && $row) { $bf = hq_drive_folder('Belege', $fid); hq_drive_upload(basename($row['datei']), 'application/pdf', (string)file_get_contents(hq_data_dir() . '/' . $row['datei']), $bf['id']); $res['drive'] = true; }
+                } catch (Throwable $e) { error_log('F18 HQ Drive-Kopie: ' . $e->getMessage()); $res['driveFehler'] = $e->getMessage(); }
+            }
             out($res);
         } catch (Throwable $e) {
             $db->exec('ROLLBACK');
@@ -138,6 +150,77 @@ try {
             error_log('F18 HQ Beleg: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
             out(['error' => 'Der Beleg konnte nicht erstellt werden (' . substr($e->getMessage(), 0, 160) . ').'], 500);
         }
+    }
+    // --- Google Workspace: Status, Einstellungen, Drive, Gmail
+    if ($a === 'google_status') out(hq_g_status());
+    if (in_array($a, ['google_config', 'google_settings', 'google_disconnect', 'google_mirror'], true)) {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') out(['error' => 'invalid_argument'], 400);
+        if (!hq_is_admin()) out(['error' => 'Nur Admins können die Google-Verbindung ändern.'], 403);
+        $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        try {
+            if ($a === 'google_config') {
+                $cid = trim((string)($in['client_id'] ?? '')); $sec = trim((string)($in['client_secret'] ?? ''));
+                if (!preg_match('/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/', $cid)) out(['error' => 'Die Client-ID sieht nicht richtig aus (endet auf .apps.googleusercontent.com).'], 400);
+                if (strlen($sec) < 10) out(['error' => 'Bitte das Client-Secret eintragen.'], 400);
+                hq_secret_set('g_client_id', $cid); hq_secret_set('g_client_secret', $sec);
+            }
+            if ($a === 'google_settings') {
+                foreach (['root' => 'g_root', 'backup' => 'g_backup'] as $k => $sk) if (array_key_exists($k, $in)) {
+                    $v = trim((string)$in[$k]); $id = $v === '' ? '' : hq_drive_id($v);
+                    if ($v !== '' && $id === '') out(['error' => 'Bitte einen Link zu einem Drive-Ordner einfügen.'], 400);
+                    if ($id !== '' && hq_secret_get('g_refresh')) hq_drive_meta($id);
+                    hq_secret_set($sk, $id ?: null);
+                }
+                if (array_key_exists('belegeKopie', $in)) hq_secret_set('g_belege_kopie', $in['belegeKopie'] ? '1' : null);
+            }
+            if ($a === 'google_disconnect') { foreach (['g_refresh', 'g_access', 'g_email'] as $k) hq_secret_set($k, null); }
+            if ($a === 'google_mirror') { $r = hq_drive_mirror(); if (empty($r['ok'])) out(['error' => $r['error'] ?? 'Bitte zuerst Google verbinden und einen Sicherungsordner wählen.'], 400); out(hq_g_status() + ['dateien' => $r['dateien']]); }
+            out(hq_g_status());
+        } catch (DomainException $e) { out(['error' => $e->getMessage()], 400); }
+    }
+    if ($a === 'drive_list') {
+        try {
+            $id = hq_drive_id((string)($_GET['folder'] ?? ''));
+            if ($id === '') out(['error' => 'Kein Ordner angegeben.'], 400);
+            $meta = hq_drive_meta($id);
+            out(['folder' => ['id' => $meta['id'], 'name' => $meta['name'], 'link' => $meta['webViewLink'] ?? ''], 'files' => array_map(fn($f) => ['id' => $f['id'], 'name' => $f['name'], 'mime' => $f['mimeType'], 'modified' => $f['modifiedTime'] ?? '', 'link' => $f['webViewLink'] ?? '', 'icon' => $f['iconLink'] ?? '', 'folder' => $f['mimeType'] === 'application/vnd.google-apps.folder'], hq_drive_list($id))]);
+        } catch (DomainException $e) { out(['error' => $e->getMessage()], 400); }
+    }
+    if ($a === 'drive_folder_create' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        try {
+            $col = (string)($in['col'] ?? ''); $docid = (string)($in['id'] ?? '');
+            if (!in_array($col, ['clubs', 'projects'], true) || !hq_valid_id($docid) || !($doc = hq_doc($col, $docid))) out(['error' => 'Datensatz nicht gefunden.'], 404);
+            $root = hq_secret_get('g_root'); if (!$root) out(['error' => 'Bitte unter Einstellungen zuerst den Hauptordner in Google Drive festlegen.'], 400);
+            $parent = hq_drive_folder($col === 'clubs' ? 'Kunden' : 'Projekte', $root);
+            $name = trim((string)($in['name'] ?? '')) ?: (string)($doc['name'] ?? $docid);
+            $f = hq_drive_folder(preg_replace('/[\/\\]+/', '-', $name), $parent['id']);
+            hq_put($col, $docid, ['driveFolder' => $f['id']], 'update', $user);
+            out(['ok' => true, 'id' => $f['id'], 'link' => $f['webViewLink'] ?? '']);
+        } catch (DomainException $e) { out(['error' => $e->getMessage()], 400); }
+    }
+    if ($a === 'mail_send' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        try {
+            $col = (string)($in['col'] ?? ''); $docid = (string)($in['id'] ?? '');
+            if (!in_array($col, ['rechnungen', 'angebote'], true) || !hq_valid_id($docid) || !($d = hq_doc($col, $docid))) out(['error' => 'Beleg nicht gefunden.'], 404);
+            $aid = (int)($in['archivId'] ?? 0) ?: (int)($d['archivId'] ?? 0);
+            $row = $aid ? hq_archive_row($aid) : null;
+            if (!$row || $row['docid'] !== $docid) out(['error' => 'Versendet werden können nur festgeschriebene Belege.'], 400);
+            $to = hq_valid_mails((string)($in['to'] ?? '')); if (!$to) out(['error' => 'Bitte einen Empfänger eintragen.'], 400);
+            $cc = hq_valid_mails((string)($in['cc'] ?? ''));
+            $bcc = !empty($in['kopie']) && hq_secret_get('g_email') ? [hq_secret_get('g_email')] : [];
+            $subject = trim((string)($in['betreff'] ?? '')); $text = (string)($in['text'] ?? '');
+            if ($subject === '' || trim($text) === '') out(['error' => 'Bitte Betreff und Text eintragen.'], 400);
+            $pdf = (string)file_get_contents(hq_data_dir() . '/' . $row['datei']);
+            if (hash('sha256', $pdf) !== $row['sha256']) out(['error' => 'Die archivierte Datei ist beschädigt (Prüfsumme). Bitte die Sicherung prüfen.'], 500);
+            $f = hq_firma();
+            $fname = ['rechnung' => 'Rechnung', 'storno' => 'Stornorechnung', 'angebot' => 'Angebot', 'mahnung' => 'Zahlungserinnerung'][$row['art']] ?? 'Beleg';
+            $sent = hq_gmail_send($to, $cc, $bcc, $subject, $text, [[$fname . '_' . $row['nr'] . '.pdf', 'application/pdf', $pdf]], trim(str_replace(hq_v($f, 'inhaber', '§§'), '', hq_v($f, 'name', 'F18 Studio')), ' ·-') ?: 'F18 Studio');
+            hq_put($col, $docid, ['field' => 'verlauf', 'item' => ['t' => gmdate('c'), 'who' => $user, 'text' => $fname . ' ' . $row['nr'] . ' per E-Mail an ' . implode(', ', $to) . ' gesendet']], 'push', $user, true);
+            hq_put($col, $docid, ['field' => 'mails', 'item' => ['t' => gmdate('c'), 'who' => $user, 'to' => $to, 'cc' => $cc, 'betreff' => $subject, 'archivId' => $aid, 'gmailId' => $sent['id'] ?? null]], 'push', $user, true);
+            out(['ok' => true]);
+        } catch (DomainException $e) { out(['error' => $e->getMessage()], 400); }
     }
     // --- Archiv, Ausgangsbuch, Änderungsprotokoll
     if ($a === 'archiv') {
