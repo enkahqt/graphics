@@ -36,3 +36,13 @@ Gold nur für einzelne Wörter, Pfeile, kleine Markierungen. Nie für Flächen.
 ## Sprache
 
 „Die Kreativagentur für Golfanlagen“. Golfbilder statt Agenturdeutsch: „gerade auf der Runde“, „kommt bald ins Clubhaus“.
+
+## Für Arbeitsoberflächen (HQ, Cockpit)
+
+Farben, Schriften und Ruhe aus der Markenwelt, aber keine großen Titel und keine Magazin-Anordnung:
+
+- Papier `#F3F2EE` als Grund, Seitenleiste `#ECEAE3`, Flächen `#FBFAF7`, Linien `#DDD9CE`.
+- Inter Tight 13–14 px für alles Bedienbare. Fraunces 400 nur für Seitentitel, ca. 28–30 px.
+- Dichte Listen und Tabellen mit Haarlinien, Abschnitte mit einer kräftigeren Linie in Tinte darüber.
+- Knöpfe: Tinte mit Papierschrift. Gold nur als Akzent (Pfeile, einzelne Wörter, aktive Symbole).
+- Ecken eckig, nur Profilbilder rund.
