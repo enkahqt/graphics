@@ -35,9 +35,10 @@ try {
     if ($a === 'write' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $in = json_decode((string)file_get_contents('php://input'), true);
         $col = (string)($in['col'] ?? ''); $id = (string)($in['id'] ?? ''); $mode = (string)($in['mode'] ?? '');
-        if (!in_array($col, HQ_COLS, true) || !hq_valid_id($id) || !in_array($mode, ['set', 'update', 'delete'], true)) out(['error' => 'invalid_argument'], 400);
+        if (!in_array($col, HQ_COLS, true) || !hq_valid_id($id) || !in_array($mode, ['set', 'update', 'delete', 'push'], true)) out(['error' => 'invalid_argument'], 400);
         $data = $in['data'] ?? null;
         if ($mode !== 'delete' && !is_array($data)) out(['error' => 'invalid_argument'], 400);
+        if ($mode === 'push' && (!is_array($data) || !array_key_exists('item', $data))) out(['error' => 'invalid_argument'], 400);
         $rev = hq_put($col, $id, $data, $mode, $user);
         out(['ok' => true, 'rev' => $rev]);
     }
@@ -54,7 +55,7 @@ try {
     }
     out(['error' => 'unknown_action'], 400);
 } catch (RuntimeException $e) {
-    out(['error' => $e->getMessage() === 'too_large' ? 'invalid_argument' : 'unavailable'], 400);
+    out(['error' => in_array($e->getMessage(), ['too_large', 'not_found', 'bad_field'], true) ? 'invalid_argument' : 'unavailable'], 400);
 } catch (Throwable $e) {
     error_log('F18 HQ: ' . $e->getMessage());
     out(['error' => 'unavailable'], 500);

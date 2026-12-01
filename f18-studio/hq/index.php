@@ -56,8 +56,9 @@ if (!hq_has_users()) {
 }
 
 // --- Abmelden
-if (isset($_GET['abmelden'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['abmelden'])) {
     hq_session();
+    if (!hash_equals(hq_csrf(), (string)($_POST['token'] ?? ''))) { header('Location: ./'); exit; }
     $_SESSION = [];
     session_destroy();
     header('Location: ./');

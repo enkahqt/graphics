@@ -4,7 +4,7 @@
   'use strict';
   var COLS = ['clubs', 'projects', 'tasks', 'settings'];
   var cache = {}; COLS.forEach(function (c) { cache[c] = new Map(); });
-  var rev = 0, ready = false, pending = 0, dirty = new Set(), online = true;
+  var rev = 0, ready = false, pending = 0, dirty = new Set(), online = true, failed = false;
   var colSubs = {}, docSubs = {};
   var pulling = false, again = false;
 
@@ -39,6 +39,7 @@
         });
         rev = j.rev;
         if (!ready) { ready = true; COLS.forEach(function (c) { dirty.add(c); }); }
+        if (pending === 0 && failed) { failed = false; COLS.forEach(function (c) { dirty.add(c); }); }
         if (pending === 0 && dirty.size) { var ch = dirty; dirty = new Set(); emit(ch); }
         setOnline(true);
       })
@@ -54,9 +55,9 @@
       body: JSON.stringify({ col: col, id: id, mode: mode, data: data })
     }).then(function (r) {
       if (r.status === 401) { location.reload(); throw { code: 'revoked', message: 'Abgemeldet' }; }
-      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw { code: j.error || 'unavailable', message: 'Speichern fehlgeschlagen' }; });
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { failed = true; throw { code: j.error || 'unavailable', message: 'Speichern fehlgeschlagen' }; });
       setOnline(true);
-    }, function () { setOnline(false); throw { code: 'unavailable', message: 'Keine Verbindung' }; })
+    }, function () { failed = true; setOnline(false); throw { code: 'unavailable', message: 'Keine Verbindung' }; })
       .finally(function () { pending--; pull(); });
   }
 
@@ -67,6 +68,7 @@
       set: function (d) { return write(col, id, 'set', d); },
       update: function (d) { return write(col, id, 'update', d); },
       delete: function () { return write(col, id, 'delete', null); },
+      push: function (field, item, also, max) { return write(col, id, 'push', { field: field, item: item, also: also || null, max: max || 300 }); },
       onSnapshot: function (fn) {
         var k = col + '/' + id; (docSubs[k] = docSubs[k] || new Set()).add(fn);
         if (ready) setTimeout(function () { fn(snapDoc(id, cache[col].get(id))); });

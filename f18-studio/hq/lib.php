@@ -124,6 +124,23 @@ function hq_put(string $col, string $id, ?array $data, string $mode, string $by)
     $db->beginTransaction();
     try {
         $cur = null;
+        if ($mode === 'push') {
+            // Eintrag an eine Liste anhängen (z. B. Verlauf, Updates) – ohne dass gleichzeitige Einträge verloren gehen
+            $s = $db->prepare('SELECT data, deleted FROM docs WHERE col = ? AND id = ?');
+            $s->execute([$col, $id]);
+            $row = $s->fetch();
+            if (!$row || $row['deleted']) throw new RuntimeException('not_found');
+            $cur = json_decode((string)$row['data'], true) ?: [];
+            $field = (string)($data['field'] ?? '');
+            if (!preg_match('/^[A-Za-z0-9_]{1,40}$/', $field)) throw new RuntimeException('bad_field');
+            $list = (isset($cur[$field]) && is_array($cur[$field]) && array_is_list($cur[$field])) ? $cur[$field] : [];
+            $list[] = $data['item'] ?? null;
+            $max = (int)($data['max'] ?? 300);
+            if ($max > 0 && count($list) > $max) $list = array_slice($list, -$max);
+            $cur[$field] = $list;
+            if (isset($data['also']) && is_array($data['also'])) $cur = hq_merge($cur, $data['also']);
+            $data = $cur;
+        }
         if ($mode === 'update') {
             $s = $db->prepare('SELECT data, deleted FROM docs WHERE col = ? AND id = ?');
             $s->execute([$col, $id]);
