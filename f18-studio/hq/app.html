@@ -473,7 +473,7 @@ tr:hover .cname .pv{opacity:1}
 <div id="root"><div style="padding:40px;font-family:system-ui;color:#5D6965">F18 HQ wird geladen …</div></div>
 
 <!--HQ_BOOT-->
-<script src="assets/sync.js?v=7"></script>
+<script src="assets/sync.js?v=8"></script>
 <script src="assets/react.min.js"></script>
 <script src="assets/react-dom.min.js"></script>
 <script src="assets/htm.min.js"></script>
@@ -551,7 +551,7 @@ const setUI=(k,v,persist)=>{UI[k]=v;if(persist)LS.set(k,v);notify()};
 async function write(col,id,data,mode){
   const m=S[col] instanceof Map?S[col]:null;
   if(m){if(mode==='del')m.delete(id);else if(mode==='push'){const cur=m.get(id)||{};m.set(id,{...cur,[data.field]:[...(cur[data.field]||[]),data.item].slice(-300),...(data.also||{})})}else{const cur=m.get(id)||{};m.set(id,mode==='set'?{...data}:{...cur,...data})}}
-  if(col==='settings'&&id==='main')Object.assign(S.settings,data);if(col==='settings'&&id==='firma')S.firma={...(S.firma||{}),...data};
+  if(col==='settings'&&id==='main')Object.assign(S.settings,data);if(col==='settings'&&id==='firma')S.firma={...(S.firma||{}),...data};if(col==='settings'&&id==='layout')S.layout={...data};
   notify();
   if(!db){toast('Nicht gespeichert: keine Verbindung zum Server.');return}
   S.pend++;notify();
@@ -576,6 +576,7 @@ async function boot(){
   let n=0;
   for(const col of ['clubs','projects','tasks','angebote','rechnungen','abos'])db.collection(col).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));S[col]=m;if(col==='clubs')S.loaded=true;notify()},e=>{if(e&&e.code==='revoked'){S.dbs='off';notify()}});
   window.addEventListener('hq-online',e=>{S.dbs=e.detail?'ok':'off';notify()});
+  db.doc('settings/layout').onSnapshot(s=>{S.layout=s.exists?s.data():null;notify()},()=>{});
   db.doc('settings/firma').onSnapshot(s=>{S.firma=s.exists?s.data():null;notify()},()=>{});
   db.doc('settings/main').onSnapshot(s=>{if(s.exists)Object.assign(S.settings,s.data());notify()},()=>{});
 }
@@ -1154,7 +1155,7 @@ function Finanzen(){
   const offA=as.filter(a=>a.status==='gesendet'&&!(a.gueltigBis<today()));
   const faelligAbos=ab.filter(a=>(a.status||'aktiv')==='aktiv'&&a.naechste&&a.naechste<=addDays(today(),7));
   const f=firma();const missing=!f.iban||!f.telefon;
-  const T=[['uebersicht','Übersicht','overview'],['angebote','Angebote','note'],['rechnungen','Rechnungen','euro'],['abos','Abos','clock'],['archiv','Archiv','status'],['firma','Firmendaten','folder']];
+  const T=[['uebersicht','Übersicht','overview'],['angebote','Angebote','note'],['rechnungen','Rechnungen','euro'],['abos','Abos','clock'],['archiv','Archiv','status'],['layout','Layout','overview'],['firma','Firmendaten','folder']];
   return html`<div>
     <div className="ph"><div><h1>Finanzen</h1><div className="muted sm" style=${{marginTop:2}}>Angebote, Rechnungen und Pflege-Abos</div></div><div className="r"><button className="btn" type="button" onClick=${()=>newAngebot()}><${I} n="plus" s=${16}/>Angebot</button><button className="btn p" type="button" onClick=${()=>newRechnung()}><${I} n="plus" s=${16}/>Rechnung</button></div></div>
     ${missing&&tab!=='firma'&&html`<div className="banner">Für Rechnungen fehlen noch ${!f.iban?'IBAN':''}${!f.iban&&!f.telefon?' und ':''}${!f.telefon?'Telefon':''}. <button type="button" className="btn sm" style=${{marginLeft:8}} onClick=${()=>setTab('firma')}>Firmendaten ergänzen</button></div>`}
@@ -1182,9 +1183,51 @@ function Finanzen(){
         <span className="cav" style=${{background:hashC(clubName(a.clubId))}}>${initials(clubName(a.clubId))}</span>
         <div style=${{flex:1,minWidth:0}}><div style=${{fontWeight:600}}>${clubName(a.clubId)}</div><div className="xs faint">${a.titel} · ${IV[a.intervall||'monat'].l} · seit ${fDY(a.start)}${(a.status||'aktiv')==='aktiv'?' · nächste Abrechnung '+fD(a.naechste):' · '+(a.status==='pausiert'?'pausiert':'beendet')}</div></div>
         <b className="sm">${eur(a.betrag)}/Monat</b>${(a.status||'aktiv')==='aktiv'&&html`<button type="button" className="btn sm" onClick=${e=>{e.stopPropagation();aboInvoice(a)}}>Rechnung</button>`}</div>`)}${!ab.length&&html`<div className="empty">Noch keine Abos.</div>`}</div>`
-    :tab==='archiv'?html`<${ArchivList}/>`:html`<${FirmaForm}/>`}
+    :tab==='archiv'?html`<${ArchivList}/>`:tab==='layout'?html`<${LayoutForm}/>`:html`<${FirmaForm}/>`}
   </div>`;
 }
+const LAYOUT_DEF={farbe:'#B8975A',schrift:'figtree',logo:'',logoGroesse:14,logoPos:'links',zeigeName:true,zeigeZusatz:true,posNummern:true,unterschrift:true,gruss:'Mit freundlichen Grüßen',fussZusatz:'',agb:'',
+  angebotEinleitung:'vielen Dank für das Gespräch. Gerne bieten wir Ihnen folgende Leistungen an:',angebotSchluss:'Dieses Angebot gilt bis zum {gueltig}. Wir freuen uns auf die Zusammenarbeit.',
+  rechnungEinleitung:'vielen Dank für Ihren Auftrag. Für unsere Leistungen berechnen wir Ihnen:',rechnungSchluss:'Bitte überweisen Sie den Betrag von {betrag} bis zum {faellig} ohne Abzug auf das unten genannte Konto. Verwendungszweck: {nr}.',
+  mahnungEinleitung:'sicher ist es Ihrer Aufmerksamkeit entgangen: Wir konnten für die Rechnung {nr} vom {datum} (fällig am {faellig}) bis heute keinen Zahlungseingang feststellen.',
+  mahnungSchluss:'Bitte überweisen Sie den offenen Betrag von {betrag} innerhalb der nächsten 7 Tage auf das unten genannte Konto. Verwendungszweck: {nr}. Sollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, betrachten Sie es bitte als gegenstandslos.'};
+function LayoutForm(){
+  const [v,setV]=useState(()=>({...LAYOUT_DEF,...(S.layout||{})}));const [art,setArt]=useState('rechnung');const [dirty,setDirty]=useState(false);
+  const fref=useRef();const wrap=useRef();const [k,setK]=useState(.6);
+  const set=x=>{setV({...v,...x});setDirty(true)};
+  useEffect(()=>{const t=setTimeout(()=>{fref.current&&fref.current.submit()},350);return()=>clearTimeout(t)},[v,art]);
+  useEffect(()=>{const el=wrap.current;if(!el)return;const ro=new ResizeObserver(()=>setK(Math.min(1,el.clientWidth/840)));ro.observe(el);return()=>ro.disconnect()},[]);
+  const upload=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|svg\+xml)$/.test(f.type)){toast('Bitte ein PNG, JPG oder SVG wählen.');return}if(f.size>280000){toast('Das Logo ist zu groß (max. 280 KB).');return}const r=new FileReader();r.onload=()=>set({logo:String(r.result)});r.readAsDataURL(f)};
+  const T=(k2,l,rows=3)=>html`<label key=${k2} className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>${l}<textarea className="area" style=${{minHeight:rows*22}} value=${v[k2]} onInput=${e=>set({[k2]:e.target.value})}></textarea></label>`;
+  const C=(k2,l)=>html`<label key=${k2} className="sm" style=${{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked=${!!v[k2]} onChange=${e=>set({[k2]:e.target.checked})}/>${l}</label>`;
+  return html`<div className="rec" style=${{gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)'}}>
+    <div style=${{display:'flex',flexDirection:'column',gap:16,minWidth:0}}>
+      <div className="card"><div className="ch"><h3>Aussehen</h3></div><div className="cb" style=${{display:'flex',flexDirection:'column',gap:12}}>
+        <div style=${{display:'flex',gap:16,flexWrap:'wrap',alignItems:'flex-end'}}>
+          <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Akzentfarbe<span style=${{display:'flex',gap:6,alignItems:'center'}}><input type="color" value=${v.farbe} onInput=${e=>set({farbe:e.target.value})} style=${{width:44,height:34,border:'1px solid var(--border)',borderRadius:6,padding:2,background:'var(--surface)'}}/>${['#B8975A','#1E5E4B','#152621','#2F7BE0','#8B44C7'].map(c=>html`<button key=${c} type="button" aria-label=${'Farbe '+c} onClick=${()=>set({farbe:c})} style=${{width:22,height:22,borderRadius:'50%',border:v.farbe===c?'2px solid var(--text)':'1px solid var(--border)',background:c,cursor:'pointer'}}/>`)}</span></label>
+          <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Schrift<select className="inp" value=${v.schrift} onChange=${e=>set({schrift:e.target.value})}><option value="figtree">Figtree (F18)</option><option value="sans">Klassisch ohne Serifen</option><option value="serif">Mit Serifen</option></select></label>
+        </div>
+        <div style=${{display:'flex',gap:16,flexWrap:'wrap',alignItems:'flex-end'}}>
+          <div className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Logo<span style=${{display:'flex',gap:8,alignItems:'center'}}><label className="btn sm" style=${{cursor:'pointer'}}>Eigenes Logo hochladen<input type="file" accept="image/png,image/jpeg,image/svg+xml" onChange=${upload} style=${{display:'none'}}/></label>${v.logo&&html`<button type="button" className="btn g sm" onClick=${()=>set({logo:''})}>F18-Logo verwenden</button>`}</span></div>
+          <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4,minWidth:160}}>Logo-Größe: ${v.logoGroesse} mm<input type="range" min="8" max="40" value=${v.logoGroesse} onInput=${e=>set({logoGroesse:Number(e.target.value)})}/></label>
+          <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Position<select className="inp" value=${v.logoPos} onChange=${e=>set({logoPos:e.target.value})}><option value="links">Links</option><option value="rechts">Rechts</option></select></label>
+        </div>
+        <div style=${{display:'flex',gap:18,flexWrap:'wrap'}}>${C('zeigeName','Firmenname neben dem Logo')}${C('zeigeZusatz','Zusatzzeile')}${C('posNummern','Positionsnummern')}${C('unterschrift','Unterschriftsfeld im Angebot')}</div>
+      </div></div>
+      <div className="card"><div className="ch"><h3>Texte</h3><span className="xs faint">Platzhalter: {nr} {datum} {faellig} {gueltig} {betrag} {netto} {kunde} {titel}</span></div><div className="cb" style=${{display:'flex',flexDirection:'column',gap:12}}>
+        ${art==='angebot'?[T('angebotEinleitung','Angebot · Einleitung'),T('angebotSchluss','Angebot · Schlusstext'),T('agb','Angebot · Hinweis/AGB unter dem Text (optional)',2)]:art==='rechnung'?[T('rechnungEinleitung','Rechnung · Einleitung'),T('rechnungSchluss','Rechnung · Schlusstext')]:[T('mahnungEinleitung','Zahlungserinnerung · Einleitung'),T('mahnungSchluss','Zahlungserinnerung · Schlusstext',4)]}
+        <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Grußformel<input className="inp" value=${v.gruss} onInput=${e=>set({gruss:e.target.value})}/></label>
+        <label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>Zusatz in der Fußzeile (optional, z. B. Gerichtsstand)<input className="inp" value=${v.fussZusatz} onInput=${e=>set({fussZusatz:e.target.value})}/></label>
+        <div className="xs faint">Texte, die du in einem einzelnen Beleg einträgst, gehen diesen Standardtexten vor.</div>
+      </div></div>
+      <div style=${{display:'flex',gap:8,justifyContent:'flex-end'}}><button type="button" className="btn g" onClick=${()=>{setV({...LAYOUT_DEF});setDirty(true)}}>Auf Standard zurücksetzen</button><button type="button" className="btn p" disabled=${!dirty} onClick=${()=>{put('settings','layout',v);setDirty(false);toast('Layout gespeichert – gilt für alle neuen Belege')}}>${dirty?'Layout speichern':'Gespeichert'}</button></div>
+    </div>
+    <div style=${{minWidth:0,position:'sticky',top:0,alignSelf:'start'}}>
+      <div style=${{display:'flex',alignItems:'center',gap:10,marginBottom:10,flexWrap:'wrap'}}><div className="seg">${[['angebot','Angebot'],['rechnung','Rechnung'],['mahnung','Erinnerung']].map(([a2,l])=>html`<button type="button" key=${a2} className=${art===a2?'on':''} onClick=${()=>setArt(a2)}>${l}</button>`)}</div><span className="xs faint">Vorschau mit Musterdaten${dirty?' · noch nicht gespeichert':''}</span></div>
+      <form ref=${fref} method="post" action=${'doc.php?muster='+art} target="layoutvorschau" style=${{display:'none'}}><input type="hidden" name="layout" value=${JSON.stringify(v)}/></form>
+      <div ref=${wrap} className="card" style=${{overflow:'hidden',height:Math.round(1190*k)+'px',padding:0}}><iframe name="layoutvorschau" title="Vorschau des Belegs" style=${{width:'840px',height:'1190px',border:0,transform:'scale('+k+')',transformOrigin:'0 0',background:'#E9ECEF'}}></iframe></div>
+    </div>
+  </div>`}
 function FirmaForm(){const [v,setV]=useState(()=>firma());
   const F=[['name','Firmenname'],['zusatz','Zusatz unter dem Logo'],['inhaber','Inhaber / Rechtsform'],['kontakt','Ansprechpartner auf Belegen'],['strasse','Straße'],['plzort','PLZ und Ort'],['telefon','Telefon'],['email','E-Mail'],['web','Website'],['steuernummer','Steuernummer'],['ustid','USt-IdNr.'],['bank','Bank'],['iban','IBAN'],['bic','BIC'],['zahlungsziel','Zahlungsziel (Tage)']];
   return html`<form className="card" onSubmit=${e=>{e.preventDefault();put('settings','firma',{...v,zahlungsziel:Number(v.zahlungsziel)||14});toast('Firmendaten gespeichert')}}><div className="ch"><h3>Firmendaten für Angebote und Rechnungen</h3><span className="xs faint">Pflicht für Rechnungen: Name, Straße, PLZ/Ort, IBAN, Steuernummer oder USt-IdNr. Änderungen gelten nur für neue Belege.</span></div>
