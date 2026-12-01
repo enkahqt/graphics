@@ -3,7 +3,7 @@
 declare(strict_types=1);
 if (!defined('HQ')) { http_response_code(403); exit; }
 
-const HQ_COLS = ['clubs', 'projects', 'tasks', 'settings'];
+const HQ_COLS = ['clubs', 'projects', 'tasks', 'settings', 'angebote', 'rechnungen', 'abos'];
 const HQ_COLORS = ['#1E5E4B', '#B8975A', '#579BFC', '#A25DDC', '#E2445C', '#00A38B', '#FDAB3D', '#225091'];
 
 function hq_config(): array {
@@ -248,6 +248,30 @@ function hq_daily_backup(): void {
     $files = glob($dir . '/hq-*.json') ?: [];
     sort($files);
     foreach (array_slice($files, 0, max(0, count($files) - 30)) as $f) @unlink($f);
+}
+
+// Fortlaufende Nummer je Art und Jahr vergeben (A = Angebot, R = Rechnung), z. B. R-2026-001
+function hq_next_number(string $type): string {
+    $type = $type === 'R' ? 'R' : 'A';
+    $y = date('Y');
+    $db = hq_db();
+    $db->beginTransaction();
+    try {
+        $k = 'nr_' . $type . '_' . $y;
+        $db->prepare("INSERT OR IGNORE INTO meta (k, v) VALUES (?, '0')")->execute([$k]);
+        $db->prepare('UPDATE meta SET v = CAST(v AS INTEGER) + 1 WHERE k = ?')->execute([$k]);
+        $s = $db->prepare('SELECT v FROM meta WHERE k = ?'); $s->execute([$k]);
+        $n = (int)$s->fetchColumn();
+        $db->commit();
+    } catch (Throwable $e) { $db->rollBack(); throw $e; }
+    return $type . '-' . $y . '-' . str_pad((string)$n, 3, '0', STR_PAD_LEFT);
+}
+
+function hq_doc(string $col, string $id): ?array {
+    $s = hq_db()->prepare('SELECT data FROM docs WHERE col = ? AND id = ? AND deleted = 0');
+    $s->execute([$col, $id]);
+    $d = $s->fetchColumn();
+    return $d ? (json_decode((string)$d, true) ?: null) : null;
 }
 
 function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }

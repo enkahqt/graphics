@@ -451,6 +451,21 @@ tr:hover .cname .pv{opacity:1}
   .tab{height:44px}
 }
 .gr.item:focus-visible,.lrow:focus-visible,.mrow:focus-visible,.dcard:focus-visible,.kc:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.pos{font-size:13.5px}
+.posh,.posr{display:grid;grid-template-columns:minmax(0,1fr) 70px 80px 100px 100px 72px;gap:8px;align-items:start}
+.posh{font-size:12px;color:var(--text3);font-weight:600;padding:8px 0;border-bottom:1px solid var(--border)}
+.posr{padding:10px 0;border-bottom:1px solid var(--border2)}
+.posh .r,.posr .r{text-align:right}
+.posr .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pin{width:100%;border:1px solid transparent;border-radius:5px;background:transparent;padding:4px 6px;outline:0;min-width:0}
+.pin:hover{border-color:var(--border)}.pin:focus{border-color:var(--blue);background:var(--surface)}
+.pin-titel{font-weight:600}.pin-text{font-size:12.5px;color:var(--text2)}
+.pin-menge,.pin-preis{text-align:right}
+.posr .pa{display:flex;gap:0;justify-content:flex-end}
+.posr .pa .ib{width:32px;height:32px}
+.posr .pa .ib:first-child svg{transform:rotate(180deg)}
+.inp:disabled,.area:disabled{background:var(--hover);color:var(--text2)}
+@media (max-width:860px){.posh{display:none}.posr{grid-template-columns:1fr 1fr 1fr;row-gap:4px}.posr .pt{grid-column:1/-1}.posr>div:nth-child(5){grid-column:span 2;text-align:left}}
 </style>
 
 </head>
@@ -458,7 +473,7 @@ tr:hover .cname .pv{opacity:1}
 <div id="root"><div style="padding:40px;font-family:system-ui;color:#5D6965">F18 HQ wird geladen …</div></div>
 
 <!--HQ_BOOT-->
-<script src="assets/sync.js?v=5"></script>
+<script src="assets/sync.js?v=6"></script>
 <script src="assets/react.min.js"></script>
 <script src="assets/react-dom.min.js"></script>
 <script src="assets/htm.min.js"></script>
@@ -524,7 +539,7 @@ function ThemeBtn(){const [a,open,close]=usePop();const cur=THEMES.find(t=>t.v==
   return html`<button type="button" className="ib themeb" title=${'Darstellung: '+cur.l} aria-label="Darstellung wählen" onClick=${open}><${I} n=${cur.i}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${THEME} onPick=${setTheme} items=${THEMES.map(t=>({v:t.v,l:t.l}))}/>`}`}
 
 /* ---------- Speicher ---------- */
-const S={clubs:new Map(),projects:new Map(),tasks:new Map(),settings:{jahresziel:90800,kontakteZiel:15},loaded:false,dbs:'wait',pend:0};
+const S={clubs:new Map(),projects:new Map(),tasks:new Map(),angebote:new Map(),rechnungen:new Map(),abos:new Map(),firma:null,settings:{jahresziel:90800,kontakteZiel:15},loaded:false,dbs:'wait',pend:0};
 const U={pane:null,pal:false,modal:null,toast:null,side:false,recent:new Set()};
 let VER=0;const subs=new Set();const notify=()=>{VER++;subs.forEach(f=>f())};
 const useStore=()=>useSyncExternalStore(f=>{subs.add(f);return()=>subs.delete(f)},()=>VER);
@@ -536,7 +551,7 @@ const setUI=(k,v,persist)=>{UI[k]=v;if(persist)LS.set(k,v);notify()};
 async function write(col,id,data,mode){
   const m=S[col] instanceof Map?S[col]:null;
   if(m){if(mode==='del')m.delete(id);else if(mode==='push'){const cur=m.get(id)||{};m.set(id,{...cur,[data.field]:[...(cur[data.field]||[]),data.item].slice(-300),...(data.also||{})})}else{const cur=m.get(id)||{};m.set(id,mode==='set'?{...data}:{...cur,...data})}}
-  if(col==='settings')Object.assign(S.settings,data);
+  if(col==='settings'&&id==='main')Object.assign(S.settings,data);if(col==='settings'&&id==='firma')S.firma={...(S.firma||{}),...data};
   notify();
   if(!db){toast('Nicht gespeichert: keine Verbindung zum Server.');return}
   S.pend++;notify();
@@ -559,8 +574,9 @@ async function boot(){
   if(!db){S.dbs='off';S.loaded=true;notify();return}
   S.dbs='ok';notify();
   let n=0;
-  for(const col of ['clubs','projects','tasks'])db.collection(col).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));S[col]=m;if(col==='clubs')S.loaded=true;notify()},e=>{if(e&&e.code==='revoked'){S.dbs='off';notify()}});
+  for(const col of ['clubs','projects','tasks','angebote','rechnungen','abos'])db.collection(col).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));S[col]=m;if(col==='clubs')S.loaded=true;notify()},e=>{if(e&&e.code==='revoked'){S.dbs='off';notify()}});
   window.addEventListener('hq-online',e=>{S.dbs=e.detail?'ok':'off';notify()});
+  db.doc('settings/firma').onSnapshot(s=>{S.firma=s.exists?s.data():null;notify()},()=>{});
   db.doc('settings/main').onSnapshot(s=>{if(s.exists)Object.assign(S.settings,s.data());notify()},()=>{});
 }
 
@@ -660,13 +676,13 @@ function Check({done,onClick}){return html`<button type="button" className=${'ch
 function Batt({counts,total}){return html`<div className="batt">${TS.map(s=>counts[s.k]?html`<i key=${s.k} style=${{width:(counts[s.k]/total*100)+'%',background:s.c}} title=${s.l+': '+counts[s.k]}/>`:null)}</div>`}
 
 /* ---------- App-Rahmen ---------- */
-function route(){const h=(location.hash||'#start').slice(1);const m=h.match(/^(club|projekt)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2])}:{v:h||'start'}}
+function route(){const h=(location.hash||'#start').slice(1);const m=h.match(/^(club|projekt|angebot|rechnung)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2])}:{v:h||'start'}}
 function App(){
   useStore();const r=route();
   useEffect(()=>{const h=()=>{U.side=false;if(U.pane)closePane();notify();const c=document.querySelector('.content');c&&c.scrollTo(0,0)};window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
   useEffect(()=>{const ent=e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('.gr.item,.lrow[tabindex],.mrow[tabindex],.dcard,.kc')){e.preventDefault();e.target.click()}};document.addEventListener('keydown',ent);return()=>document.removeEventListener('keydown',ent)},[]);
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();U.pal=true;notify()}else if(e.key==='Escape'&&!document.querySelector('.pop')){if(U.side){U.side=false;notify()}else if(U.pal){U.pal=false;notify()}else if(U.modal){U.modal=null;notify()}else if(U.pane)closePane()}};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k)},[]);
-  const V={start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team}[r.v]||Start;
+  const V={start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team,finanzen:Finanzen,angebot:DocView,rechnung:DocView}[r.v]||Start;
   return html`<div className="app">
     <${Side} r=${r}/>
     ${U.side&&html`<div className="sscrim" onClick=${()=>{U.side=false;notify()}}/>`}
@@ -689,14 +705,14 @@ function App(){
 function NewBtn(){const [a,open,close]=usePop();
   return html`<button className="btn p" type="button" onClick=${open}><${I} n="plus" s=${16}/>Neu<${I} n="chev" s=${14}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} onPick=${v=>v()} items=${[{v:()=>newTask({faellig:today()}),l:'Aufgabe'},{v:newClub,l:'Club'},{v:newProj,l:'Projekt'}]}/>`}`}
 function Side({r}){
-  const cur=r.v==='club'?'clubs':r.v;
+  const cur=r.v==='club'?'clubs':['angebot','rechnung'].includes(r.v)?'finanzen':r.v;
   const due=tasks().filter(t=>mine(t)&&tStat(t)!=='erledigt'&&t.faellig&&t.faellig<=today()).length;
   const it=(k,l,ic,n)=>html`<a key=${k} href=${'#'+k} className=${'ni'+(cur===k?' on':'')}><${I} n=${ic}/>${l}${n?html`<span className="n">${n}</span>`:''}</a>`;
   const deals=clubs().filter(c=>['kontaktiert','termin','angebot'].includes(c.phase)).length;
   return html`<aside className=${'side'+(U.side?' open':'')}>
     <div className="ws"><span dangerouslySetInnerHTML=${{__html:LOGO}}></span><div><b>F18 Studio</b><small>HQ</small></div><button type="button" className="ib sclose" aria-label="Menü schließen" onClick=${()=>{U.side=false;notify()}}><${I} n="x"/></button></div>
     ${it('start','Startseite','home')}${it('aufgaben','Meine Aufgaben','tasks',due)}
-    <div className="sg">CRM</div>${it('clubs','Clubs','clubs',clubs().length)}${it('deals','Deals','deals',deals)}
+    <div className="sg">CRM</div>${it('clubs','Clubs','clubs',clubs().length)}${it('deals','Deals','deals',deals)}${it('finanzen','Finanzen','euro',rechnungen().filter(x=>x.status==='gestellt'&&x.faellig&&x.faellig<today()).length||'')}
     <div className="sg">Projekte<button type="button" aria-label="Neues Projekt" onClick=${newProj}><${I} n="plus" s=${15}/></button></div>
     ${it('projekte','Alle Projekte','proj')}
     ${projs().map(p=>html`<a key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)} className=${'ni'+(r.v==='projekt'&&r.id===p.id?' on':'')}><span className="pico" style=${{background:p.farbe}}>${(p.name||'?')[0].toUpperCase()}</span><span style=${{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>${p.name}</span></a>`)}
@@ -965,6 +981,7 @@ function ClubRec({r}){
           ${ct.slice(0,8).map(t=>html`<div tabIndex="0" className=${'lrow'+(tStat(t)==='erledigt'?' done':'')} key=${t.id} onClick=${()=>openPane('task',t.id)}><${Check} done=${tStat(t)==='erledigt'} onClick=${()=>toggleT(t.id)}/><span className="t sm">${t.titel}</span><span className="xs" style=${{color:t.faellig&&t.faellig<today()&&tStat(t)!=='erledigt'?'var(--red)':'var(--text3)'}}>${fRel(t.faellig)}</span></div>`)}
           ${!ct.length&&html`<div className="empty" style=${{padding:16}}>Keine Aufgaben.</div>`}</div>
         ${cp.length?html`<div className="card"><div className="ch"><h3>Projekte</h3></div>${cp.map(p=>html`<a className="lrow" key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)}><span className="pico" style=${{background:p.farbe}}>${p.name[0]}</span><span className="t sm">${p.name}</span></a>`)}</div>`:''}
+        <${ClubFinance} id=${id}/>
         <div className="card"><div className="ch"><h3>Website-Check</h3><span className="xs faint">${c.cms||''}</span></div><div className="cb">
           ${c.score!=null?html`<div style=${{display:'flex',alignItems:'center',gap:10,marginBottom:10}}><div className="prog" style=${{flex:1}}><i style=${{width:c.score*10+'%',background:c.score>=6?'var(--red)':c.score>=4?'var(--orange)':'var(--green)'}}/></div><b>${c.score}/10</b></div>
           <div className="kv"><span>Startseite</span><b>${c.mb??'–'} MB</b></div><div className="kv"><span>Zu kleine Tippflächen</span><b>${c.kleineTipp??'–'}</b></div><div className="kv"><span>Telefon antippbar</span><b>${c.telLink||'–'}</b></div><div className="sm muted" style=${{marginTop:8}}>${c.beobachtung||''}</div>`:html`<div className="faint sm">Noch kein Check.</div>`}</div></div>
@@ -1088,6 +1105,180 @@ function Modal({title,fields=[],ok,onOk,danger,onDanger,info,cancel}){
     ${fields.map((f,i)=>html`<div className="f" key=${f.k}><label htmlFor=${'m-'+f.k}>${f.l}</label>${f.type==='select'?html`<select id=${'m-'+f.k} className="inp" value=${v[f.k]} onChange=${e=>setV({...v,[f.k]:e.target.value})}>${f.options.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select>`:f.type==='textarea'?html`<textarea id=${'m-'+f.k} className="area" autoFocus=${i===0} value=${v[f.k]} onInput=${e=>setV({...v,[f.k]:e.target.value})}></textarea>`:f.type==='check'?html`<input id=${'m-'+f.k} type="checkbox" style=${{width:18,height:18}} checked=${!!v[f.k]} onChange=${e=>setV({...v,[f.k]:e.target.checked})}/>`:html`<input id=${'m-'+f.k} className="inp" autoFocus=${i===0} type=${f.type||'text'} required=${!!f.req} value=${v[f.k]??''} onInput=${e=>setV({...v,[f.k]:e.target.value})}/>`}</div>`)}
     </div><div className="ftr">${danger&&html`<button type="button" className="btn g" style=${{marginRight:'auto',color:'var(--red)'}} onClick=${()=>{close();onDanger()}}>${danger}</button>`}${cancel!==false&&html`<button type="button" className="btn" onClick=${close}>Abbrechen</button>`}<button type="submit" className="btn p">${ok||'Speichern'}</button></div></form></div>`;
 }
+/* ---------- Finanzen: Angebote, Rechnungen, Abos ---------- */
+const FIRMA_DEF={name:'F18 Studio',zusatz:'Design · Fotografie · Drohne · Websites',inhaber:'Dina & Nico Koch GbR',kontakt:'Nico Koch',strasse:'Hüttenberg 2',plzort:'37581 Bad Gandersheim',telefon:'',email:'hallo@f18studio.de',web:'f18studio.de',steuernummer:'35/232/31509',ustid:'DE344358225',bank:'',iban:'',bic:'',zahlungsziel:14,kleinunternehmer:false};
+const firma=()=>({...FIRMA_DEF,...(S.firma||{})});
+const eur2=n=>(Number(n)||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const sumNet=d=>Math.round((d.positionen||[]).reduce((s,p)=>s+(Number(p.menge)||0)*(Number(p.preis)||0),0)*100)/100;
+const taxOf=d=>firma().kleinunternehmer?0:Math.round(sumNet(d)*(d.mwst??19))/100;
+const gross=d=>Math.round((sumNet(d)+taxOf(d))*100)/100;
+const AST=[{k:'entwurf',l:'Entwurf',c:'#6B747C'},{k:'gesendet',l:'Gesendet',c:'#2F7BE0'},{k:'angenommen',l:'Angenommen',c:'#008A4E'},{k:'abgelehnt',l:'Abgelehnt',c:'#D13550'}];
+const RST=[{k:'entwurf',l:'Entwurf',c:'#6B747C'},{k:'gestellt',l:'Offen',c:'#2F7BE0'},{k:'bezahlt',l:'Bezahlt',c:'#008A4E'},{k:'storniert',l:'Storniert',c:'#9AA1A8'}];
+const aStat=a=>a.status==='gesendet'&&a.gueltigBis&&a.gueltigBis<today()?{k:'abgelaufen',l:'Abgelaufen',c:'#C76E00'}:(AST.find(x=>x.k===(a.status||'entwurf'))||AST[0]);
+const rStat=r=>r.status==='gestellt'&&r.faellig&&r.faellig<today()?{k:'ueberfaellig',l:'Überfällig',c:'#D13550'}:(RST.find(x=>x.k===(r.status||'entwurf'))||RST[0]);
+const VORLAGEN=[{titel:'Paket A · Club',text:'Neuer Auftritt mit allen Seiten wie im Entwurf, dazu ein halber Shooting-Tag',menge:1,einheit:'pauschal',preis:6900},{titel:'Paket B · Club + Saison',text:'Neuer Auftritt mit allen Seiten, ganzer Shooting-Tag und Luftbilder per Drohne',menge:1,einheit:'pauschal',preis:7900},{titel:'Pflege',text:'F18 Cockpit, Hosting, Sicherheit und Änderungen',menge:1,einheit:'Monat',preis:149},{titel:'Pflege Plus',text:'Wie Pflege, dazu 4 Grafiken pro Monat und Jahresgespräch',menge:1,einheit:'Monat',preis:299},{titel:'Zusatzwunsch',text:'',menge:1,einheit:'Std.',preis:95},{titel:'Freie Position',text:'',menge:1,einheit:'Stk.',preis:0}];
+const angebote=()=>[...S.angebote.entries()].map(([id,d])=>({id,...d}));
+const rechnungen=()=>[...S.rechnungen.entries()].map(([id,d])=>({id,...d}));
+const abos=()=>[...S.abos.entries()].map(([id,d])=>({id,...d}));
+const clubName=id=>{const c=id&&S.clubs.get(id);return c?short(c.name):'Ohne Club'};
+const addMonths=(s,n)=>{const d=pD(s);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
+const IV={monat:{l:'monatlich',m:1},quartal:{l:'vierteljährlich',m:3},jahr:{l:'jährlich',m:12}};
+const mrr=()=>abos().filter(a=>(a.status||'aktiv')==='aktiv').reduce((s,a)=>s+(Number(a.betrag)||0),0);
+function empfaengerFor(cid){const c=cid&&S.clubs.get(cid);if(!c)return '';const k=String(c.kontakt||'').replace(/^.*?[–:]\s*/,'').trim();return [c.name,k?'z. Hd. '+k:'',c.ort||''].filter(Boolean).join('\n')}
+async function newAngebot(ctx={}){let nr='';try{nr=(await api('nextnr',{type:'A'})).nr}catch(e){showErr(e);return}
+  const id='a-'+uid();const f=firma();put('angebote',id,{nr,status:'entwurf',version:1,clubId:ctx.clubId||null,projektId:ctx.projektId||null,datum:today(),gueltigBis:addDays(today(),21),titel:ctx.titel||'',empfaenger:empfaengerFor(ctx.clubId),anrede:'Sehr geehrte Damen und Herren,',positionen:ctx.positionen||[],mwst:19,angelegt:new Date().toISOString(),von:ME,verlauf:[]});go('#angebot-'+id)}
+function newRechnung(ctx={}){const id='r-'+uid();const f=firma();put('rechnungen',id,{nr:'',status:'entwurf',clubId:ctx.clubId||null,projektId:ctx.projektId||null,angebotId:ctx.angebotId||null,aboId:ctx.aboId||null,datum:today(),faellig:addDays(today(),Number(f.zahlungsziel)||14),leistung:ctx.leistung||'',titel:ctx.titel||'',empfaenger:empfaengerFor(ctx.clubId),anrede:'Sehr geehrte Damen und Herren,',positionen:ctx.positionen||[],mwst:19,angelegt:new Date().toISOString(),von:ME,verlauf:[]});go('#rechnung-'+id);return id}
+const docLog=(col,id,text)=>pushTo(col,id,'verlauf',{t:new Date().toISOString(),who:ME,text});
+function aboInvoice(a){const n=(IV[a.intervall]||IV.monat).m;const start=a.naechste||a.start||today();const end=addDays(addMonths(start,n),-1);
+  const leistung=fDY(start).replace(/ /g,' ')+' – '+fDY(end);
+  newRechnung({clubId:a.clubId,aboId:a.id,titel:a.titel+' · '+leistung,leistung:pD(start).toLocaleDateString('de-DE')+' – '+pD(end).toLocaleDateString('de-DE'),positionen:[{titel:a.titel,text:'Leistungszeitraum '+pD(start).toLocaleDateString('de-DE')+' bis '+pD(end).toLocaleDateString('de-DE'),menge:n,einheit:'Monat',preis:Number(a.betrag)||0}]});
+  upd('abos',a.id,{naechste:addMonths(start,n),letzteRechnung:today()});toast('Rechnungsentwurf angelegt, nächste Abrechnung am '+fD(addMonths(start,n)))}
+function editAbo(id,ctx={}){const a=id?S.abos.get(id):{titel:'Pflege',betrag:149,intervall:'monat',start:addMonths(today(),1).slice(0,8)+'01',status:'aktiv',clubId:ctx.clubId||''};
+  U.modal={title:id?'Abo bearbeiten':'Neues Abo',fields:[{k:'clubId',l:'Club',type:'select',v:a.clubId||'',options:[['','– bitte wählen –'],...clubItems().map(c=>[c.v,c.l])]},{k:'titel',l:'Leistung',type:'select',v:a.titel,options:[['Pflege','Pflege (149 €)'],['Pflege Plus','Pflege Plus (299 €)'],['Hosting','Hosting'],['Sonstiges','Sonstiges']]},{k:'betrag',l:'Betrag pro Monat (netto, €)',type:'number',v:a.betrag},{k:'intervall',l:'Abrechnung',type:'select',v:a.intervall||'monat',options:Object.entries(IV).map(([k,x])=>[k,x.l])},{k:'start',l:'Beginn',type:'date',v:a.start},{k:'naechste',l:'Nächste Abrechnung ab',type:'date',v:a.naechste||a.start},{k:'status',l:'Status',type:'select',v:a.status||'aktiv',options:[['aktiv','Aktiv'],['pausiert','Pausiert'],['beendet','Beendet']]}],
+    danger:id?'Löschen':null,onDanger:()=>{const d={...a};del('abos',id);toast('Abo gelöscht',{l:'Rückgängig',f:()=>put('abos',id,d)})},
+    onOk:o=>{if(!o.clubId){toast('Bitte einen Club wählen.');return}if(!id&&o.titel==='Pflege Plus'&&Number(o.betrag)===149)o.betrag=299;const d={...o,betrag:Number(o.betrag)||0,naechste:o.naechste||o.start};if(id)upd('abos',id,d);else put('abos','ab-'+uid(),{...d,angelegt:new Date().toISOString()});toast('Abo gespeichert')}};notify()}
+const DocPill=({s})=>html`<span className="pill" style=${{background:s.c}}>${s.l}</span>`;
+function DocRow({d,typ}){const s=typ==='a'?aStat(d):rStat(d);
+  return html`<div tabIndex="0" className="mrow" style=${{alignItems:'center'}} onClick=${()=>go('#'+(typ==='a'?'angebot':'rechnung')+'-'+d.id)}>
+    <span className="cav" style=${{background:typ==='a'?'#2F7BE0':'#008A4E'}}><${I} n=${typ==='a'?'note':'euro'} s=${16}/></span>
+    <div style=${{flex:1,minWidth:0}}><div style=${{fontWeight:600}}>${clubName(d.clubId)}<span className="faint xs" style=${{marginLeft:8,fontWeight:500}}>${d.nr||'Entwurf'}</span></div><div className="xs faint" style=${{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>${d.titel||'Ohne Betreff'} · ${fDY(d.datum)}${typ==='r'&&d.status==='gestellt'?' · fällig '+fRel(d.faellig):''}${typ==='a'&&d.status==='gesendet'?' · gültig bis '+fD(d.gueltigBis):''}</div></div>
+    <b className="sm" style=${{whiteSpace:'nowrap'}}>${eur2(typ==='a'?sumNet(d):gross(d))}</b><${DocPill} s=${s}/></div>`}
+function Finanzen(){
+  const tab=UI.finTab||'uebersicht';const setTab=k=>setUI('finTab',k,true);
+  const as=angebote().sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')||(b.nr||'').localeCompare(a.nr||''));
+  const rs=rechnungen().sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')||(b.nr||'').localeCompare(a.nr||''));
+  const ab=abos().sort((a,b)=>(a.naechste||'').localeCompare(b.naechste||''));
+  const offen=rs.filter(r=>r.status==='gestellt'),ueber=offen.filter(r=>r.faellig&&r.faellig<today());
+  const y=String(new Date().getFullYear());const bezahlt=rs.filter(r=>r.status==='bezahlt'&&String(r.bezahltAm||r.datum||'').startsWith(y));
+  const offA=as.filter(a=>a.status==='gesendet'&&!(a.gueltigBis<today()));
+  const faelligAbos=ab.filter(a=>(a.status||'aktiv')==='aktiv'&&a.naechste&&a.naechste<=addDays(today(),7));
+  const f=firma();const missing=!f.iban||!f.telefon;
+  const T=[['uebersicht','Übersicht','overview'],['angebote','Angebote','note'],['rechnungen','Rechnungen','euro'],['abos','Abos','clock'],['firma','Firmendaten','folder']];
+  return html`<div>
+    <div className="ph"><div><h1>Finanzen</h1><div className="muted sm" style=${{marginTop:2}}>Angebote, Rechnungen und Pflege-Abos</div></div><div className="r"><button className="btn" type="button" onClick=${()=>newAngebot()}><${I} n="plus" s=${16}/>Angebot</button><button className="btn p" type="button" onClick=${()=>newRechnung()}><${I} n="plus" s=${16}/>Rechnung</button></div></div>
+    ${missing&&tab!=='firma'&&html`<div className="banner">Für Rechnungen fehlen noch ${!f.iban?'IBAN':''}${!f.iban&&!f.telefon?' und ':''}${!f.telefon?'Telefon':''}. <button type="button" className="btn sm" style=${{marginLeft:8}} onClick=${()=>setTab('firma')}>Firmendaten ergänzen</button></div>`}
+    <div className="tabs">${T.map(([k,l,ic])=>html`<button type="button" key=${k} className=${'tab'+(tab===k?' on':'')} onClick=${()=>setTab(k)}><${I} n=${ic}/>${l}${k==='rechnungen'&&ueber.length?html`<span className="n" style=${{color:'var(--red)'}}>${ueber.length}</span>`:''}</button>`)}</div>
+    ${tab==='uebersicht'?html`
+      <div className="kpis" style=${{marginTop:0}}>
+        <div className="card kpi"><label><${I} n="euro" s=${15}/>Offene Rechnungen</label><div className="v">${eur(Math.round(offen.reduce((s,r)=>s+gross(r),0)))}</div><div className="xs" style=${{color:ueber.length?'var(--red)':'var(--text3)'}}>${offen.length} offen${ueber.length?' · '+ueber.length+' überfällig':''}</div></div>
+        <div className="card kpi"><label><${I} n="check" s=${15}/>Bezahlt ${y}</label><div className="v">${eur(Math.round(bezahlt.reduce((s,r)=>s+sumNet(r),0)))}</div><div className="xs faint">netto · ${bezahlt.length} Rechnungen</div></div>
+        <div className="card kpi"><label><${I} n="clock" s=${15}/>Abos pro Monat</label><div className="v">${eur(mrr())}</div><div className="xs faint">${ab.filter(a=>(a.status||'aktiv')==='aktiv').length} aktiv · ${eur(mrr()*12)} im Jahr</div></div>
+        <div className="card kpi"><label><${I} n="note" s=${15}/>Offene Angebote</label><div className="v">${eur(Math.round(offA.reduce((s,a)=>s+sumNet(a),0)))}</div><div className="xs faint">netto · ${offA.length} gesendet</div></div>
+      </div>
+      <div className="hgrid">
+        <div style=${{display:'flex',flexDirection:'column',gap:16}}>
+          <div className="card"><div className="ch"><h3>Offene Rechnungen</h3></div><div className="mlist">${offen.map(r=>html`<${DocRow} key=${r.id} d=${r} typ="r"/>`)}${!offen.length&&html`<div className="empty">Keine offenen Rechnungen.</div>`}</div></div>
+          <div className="card"><div className="ch"><h3>Offene Angebote</h3></div><div className="mlist">${offA.map(a=>html`<${DocRow} key=${a.id} d=${a} typ="a"/>`)}${!offA.length&&html`<div className="empty">Keine offenen Angebote.</div>`}</div></div>
+        </div>
+        <div className="card"><div className="ch"><h3>Abo-Abrechnungen</h3><span className="xs faint">fällig in 7 Tagen</span></div>
+          ${faelligAbos.map(a=>html`<div className="lrow" key=${a.id} style=${{cursor:'default'}}><span className="t"><b style=${{fontWeight:600}}>${clubName(a.clubId)}</b><div className="xs faint">${a.titel} · ${eur(a.betrag)} ${IV[a.intervall||'monat'].l} · ab ${fD(a.naechste)}</div></span><button type="button" className="btn sm" onClick=${()=>aboInvoice(a)}>Rechnung erzeugen</button></div>`)}
+          ${!faelligAbos.length&&html`<div className="empty">Gerade ist keine Abrechnung fällig.</div>`}</div>
+      </div>`
+    :tab==='angebote'?html`<div className="card mlist">${as.map(a=>html`<${DocRow} key=${a.id} d=${a} typ="a"/>`)}${!as.length&&html`<div className="empty">Noch keine Angebote. Lege das erste über „+ Angebot“ an.</div>`}</div>`
+    :tab==='rechnungen'?html`<div className="card mlist">${rs.map(r=>html`<${DocRow} key=${r.id} d=${r} typ="r"/>`)}${!rs.length&&html`<div className="empty">Noch keine Rechnungen.</div>`}</div>`
+    :tab==='abos'?html`<div style=${{display:'flex',justifyContent:'flex-end',marginBottom:12}}><button className="btn" type="button" onClick=${()=>editAbo(null)}><${I} n="plus" s=${16}/>Neues Abo</button></div>
+      <div className="card mlist">${ab.map(a=>html`<div tabIndex="0" className="mrow" key=${a.id} style=${{alignItems:'center',opacity:(a.status||'aktiv')==='aktiv'?1:.6}} onClick=${()=>editAbo(a.id)}>
+        <span className="cav" style=${{background:hashC(clubName(a.clubId))}}>${initials(clubName(a.clubId))}</span>
+        <div style=${{flex:1,minWidth:0}}><div style=${{fontWeight:600}}>${clubName(a.clubId)}</div><div className="xs faint">${a.titel} · ${IV[a.intervall||'monat'].l} · seit ${fDY(a.start)}${(a.status||'aktiv')==='aktiv'?' · nächste Abrechnung '+fD(a.naechste):' · '+(a.status==='pausiert'?'pausiert':'beendet')}</div></div>
+        <b className="sm">${eur(a.betrag)}/Monat</b>${(a.status||'aktiv')==='aktiv'&&html`<button type="button" className="btn sm" onClick=${e=>{e.stopPropagation();aboInvoice(a)}}>Rechnung</button>`}</div>`)}${!ab.length&&html`<div className="empty">Noch keine Abos.</div>`}</div>`
+    :html`<${FirmaForm}/>`}
+  </div>`;
+}
+function FirmaForm(){const [v,setV]=useState(()=>firma());
+  const F=[['name','Firmenname'],['zusatz','Zusatz unter dem Logo'],['inhaber','Inhaber / Rechtsform'],['kontakt','Ansprechpartner auf Belegen'],['strasse','Straße'],['plzort','PLZ und Ort'],['telefon','Telefon'],['email','E-Mail'],['web','Website'],['steuernummer','Steuernummer'],['ustid','USt-IdNr.'],['bank','Bank'],['iban','IBAN'],['bic','BIC'],['zahlungsziel','Zahlungsziel (Tage)']];
+  return html`<form className="card" onSubmit=${e=>{e.preventDefault();put('settings','firma',{...v,zahlungsziel:Number(v.zahlungsziel)||14});toast('Firmendaten gespeichert')}}><div className="ch"><h3>Firmendaten für Angebote und Rechnungen</h3></div>
+    <div className="cb" style=${{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))',gap:'12px 16px'}}>${F.map(([k,l])=>html`<label key=${k} className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>${l}<input className="inp" value=${v[k]??''} onInput=${e=>setV({...v,[k]:e.target.value})}/></label>`)}
+      <label className="sm" style=${{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked=${!!v.kleinunternehmer} onChange=${e=>setV({...v,kleinunternehmer:e.target.checked})}/>Kleinunternehmer (keine Umsatzsteuer, § 19 UStG)</label></div>
+    <div style=${{padding:'0 16px 16px',display:'flex',justifyContent:'flex-end'}}><button className="btn p" type="submit">Speichern</button></div></form>`}
+function PosEditor({d,col,id,ro}){const pos=d.positionen||[];const setPos=p=>upd(col,id,{positionen:p});
+  const [a,open,close]=usePop();
+  const field=(i,k,type)=>html`<${EditText} value=${pos[i][k]==null?'':String(pos[i][k])} placeholder=${{titel:'Leistung',text:'Beschreibung (optional)',menge:'1',einheit:'Einheit',preis:'0,00'}[k]} ariaLabel=${k} className=${'pin pin-'+k} onSave=${x=>{const n=[...pos];n[i]={...n[i],[k]:type==='n'?(parseFloat(String(x).replace(/\./g,'').replace(',','.'))||0):x};setPos(n)}}/>`;
+  return html`<div className="pos">
+    <div className="posh"><span>Leistung</span><span className="r">Menge</span><span>Einheit</span><span className="r">Preis</span><span className="r">Gesamt</span><span></span></div>
+    ${pos.map((p,i)=>html`<div className="posr" key=${i}>
+      <div className="pt">${ro?html`<b>${p.titel}</b>${p.text&&html`<div className="xs muted" style=${{whiteSpace:'pre-line'}}>${p.text}</div>`}`:html`${field(i,'titel')}${field(i,'text')}`}</div>
+      <div className="r">${ro?String(p.menge).replace('.',','):field(i,'menge','n')}</div><div>${ro?p.einheit:field(i,'einheit')}</div><div className="r">${ro?eur2(p.preis):field(i,'preis','n')}</div>
+      <div className="r"><b>${eur2((Number(p.menge)||0)*(Number(p.preis)||0))}</b></div>
+      <div className="pa">${!ro&&html`<button type="button" className="ib" aria-label="Nach oben" disabled=${i===0} onClick=${()=>{const n=[...pos];[n[i-1],n[i]]=[n[i],n[i-1]];setPos(n)}}><${I} n="chev" s=${14}/></button><button type="button" className="ib" aria-label="Position löschen" onClick=${()=>setPos(pos.filter((_,j)=>j!==i))}><${I} n="trash" s=${15}/></button>`}</div></div>`)}
+    ${!pos.length&&html`<div className="empty">Noch keine Positionen.</div>`}
+    ${!ro&&html`<div style=${{padding:'10px 0'}}><button type="button" className="btn sm" onClick=${open}><${I} n="plus" s=${14}/>Position hinzufügen</button>${a&&html`<${Choice} anchor=${a} onClose=${close} onPick=${v=>setPos([...pos,{...v}])} items=${VORLAGEN.map(x=>({v:x,l:x.titel+(x.preis?' · '+eur(x.preis)+(x.einheit==='Monat'?'/Monat':x.einheit==='Std.'?'/Std.':''):'')}))}/>`}</div>`}
+  </div>`}
+function DocView({r}){
+  const typ=r.v;const col=typ==='angebot'?'angebote':'rechnungen';const id=r.id;const d0=S[col].get(id);
+  if(!d0)return html`<div className="empty">${S.loaded?'Beleg nicht gefunden.':'Wird geladen …'} <a href="#finanzen" style=${{color:'var(--link)'}}>Zu den Finanzen</a></div>`;
+  const d={id,...d0};const isA=typ==='angebot';const s=isA?aStat(d):rStat(d);const ro=!isA&&d.status!=='entwurf'||isA&&['angenommen','abgelehnt'].includes(d.status);
+  const u=x=>upd(col,id,x);const c=d.clubId&&S.clubs.get(d.clubId);const net=sumNet(d),tax=taxOf(d),gr=gross(d);
+  const fieldRow=(l,el)=>html`<label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4,minWidth:0}}>${l}${el}</label>`;
+  const inp=(k,type='text')=>html`<input className="inp" type=${type} disabled=${ro} value=${d[k]||''} onChange=${e=>u({[k]:e.target.value})}/>`;
+  const send=()=>{u({status:'gesendet',gesendetAm:today()});docLog(col,id,'Als gesendet markiert');if(d.clubId){const cc=S.clubs.get(d.clubId);if(cc&&['offen','kontaktiert','termin'].includes(cc.phase||'offen'))setPhase(d.clubId,'angebot');upd('clubs',d.clubId,{wert:net,angebotBis:d.gueltigBis,paket:d.titel||(d.positionen&&d.positionen[0]&&d.positionen[0].titel)||'Angebot'});logEv(d.clubId,'mail','Angebot '+d.nr+' gesendet ('+eur(net)+' netto)')}toast('Angebot als gesendet markiert')};
+  const accept=()=>{u({status:'angenommen',angenommenAm:today()});docLog(col,id,'Angenommen');if(d.clubId){setPhase(d.clubId,'auftrag');upd('clubs',d.clubId,{wert:net});logEv(d.clubId,'notiz','Angebot '+d.nr+' angenommen')}
+    const once=(d.positionen||[]).filter(p=>p.einheit!=='Monat'),monthly=(d.positionen||[]).filter(p=>p.einheit==='Monat');
+    U.modal={title:'Angebot angenommen 🎉'.replace(' 🎉',''),info:'Wie geht es weiter? Du kannst direkt eine Rechnung (z. B. Anzahlung) und das Pflege-Abo anlegen.',ok:'Rechnung anlegen',onOk:()=>{newRechnung({clubId:d.clubId,angebotId:id,titel:d.titel,positionen:once.length?once:d.positionen})},danger:monthly.length?'Pflege-Abo anlegen':null,onDanger:()=>{const m=monthly[0];put('abos','ab-'+uid(),{clubId:d.clubId,titel:/plus/i.test(m.titel)?'Pflege Plus':'Pflege',betrag:Number(m.preis)||0,intervall:'monat',start:addMonths(today(),1).slice(0,8)+'01',naechste:addMonths(today(),1).slice(0,8)+'01',status:'aktiv',angebotId:id,angelegt:new Date().toISOString()});toast('Pflege-Abo angelegt')}};notify()};
+  const reject=()=>{U.modal={title:'Angebot abgelehnt',fields:[{k:'grund',l:'Grund (optional)',type:'textarea'},{k:'verloren',l:'Club auf „Kein Interesse“ setzen',type:'check',v:false}],ok:'Speichern',onOk:o=>{u({status:'abgelehnt',grund:o.grund||''});docLog(col,id,'Abgelehnt'+(o.grund?': '+o.grund:''));if(d.clubId){logEv(d.clubId,'notiz','Angebot '+d.nr+' abgelehnt'+(o.grund?': '+o.grund:''));if(o.verloren)setPhase(d.clubId,'verloren')}}};notify()};
+  const newVersion=async()=>{let nr='';try{nr=(await api('nextnr',{type:'A'})).nr}catch(e){showErr(e);return}const nid='a-'+uid();const {id:_,verlauf,status,gesendetAm,angenommenAm,grund,...rest}=d;put('angebote',nid,{...rest,nr,status:'entwurf',version:(d.version||1)+1,vorgaenger:id,datum:today(),gueltigBis:addDays(today(),21),verlauf:[],angelegt:new Date().toISOString(),von:ME});go('#angebot-'+nid)};
+  const finalize=()=>{if(!(d.positionen||[]).length){toast('Bitte zuerst Positionen hinzufügen.');return}if(!d.empfaenger){toast('Bitte einen Empfänger eintragen.');return}
+    U.modal={title:'Rechnung stellen?',info:'Die Rechnung bekommt eine fortlaufende Nummer und kann danach nicht mehr geändert werden (nur noch storniert).',ok:'Rechnung stellen',onOk:async()=>{try{const {nr}=await api('nextnr',{type:'R'});const dat=today();u({nr,status:'gestellt',datum:dat,faellig:addDays(dat,Number(firma().zahlungsziel)||14),gestelltAm:dat});docLog(col,id,'Rechnung '+nr+' gestellt');if(d.clubId)logEv(d.clubId,'notiz','Rechnung '+nr+' gestellt ('+eur2(gr)+')');toast('Rechnung '+nr+' gestellt')}catch(e){showErr(e)}}};notify()};
+  const paid=()=>{U.modal={title:'Zahlung erfasst',fields:[{k:'bezahltAm',l:'Bezahlt am',type:'date',v:today()}],ok:'Als bezahlt markieren',onOk:o=>{u({status:'bezahlt',bezahltAm:o.bezahltAm||today()});docLog(col,id,'Bezahlt am '+fDY(o.bezahltAm||today()));if(d.clubId)logEv(d.clubId,'notiz','Rechnung '+d.nr+' bezahlt')}};notify()};
+  const storno=()=>{U.modal={title:'Rechnung stornieren?',info:'Die Rechnung bleibt mit ihrer Nummer erhalten und wird als storniert markiert.',ok:'Stornieren',onOk:()=>{u({status:'storniert',storniertAm:today()});docLog(col,id,'Storniert')}};notify()};
+  const remind=()=>{pushTo(col,id,'mahnungen',{t:new Date().toISOString(),who:ME});docLog(col,id,'Zahlungserinnerung erstellt')};
+  const remove=()=>{U.modal={title:(isA?'Angebot':'Rechnungsentwurf')+' löschen?',ok:'Löschen',onOk:()=>{const k={...d0};del(col,id);go('#finanzen');toast('Gelöscht',{l:'Rückgängig',f:()=>put(col,id,k)})}};notify()};
+  const pdf='doc.php?typ='+typ+'&id='+encodeURIComponent(id);
+  return html`<div>
+    <div style=${{marginBottom:12,display:'flex',alignItems:'center',gap:8}}><a href="#finanzen" className="btn g sm" style=${{paddingLeft:4}}><${I} n="left" s=${16}/>Finanzen</a></div>
+    <div className="ph"><div><div className="muted sm">${isA?'Angebot':'Rechnung'}${d.version>1?' · Version '+d.version:''}</div><h1>${d.nr||'Rechnungsentwurf'} <span style=${{verticalAlign:'middle'}}><${DocPill} s=${s}/></span></h1></div>
+      <div className="r"><a className="btn" href=${pdf} target="_blank" rel="noopener"><${I} n="eye" s=${16}/>PDF ansehen</a>
+        ${isA&&d.status==='entwurf'&&html`<button className="btn p" type="button" onClick=${send}>Als gesendet markieren</button>`}
+        ${isA&&d.status==='gesendet'&&html`<button className="btn p" type="button" onClick=${accept}>Angenommen</button><button className="btn" type="button" onClick=${reject}>Abgelehnt</button>`}
+        ${!isA&&d.status==='entwurf'&&html`<button className="btn p" type="button" onClick=${finalize}>Rechnung stellen</button>`}
+        ${!isA&&d.status==='gestellt'&&html`<button className="btn p" type="button" onClick=${paid}>Bezahlt</button>`}
+      </div></div>
+    <div className="rec" style=${{gridTemplateColumns:'minmax(0,1fr) 320px'}}>
+      <div style=${{display:'flex',flexDirection:'column',gap:16,minWidth:0}}>
+        <div className="card"><div className="cb" style=${{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))',gap:'12px 16px'}}>
+          ${fieldRow('Club',html`<div className="inp" style=${{display:'flex',alignItems:'center',padding:0,overflow:'hidden'}}>${ro?html`<span style=${{padding:'0 10px'}}>${clubName(d.clubId)}</span>`:html`<${RelCell} value=${d.clubId||null} items=${clubItems()} placeholder="Club wählen" onChange=${v=>u({clubId:v,empfaenger:d.empfaenger||empfaengerFor(v)})}/>`}</div>`)}
+          ${fieldRow('Betreff',inp('titel'))}
+          ${fieldRow(isA?'Angebotsdatum':'Rechnungsdatum',inp('datum','date'))}
+          ${isA?fieldRow('Gültig bis',inp('gueltigBis','date')):fieldRow('Fällig am',inp('faellig','date'))}
+          ${!isA&&fieldRow('Leistungszeitraum',inp('leistung'))}
+          ${fieldRow('Umsatzsteuer %',html`<input className="inp" type="number" disabled=${ro||firma().kleinunternehmer} value=${firma().kleinunternehmer?0:(d.mwst??19)} onChange=${e=>u({mwst:Number(e.target.value)})}/>`)}
+        </div></div>
+        <div className="card"><div className="cb" style=${{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:16}}>
+          ${fieldRow('Empfänger (Anschrift)',html`<textarea className="area" style=${{minHeight:96}} disabled=${ro} value=${d.empfaenger||''} onChange=${e=>u({empfaenger:e.target.value})}></textarea>`)}
+          ${fieldRow('Anrede',html`<textarea className="area" style=${{minHeight:96}} disabled=${ro} value=${d.anrede||''} onChange=${e=>u({anrede:e.target.value})}></textarea>`)}
+        </div></div>
+        <div className="card"><div className="ch"><h3>Positionen</h3></div><div className="cb" style=${{paddingTop:0}}><${PosEditor} d=${d} col=${col} id=${id} ro=${ro}/></div></div>
+        <div className="card"><div className="cb" style=${{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:16}}>
+          ${fieldRow('Einleitung (leer = Standardtext)',html`<textarea className="area" disabled=${ro} value=${d.einleitung||''} placeholder=${isA?'vielen Dank für das Gespräch. Gerne bieten wir Ihnen folgende Leistungen an:':'vielen Dank für Ihren Auftrag. Für unsere Leistungen berechnen wir Ihnen:'} onChange=${e=>u({einleitung:e.target.value})}></textarea>`)}
+          ${fieldRow('Schlusstext (leer = Standardtext)',html`<textarea className="area" disabled=${ro} value=${d.schluss||''} placeholder=${isA?'Dieses Angebot gilt bis … Wir freuen uns auf die Zusammenarbeit.':'Bitte überweisen Sie den Betrag bis zum … Verwendungszweck: Rechnungsnummer.'} onChange=${e=>u({schluss:e.target.value})}></textarea>`)}
+        </div></div>
+      </div>
+      <div style=${{display:'flex',flexDirection:'column',gap:16}}>
+        <div className="card"><div className="cb">
+          <div className="kv"><span>Summe netto</span><b>${eur2(net)}</b></div>
+          <div className="kv"><span>${firma().kleinunternehmer?'Keine USt (§ 19 UStG)':'Umsatzsteuer '+(d.mwst??19)+' %'}</span><b>${eur2(tax)}</b></div>
+          <div className="kv" style=${{borderTop:'1px solid var(--border)',marginTop:6,paddingTop:10,fontSize:16}}><span style=${{color:'var(--text)'}}>Brutto</span><b>${eur2(gr)}</b></div>
+          ${c&&html`<a className="btn g sm" style=${{marginTop:10,paddingLeft:0}} href=${'#club-'+encodeURIComponent(d.clubId)}>Zum Club: ${short(c.name)}</a>`}
+          ${!isA&&d.status==='gestellt'&&html`<div className="xs muted" style=${{marginTop:8}}>${d.faellig<today()?html`<b style=${{color:'var(--red)'}}>Seit ${-dDiff(d.faellig,today())} Tagen überfällig.</b>`:'Fällig '+fRel(d.faellig)+'.'}${(d.mahnungen||[]).length?' '+(d.mahnungen.length)+' Erinnerung(en) erstellt.':''}</div>`}
+        </div></div>
+        <div className="card"><div className="ch"><h3>Aktionen</h3></div><div className="cb" style=${{display:'flex',flexDirection:'column',gap:8,alignItems:'flex-start'}}>
+          ${isA&&html`<button className="btn sm" type="button" onClick=${newVersion}>Neue Version anlegen</button><button className="btn sm" type="button" onClick=${()=>newRechnung({clubId:d.clubId,angebotId:id,titel:d.titel,positionen:(d.positionen||[]).filter(p=>p.einheit!=='Monat')})}>In Rechnung übernehmen</button>`}
+          ${!isA&&d.status==='gestellt'&&html`<a className="btn sm" href=${pdf+'&mahnung=1'} target="_blank" rel="noopener" onClick=${remind}>Zahlungserinnerung</a><button className="btn sm" type="button" onClick=${storno}>Stornieren</button>`}
+          ${(isA?d.status==='entwurf':d.status==='entwurf')&&html`<button className="btn g sm" type="button" style=${{color:'var(--red)',paddingLeft:0}} onClick=${remove}>Löschen</button>`}
+          ${isA&&d.grund&&html`<div className="xs muted">Grund: ${d.grund}</div>`}
+        </div></div>
+        <div className="card"><div className="ch"><h3>Verlauf</h3></div><div className="cb">${[...(d.verlauf||[])].reverse().map((e,i)=>html`<div key=${i} className="xs" style=${{padding:'4px 0',borderTop:i?'1px solid var(--border2)':'0'}}><b>${e.text}</b><div className="faint">${(PEOPLE[e.who]||{n:''}).n.split(' ')[0]} · ${fDT(e.t)}</div></div>`)}${!(d.verlauf||[]).length&&html`<div className="xs faint">Angelegt ${d.angelegt?fDT(d.angelegt):''}</div>`}</div></div>
+      </div>
+    </div></div>`;
+}
+function ClubFinance({id}){const as=angebote().filter(a=>a.clubId===id),rs=rechnungen().filter(r=>r.clubId===id),ab=abos().filter(a=>a.clubId===id);
+  return html`<div className="card"><div className="ch"><h3>Finanzen</h3><div className="act"><button className="btn g sm" type="button" onClick=${()=>newAngebot({clubId:id})}>+ Angebot</button><button className="btn g sm" type="button" onClick=${()=>newRechnung({clubId:id})}>+ Rechnung</button></div></div>
+    ${as.map(a=>html`<a className="lrow" key=${a.id} href=${'#angebot-'+a.id}><span className="t sm">${a.nr} · ${a.titel||'Angebot'}</span><span className="xs">${eur(Math.round(sumNet(a)))}</span><${DocPill} s=${aStat(a)}/></a>`)}
+    ${rs.map(r=>html`<a className="lrow" key=${r.id} href=${'#rechnung-'+r.id}><span className="t sm">${r.nr||'Entwurf'} · ${r.titel||'Rechnung'}</span><span className="xs">${eur(Math.round(gross(r)))}</span><${DocPill} s=${rStat(r)}/></a>`)}
+    ${ab.map(a=>html`<div tabIndex="0" className="lrow" key=${a.id} onClick=${()=>editAbo(a.id)}><span className="t sm">Abo · ${a.titel}</span><span className="xs">${eur(a.betrag)}/Monat</span><span className="pill" style=${{background:(a.status||'aktiv')==='aktiv'?'#008A4E':'#6B747C'}}>${(a.status||'aktiv')==='aktiv'?'Aktiv':a.status==='pausiert'?'Pausiert':'Beendet'}</span></div>`)}
+    ${!as.length&&!rs.length&&!ab.length&&html`<div className="empty" style=${{padding:16}}>Noch keine Angebote oder Rechnungen. <button type="button" className="linkb" style=${{color:'var(--link)'}} onClick=${()=>editAbo(null,{clubId:id})}>Abo anlegen</button></div>`}
+    ${(as.length||rs.length)&&!ab.length?html`<div style=${{padding:'4px 16px 12px'}}><button type="button" className="btn g sm" style=${{paddingLeft:0}} onClick=${()=>editAbo(null,{clubId:id})}>+ Pflege-Abo</button></div>`:''}
+  </div>`}
+
 /* ---------- Ziele ---------- */
 function editGoals(){U.modal={title:'Ziele',fields:[{k:'jahresziel',l:'Umsatzziel pro Jahr (€)',type:'number',v:S.settings.jahresziel},{k:'kontakteZiel',l:'Kontakte pro Woche',type:'number',v:S.settings.kontakteZiel}],onOk:o=>{const d={jahresziel:Number(o.jahresziel)||0,kontakteZiel:Number(o.kontakteZiel)||0};put('settings','main',{...S.settings,...d});toast('Ziele gespeichert')}};notify()}
 
@@ -1134,7 +1325,9 @@ function editMs(pid,i){const p=S.projects.get(pid);const arr=[...(p.meilensteine
 /* ---------- Befehlspalette ---------- */
 function Palette(){const [q,setQ]=useState('');const [sel,setSel]=useState(0);const close=()=>{U.pal=false;notify()};
   const ql=q.trim().toLowerCase();const items=[];const add=(s,l,r,run,ic)=>items.push({s,l,r,run,ic});
-  [['Startseite','#start','home'],['Meine Aufgaben','#aufgaben','tasks'],['Clubs','#clubs','clubs'],['Deals','#deals','deals'],['Projekte','#projekte','proj']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Gehe zu',x[0],'',()=>go(x[1]),x[2]));
+  [['Startseite','#start','home'],['Meine Aufgaben','#aufgaben','tasks'],['Clubs','#clubs','clubs'],['Deals','#deals','deals'],['Finanzen','#finanzen','euro'],['Projekte','#projekte','proj']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Gehe zu',x[0],'',()=>go(x[1]),x[2]));
+  [['Neues Angebot',()=>newAngebot(),'note'],['Neue Rechnung',()=>newRechnung(),'euro']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Anlegen',x[0],'',x[1],x[2]));
+  if(ql){[...angebote().map(a=>({...a,_t:'angebot'})),...rechnungen().map(r=>({...r,_t:'rechnung'}))].filter(x=>[x.nr,x.titel,clubName(x.clubId)].join(' ').toLowerCase().includes(ql)).slice(0,6).forEach(x=>add('Belege',(x.nr||'Entwurf')+' · '+clubName(x.clubId),x._t==='angebot'?'Angebot':'Rechnung',()=>go('#'+x._t+'-'+x.id),x._t==='angebot'?'note':'euro'))}
   [['Ziele ändern',editGoals,'target']].filter(x=>ql&&'ziele ändern umsatz'.includes(ql)).forEach(x=>add('Einstellungen',x[0],'',x[1],x[2]));
   [['Dunkelmodus',()=>setTheme('dark'),'moon'],['Hellmodus',()=>setTheme('light'),'sun'],['Darstellung wie System',()=>setTheme('system'),'monitor']].filter(x=>ql&&(x[0].toLowerCase().includes(ql)||'dunkel hell modus theme darstellung'.includes(ql))).forEach(x=>add('Darstellung',x[0],'',x[1],x[2]));
   [['Club anlegen',newClub],['Projekt anlegen',newProj]].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Anlegen',x[0],'',x[1],'plus'));

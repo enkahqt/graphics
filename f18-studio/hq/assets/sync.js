@@ -2,7 +2,7 @@
    Stellt dieselbe Schnittstelle bereit, die die App erwartet (collection/doc, onSnapshot, set/update/delete). */
 (function () {
   'use strict';
-  var COLS = ['clubs', 'projects', 'tasks', 'settings'];
+  var COLS = ['clubs', 'projects', 'tasks', 'settings', 'angebote', 'rechnungen', 'abos'];
   var cache = {}; COLS.forEach(function (c) { cache[c] = new Map(); });
   var rev = 0, ready = false, pending = 0, dirty = new Set(), online = true, failed = false;
   var colSubs = {}, docSubs = {};

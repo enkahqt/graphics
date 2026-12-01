@@ -49,6 +49,11 @@ try {
         echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         exit;
     }
+    // --- Belegnummern
+    if ($a === 'nextnr' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        out(['nr' => hq_next_number((string)($in['type'] ?? 'A'))]);
+    }
     // --- Sicherungen auf dem Server (nur Admins)
     if ($a === 'backups') {
         if (!hq_is_admin()) out(['error' => 'Nur Admins.'], 403);
