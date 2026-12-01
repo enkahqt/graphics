@@ -14,3 +14,11 @@ Logos und Daten der Clubs nicht ins Repository legen (öffentlich).
 ## Variante 3 (noch moderner)
 
 `python3 render_v3.py club.json osm.xml lageplan.svg logo.png qr.svg out.pdf`: Club-Farbe (`farbe` im JSON), Ergebnisfelder als Kästchen auf getöntem Feld, Rückseite mit Karte im Panel und großen Kennzahlen.
+
+## Drei Layouts, per Los verteilt
+
+`python3 scorekarte.py club.json osm.xml logo.png qr.svg out.pdf` lost eines der drei Layouts aus (`klassisch`, `modern`, `editorial` = Variante 3), passt die Kartengröße an und speichert die Wahl als `"layout"` im Club-JSON. Beim nächsten Druck bekommt der Club wieder dasselbe Design.
+
+- Fest wählen: `--layout modern`
+- Neu losen: `--neu` (oder `--layout zufall`)
+- Nummern im Lageplan setzen: `--oben 12`, `--links 5,8` usw. werden an `lageplan.py` weitergereicht.
