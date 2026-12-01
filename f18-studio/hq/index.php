@@ -86,16 +86,19 @@ $boot = '<script>window.HQ_USER=' . json_encode($user) . ';window.HQ_TOKEN=' . j
 echo str_replace('<!--HQ_BOOT-->', $boot, $html);
 
 function page(string $title, string $body): void {
-    $logo = @file_get_contents(__DIR__ . '/assets/logo.svg') ?: '';
-    echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · F18 HQ</title>'
+    $logo = str_replace('fill="#141816"', 'fill="currentColor"', @file_get_contents(__DIR__ . '/assets/logo.svg') ?: '');
+    echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . h($title) . ' · F18 HQ</title><script>try{var t=localStorage.getItem("f18hq-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>'
        . '<link rel="icon" href="assets/logo.svg"><style>@font-face{font-family:Figtree;src:url(assets/figtree-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}'
-       . '*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F5F6F8;font:15px/1.5 Figtree,system-ui,sans-serif;color:#1D2724;padding:16px}'
-       . '.box{width:100%;max-width:400px;background:#fff;border:1px solid #E4E7EB;border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.08);padding:32px}'
-       . '.lg{display:flex;align-items:center;gap:12px;margin-bottom:22px}.lg svg{width:40px;height:40px}.lg b{font-size:18px;display:block}.lg small{color:#8B9592}'
-       . 'h1{font-size:22px;margin:0 0 14px}label{display:block;font-size:13px;font-weight:500;color:#5D6965;margin-bottom:14px}'
-       . 'input,select{display:block;width:100%;margin-top:5px;height:42px;border:1px solid #E4E7EB;border-radius:8px;padding:0 12px;font:inherit;color:inherit;background:#fff}'
+       . ':root{--bg:#F5F6F8;--sf:#fff;--bd:#E4E7EB;--tx:#1D2724;--t2:#5D6965;--t3:#8B9592;color-scheme:light}'
+       . '@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0F1412;--sf:#181E1C;--bd:#2C3532;--tx:#E6EBE9;--t2:#A2AEA9;--t3:#76827D;color-scheme:dark}}'
+       . ':root[data-theme=dark]{--bg:#0F1412;--sf:#181E1C;--bd:#2C3532;--tx:#E6EBE9;--t2:#A2AEA9;--t3:#76827D;color-scheme:dark}'
+       . '*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);font:15px/1.5 Figtree,system-ui,sans-serif;color:var(--tx);padding:16px}'
+       . '.box{width:100%;max-width:400px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.08);padding:32px}'
+       . '.lg{display:flex;align-items:center;gap:12px;margin-bottom:22px}.lg svg{width:40px;height:40px;color:var(--tx)}.lg b{font-size:18px;display:block}.lg small{color:var(--t3)}'
+       . 'h1{font-size:22px;margin:0 0 14px}label{display:block;font-size:13px;font-weight:500;color:var(--t2);margin-bottom:14px}'
+       . 'input,select{display:block;width:100%;margin-top:5px;height:42px;border:1px solid var(--bd);border-radius:8px;padding:0 12px;font:inherit;color:inherit;background:var(--sf)}'
        . 'input:focus,select:focus{outline:0;border-color:#579BFC;box-shadow:0 0 0 3px rgba(87,155,252,.18)}'
        . 'button{width:100%;height:44px;border:0;border-radius:8px;background:#1E5E4B;color:#fff;font:600 15px Figtree,system-ui,sans-serif;cursor:pointer;margin-top:6px}button:hover{background:#174C3C}'
-       . '.err{background:#FDECEE;color:#9B1C2E;border-radius:8px;padding:10px 12px;font-size:14px}.m{color:#5D6965;font-size:14px}</style></head><body><main class="box">'
+       . '.err{background:#FDECEE;color:#9B1C2E;border-radius:8px;padding:10px 12px;font-size:14px}.m{color:var(--t2);font-size:14px}</style></head><body><main class="box">'
        . '<div class="lg">' . $logo . '<div><b>F18 Studio</b><small>HQ</small></div></div><h1>' . h($title) . '</h1>' . $body . '</main></body></html>';
 }
