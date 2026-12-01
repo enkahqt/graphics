@@ -66,3 +66,12 @@ Pakete: `php-fpm php-sqlite3`. SSL: `certbot --nginx -d hq.f18studio.de`. Der Or
 - Daten liegen als JSON-Dokumente in SQLite (`docs`: Sammlung, ID, Inhalt, Revision).
 - Die App fragt alle 4 Sekunden nach Änderungen; Dina und Nico sehen Änderungen des anderen also fast sofort.
 - Anmeldung mit Sitzungs-Cookie (HttpOnly, SameSite), Passwörter als bcrypt-Hash, Sperre nach 8 Fehlversuchen für 15 Minuten, Schreibzugriffe mit Token gegen fremde Seiten geschützt.
+
+## Rechnungen, GoBD und E-Rechnung
+
+- **Festschreibung:** „Rechnung stellen“ vergibt serverseitig die fortlaufende Nummer, friert Inhalt und Firmendaten ein, erzeugt das PDF mit eingebetteter **ZUGFeRD/Factur-X-Datei (EN 16931, PDF/A-3)** und legt beides mit SHA-256-Prüfsumme im Archiv ab. Danach ist die Rechnung gesperrt; Korrektur nur per **Stornorechnung**.
+- **Gesendete Angebote** und **Zahlungserinnerungen** werden ebenfalls als PDF archiviert.
+- **Änderungsprotokoll** (`audit`) und **Archiv** (`archiv`) sind per Datenbank-Trigger gegen Ändern und Löschen geschützt.
+- **Exporte:** Finanzen → Archiv: Rechnungsausgangsbuch (CSV) und Archiv-Export (TAR mit PDFs, XMLs, Index, Protokoll) für Steuerberater und Aufbewahrung.
+- **Bibliotheken:** `dompdf/dompdf` (PDF) und `horstoeko/zugferd` (E-Rechnung) werden per Composer installiert (`composer install --no-dev`); auf dem VPS erledigt das der Dienst `deps` in `deploy/docker-compose.yml`.
+- **Verfahrensdokumentation:** Entwurf in `VERFAHRENSDOKUMENTATION.md`.

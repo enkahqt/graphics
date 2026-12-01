@@ -15,14 +15,28 @@ services:
         rm -rf /tmp/r; mkdir -p /tmp/r;
         curl -fsSL https://codeload.github.com/enkahqt/graphics/tar.gz/refs/heads/claude/peaceful-archimedes-v7rrql
         | tar -xz -C /tmp/r --strip-components=3 --wildcards '*/f18-studio/hq/*';
-        rm -rf /tmp/r/deploy /code/* /code/.htaccess /code/.gitignore;
+        rm -rf /code/* /code/.htaccess /code/.gitignore;
         cp -a /tmp/r/. /code/; chown -R 33:33 /code; echo FETCH_OK
+  deps:
+    image: composer:2
+    restart: "no"
+    depends_on:
+      fetch: {condition: service_completed_successfully}
+    volumes: [code:/code, composer-cache:/tmp/composer-cache]
+    environment:
+      COMPOSER_CACHE_DIR: /tmp/composer-cache
+    command:
+      - sh
+      - -c
+      - >-
+        cd /code && composer install --no-dev --prefer-dist --no-interaction --no-progress
+        --ignore-platform-req=ext-zip --ignore-platform-req=ext-gd && chown -R 33:33 /code/vendor && echo DEPS_OK
   hq:
     image: php:8.3-apache
     container_name: f18-hq
     restart: unless-stopped
     depends_on:
-      fetch: {condition: service_completed_successfully}
+      deps: {condition: service_completed_successfully}
     environment:
       HQ_DATEN_ORDNER: /var/hqdata
       HQ_EINRICHTUNGS_CODE: ${HQ_CODE}
@@ -42,6 +56,7 @@ services:
 volumes:
   code: {}
   data: {}
+  composer-cache: {}
 networks:
   proxy:
     external: true

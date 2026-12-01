@@ -47,6 +47,14 @@ function hq_db(): PDO {
         $pdo->exec("UPDATE users SET color = '#B8975A' WHERE id = 'dina' AND color IS NULL");
     }
     $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email)');
+    // GoBD: unveränderbares Änderungsprotokoll und Beleg-Archiv (nur Einfügen, kein Ändern oder Löschen)
+    $pdo->exec('CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, t TEXT NOT NULL, user TEXT, col TEXT NOT NULL, docid TEXT NOT NULL, mode TEXT NOT NULL, rev INTEGER, data TEXT)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS audit_doc ON audit(col, docid)');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS archiv (id INTEGER PRIMARY KEY AUTOINCREMENT, t TEXT NOT NULL, user TEXT, art TEXT NOT NULL, col TEXT NOT NULL, docid TEXT NOT NULL, nr TEXT, datei TEXT NOT NULL, sha256 TEXT NOT NULL, xmldatei TEXT, xmlsha256 TEXT, json TEXT NOT NULL)');
+    foreach (['audit', 'archiv'] as $tb) {
+        $pdo->exec("CREATE TRIGGER IF NOT EXISTS {$tb}_no_update BEFORE UPDATE ON $tb BEGIN SELECT RAISE(ABORT, 'GoBD: Eintraege sind unveraenderbar'); END");
+        $pdo->exec("CREATE TRIGGER IF NOT EXISTS {$tb}_no_delete BEFORE DELETE ON $tb BEGIN SELECT RAISE(ABORT, 'GoBD: Eintraege sind unveraenderbar'); END");
+    }
     return $pdo;
 }
 
@@ -171,44 +179,86 @@ function hq_merge(array $a, array $b): array {
 
 function hq_valid_id(string $s): bool { return (bool)preg_match('/^[A-Za-z0-9_\-.~:@+]{1,200}$/', $s) && $s !== '.' && $s !== '..'; }
 
-function hq_put(string $col, string $id, ?array $data, string $mode, string $by): int {
+// Regeln für festgeschriebene Belege (GoBD): gestellte Rechnungen und gesendete Angebote sind nicht mehr änderbar.
+const HQ_RECHNUNG_FREI = ['bezahltAm', 'zahlungsNotiz'];
+const HQ_ANGEBOT_FREI = ['grund', 'angenommenAm', 'abgelehntAm'];
+const HQ_SERVER_FELDER = ['nr', 'firma', 'summen', 'archivId', 'gestelltAm', 'gestelltVon', 'stornoId', 'stornoNr', 'gesendetAm', 'archivIds'];
+
+function hq_fin_guard(string $col, string $mode, ?array $cur, ?array $data): void {
+    if (!in_array($col, ['rechnungen', 'angebote'], true)) return;
+    $st = $cur['status'] ?? null;
+    $locked = $cur !== null && $st !== null && $st !== 'entwurf';
+    $field = $mode === 'push' ? (string)($data['field'] ?? '') : '';
+    if ($mode === 'push') {
+        if ($locked && !in_array($field, ['verlauf'], true)) throw new RuntimeException('locked');
+        if (isset($data['also']) && is_array($data['also'])) { foreach (array_keys($data['also']) as $k) if (in_array($k, HQ_SERVER_FELDER, true) || $k === 'status' || $locked) throw new RuntimeException('locked'); }
+        return;
+    }
+    if ($mode === 'delete') { if ($locked) throw new RuntimeException('locked'); return; }
+    $data = $data ?? [];
+    foreach (HQ_SERVER_FELDER as $k) {
+        if ($k === 'nr' && $col === 'angebote' && !$locked && (!$cur || empty($cur['nr']))) continue; // Angebotsnummer wird beim Anlegen vergeben
+        if (array_key_exists($k, $data) && (!$cur || ($cur[$k] ?? null) !== $data[$k])) throw new RuntimeException('locked');
+    }
+    if (!$locked) {
+        // Entwürfe: frei bearbeitbar, aber festschreiben geht nur über den Server
+        if (isset($data['status']) && $data['status'] !== 'entwurf') throw new RuntimeException('locked');
+        if ($mode === 'set' && $cur !== null && $st !== null && $st !== 'entwurf') throw new RuntimeException('locked');
+        return;
+    }
+    if ($mode === 'set') throw new RuntimeException('locked');
+    if ($col === 'rechnungen') {
+        foreach ($data as $k => $v) {
+            if ($k === 'status') { $ok = ($st === 'gestellt' && $v === 'bezahlt') || ($st === 'bezahlt' && $v === 'gestellt') || $v === $st; if (!$ok) throw new RuntimeException('locked'); continue; }
+            if (!in_array($k, HQ_RECHNUNG_FREI, true)) throw new RuntimeException('locked');
+        }
+    } else {
+        foreach ($data as $k => $v) {
+            if ($k === 'status') { $ok = ($st === 'gesendet' && in_array($v, ['angenommen', 'abgelehnt'], true)) || $v === $st; if (!$ok) throw new RuntimeException('locked'); continue; }
+            if (!in_array($k, HQ_ANGEBOT_FREI, true)) throw new RuntimeException('locked');
+        }
+    }
+}
+
+// Schreibt ein Dokument innerhalb einer laufenden Transaktion; jede Änderung landet zusätzlich im unveränderbaren Protokoll.
+function hq_put_tx(PDO $db, string $col, string $id, ?array $data, string $mode, string $by, bool $internal = false): int {
+    $s = $db->prepare('SELECT data, deleted FROM docs WHERE col = ? AND id = ?');
+    $s->execute([$col, $id]);
+    $row = $s->fetch();
+    $cur = ($row && !$row['deleted']) ? (json_decode((string)$row['data'], true) ?: []) : null;
+    if (!$internal) hq_fin_guard($col, $mode, $cur, $data);
+    if ($mode === 'push') {
+        // Eintrag an eine Liste anhängen (z. B. Verlauf, Updates) – ohne dass gleichzeitige Einträge verloren gehen
+        if ($cur === null) throw new RuntimeException('not_found');
+        $field = (string)($data['field'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9_]{1,40}$/', $field)) throw new RuntimeException('bad_field');
+        $list = (isset($cur[$field]) && is_array($cur[$field]) && array_is_list($cur[$field])) ? $cur[$field] : [];
+        $list[] = $data['item'] ?? null;
+        $max = (int)($data['max'] ?? 300);
+        if ($max > 0 && count($list) > $max) $list = array_slice($list, -$max);
+        $new = $cur; $new[$field] = $list;
+        if (isset($data['also']) && is_array($data['also'])) $new = hq_merge($new, $data['also']);
+        $data = $new;
+    } elseif ($mode === 'update') {
+        $data = hq_merge($cur ?? [], $data ?? []);
+    }
+    $rev = hq_rev_next($db);
+    $json = $mode === 'delete' ? null : json_encode($data ?? new stdClass(), JSON_UNESCAPED_UNICODE);
+    if ($json !== null && strlen($json) > 262144) throw new RuntimeException('too_large');
+    $now = gmdate('c');
+    $db->prepare('INSERT INTO docs (col, id, data, rev, deleted, updated, by_user) VALUES (?, ?, ?, ?, ?, ?, ?)
+                  ON CONFLICT(col, id) DO UPDATE SET data = excluded.data, rev = excluded.rev, deleted = excluded.deleted, updated = excluded.updated, by_user = excluded.by_user')
+       ->execute([$col, $id, $json, $rev, $mode === 'delete' ? 1 : 0, $now, $by]);
+    $db->prepare('INSERT INTO audit (t, user, col, docid, mode, rev, data) VALUES (?, ?, ?, ?, ?, ?, ?)')
+       ->execute([$now, $by, $col, $id, $mode, $rev, $json]);
+    return $rev;
+}
+
+function hq_put(string $col, string $id, ?array $data, string $mode, string $by, bool $internal = false): int {
     $db = hq_db();
     $db->beginTransaction();
-    try {
-        $cur = null;
-        if ($mode === 'push') {
-            // Eintrag an eine Liste anhängen (z. B. Verlauf, Updates) – ohne dass gleichzeitige Einträge verloren gehen
-            $s = $db->prepare('SELECT data, deleted FROM docs WHERE col = ? AND id = ?');
-            $s->execute([$col, $id]);
-            $row = $s->fetch();
-            if (!$row || $row['deleted']) throw new RuntimeException('not_found');
-            $cur = json_decode((string)$row['data'], true) ?: [];
-            $field = (string)($data['field'] ?? '');
-            if (!preg_match('/^[A-Za-z0-9_]{1,40}$/', $field)) throw new RuntimeException('bad_field');
-            $list = (isset($cur[$field]) && is_array($cur[$field]) && array_is_list($cur[$field])) ? $cur[$field] : [];
-            $list[] = $data['item'] ?? null;
-            $max = (int)($data['max'] ?? 300);
-            if ($max > 0 && count($list) > $max) $list = array_slice($list, -$max);
-            $cur[$field] = $list;
-            if (isset($data['also']) && is_array($data['also'])) $cur = hq_merge($cur, $data['also']);
-            $data = $cur;
-        }
-        if ($mode === 'update') {
-            $s = $db->prepare('SELECT data, deleted FROM docs WHERE col = ? AND id = ?');
-            $s->execute([$col, $id]);
-            $row = $s->fetch();
-            if ($row && !$row['deleted']) $cur = json_decode((string)$row['data'], true) ?: [];
-            $data = hq_merge($cur ?? [], $data ?? []);
-        }
-        $rev = hq_rev_next($db);
-        $json = $mode === 'delete' ? null : json_encode($data ?? new stdClass(), JSON_UNESCAPED_UNICODE);
-        if ($json !== null && strlen($json) > 262144) throw new RuntimeException('too_large');
-        $db->prepare('INSERT INTO docs (col, id, data, rev, deleted, updated, by_user) VALUES (?, ?, ?, ?, ?, ?, ?)
-                      ON CONFLICT(col, id) DO UPDATE SET data = excluded.data, rev = excluded.rev, deleted = excluded.deleted, updated = excluded.updated, by_user = excluded.by_user')
-           ->execute([$col, $id, $json, $rev, $mode === 'delete' ? 1 : 0, gmdate('c'), $by]);
-        $db->commit();
-        return $rev;
-    } catch (Throwable $e) { $db->rollBack(); throw $e; }
+    try { $rev = hq_put_tx($db, $col, $id, $data, $mode, $by, $internal); $db->commit(); return $rev; }
+    catch (Throwable $e) { $db->rollBack(); throw $e; }
 }
 
 function hq_import_file(string $file): int {
@@ -218,7 +268,7 @@ function hq_import_file(string $file): int {
     foreach (HQ_COLS as $col) {
         foreach (($j[$col] ?? []) as $id => $data) {
             if (!hq_valid_id((string)$id) || !is_array($data)) continue;
-            hq_put($col, (string)$id, $data, 'set', 'import');
+            hq_put($col, (string)$id, $data, 'set', 'import', true);
             $n++;
         }
     }
@@ -245,26 +295,32 @@ function hq_daily_backup(): void {
     $db->prepare("INSERT INTO meta (k, v) VALUES ('last_backup', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")->execute([$today]);
     $dir = hq_backup_dir();
     @file_put_contents($dir . '/hq-' . $today . '.json', json_encode(hq_export_array(), JSON_UNESCAPED_UNICODE), LOCK_EX);
+    if (date('d') === '01' || !glob($dir . '/monatlich/hq-' . date('Y-m') . '*.json')) {
+        // Monatssicherung: wird nie automatisch gelöscht (Aufbewahrung)
+        @mkdir($dir . '/monatlich', 0750, true);
+        @copy($dir . '/hq-' . $today . '.json', $dir . '/monatlich/hq-' . $today . '.json');
+    }
     $files = glob($dir . '/hq-*.json') ?: [];
     sort($files);
     foreach (array_slice($files, 0, max(0, count($files) - 30)) as $f) @unlink($f);
 }
 
 // Fortlaufende Nummer je Art und Jahr vergeben (A = Angebot, R = Rechnung), z. B. R-2026-001
-function hq_next_number(string $type): string {
+function hq_next_number_tx(PDO $db, string $type, ?string $year = null): string {
     $type = $type === 'R' ? 'R' : 'A';
-    $y = date('Y');
+    $y = $year ?: date('Y');
+    $k = 'nr_' . $type . '_' . $y;
+    $db->prepare("INSERT OR IGNORE INTO meta (k, v) VALUES (?, '0')")->execute([$k]);
+    $db->prepare('UPDATE meta SET v = CAST(v AS INTEGER) + 1 WHERE k = ?')->execute([$k]);
+    $s = $db->prepare('SELECT v FROM meta WHERE k = ?'); $s->execute([$k]);
+    return $type . '-' . $y . '-' . str_pad((string)(int)$s->fetchColumn(), 3, '0', STR_PAD_LEFT);
+}
+
+function hq_next_number(string $type): string {
     $db = hq_db();
     $db->beginTransaction();
-    try {
-        $k = 'nr_' . $type . '_' . $y;
-        $db->prepare("INSERT OR IGNORE INTO meta (k, v) VALUES (?, '0')")->execute([$k]);
-        $db->prepare('UPDATE meta SET v = CAST(v AS INTEGER) + 1 WHERE k = ?')->execute([$k]);
-        $s = $db->prepare('SELECT v FROM meta WHERE k = ?'); $s->execute([$k]);
-        $n = (int)$s->fetchColumn();
-        $db->commit();
-    } catch (Throwable $e) { $db->rollBack(); throw $e; }
-    return $type . '-' . $y . '-' . str_pad((string)$n, 3, '0', STR_PAD_LEFT);
+    try { $nr = hq_next_number_tx($db, $type); $db->commit(); return $nr; }
+    catch (Throwable $e) { $db->rollBack(); throw $e; }
 }
 
 function hq_doc(string $col, string $id): ?array {

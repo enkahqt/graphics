@@ -473,7 +473,7 @@ tr:hover .cname .pv{opacity:1}
 <div id="root"><div style="padding:40px;font-family:system-ui;color:#5D6965">F18 HQ wird geladen …</div></div>
 
 <!--HQ_BOOT-->
-<script src="assets/sync.js?v=6"></script>
+<script src="assets/sync.js?v=7"></script>
 <script src="assets/react.min.js"></script>
 <script src="assets/react-dom.min.js"></script>
 <script src="assets/htm.min.js"></script>
@@ -952,7 +952,7 @@ function ClubRec({r}){
           <div className="prop"><label>Prio</label><${StatusCell} opts=${PRIO} value=${c.prio||''} onChange=${v=>upd('clubs',id,{prio:v})} label="Prio"/></div>
           <div className="prop"><label>Wiedervorlage</label><${DateCell} value=${c.wiedervorlage} onChange=${v=>upd('clubs',id,{wiedervorlage:v})}/></div>
           <div className="prop"><label>Verantwortlich</label><div style=${{display:'flex',alignItems:'center',gap:6}}><${PersonCell} value=${c.owner||''} onChange=${v=>upd('clubs',id,{owner:v})}/><span className="sm">${(PEOPLE[c.owner]||{}).n||'Niemand'}</span></div></div>
-          <${Prop} c=${c} id=${id} k="kontakt" l="Ansprechpartner"/><${Prop} c=${c} id=${id} k="persoenlich" l="Kennt jemanden"/><${Prop} c=${c} id=${id} k="telefon" l="Telefon"/><${Prop} c=${c} id=${id} k="email" l="E-Mail"/><${Prop} c=${c} id=${id} k="website" l="Website"/><${Prop} c=${c} id=${id} k="ort" l="Ort"/><${Prop} c=${c} id=${id} k="km" l="Entfernung (km)"/>
+          <${Prop} c=${c} id=${id} k="kontakt" l="Ansprechpartner"/><${Prop} c=${c} id=${id} k="persoenlich" l="Kennt jemanden"/><${Prop} c=${c} id=${id} k="telefon" l="Telefon"/><${Prop} c=${c} id=${id} k="email" l="E-Mail"/><${Prop} c=${c} id=${id} k="website" l="Website"/><${Prop} c=${c} id=${id} k="strasse" l="Straße (für Rechnungen)"/><${Prop} c=${c} id=${id} k="plz" l="PLZ"/><${Prop} c=${c} id=${id} k="ort" l="Ort"/><${Prop} c=${c} id=${id} k="rechnungEmail" l="E-Mail für Rechnungen"/><${Prop} c=${c} id=${id} k="km" l="Entfernung (km)"/>
           <div className="prop"><label>Welle</label><${RelCell} value=${c.reihenfolge||null} items=${['Dezember','Januar','Februar','März'].map(x=>({v:x,l:x}))} onChange=${v=>upd('clubs',id,{reihenfolge:v||''})}/></div>
           <div className="prop"><label>Kanal</label><${RelCell} value=${c.kanal||null} items=${['Scorekarte','Telefon','Besuch','Brief + Plakat','Empfehlung'].map(x=>({v:x,l:x}))} onChange=${v=>upd('clubs',id,{kanal:v||''})}/></div></div>`}
         </div>
@@ -1113,7 +1113,7 @@ const sumNet=d=>Math.round((d.positionen||[]).reduce((s,p)=>s+(Number(p.menge)||
 const taxOf=d=>firma().kleinunternehmer?0:Math.round(sumNet(d)*(d.mwst??19))/100;
 const gross=d=>Math.round((sumNet(d)+taxOf(d))*100)/100;
 const AST=[{k:'entwurf',l:'Entwurf',c:'#6B747C'},{k:'gesendet',l:'Gesendet',c:'#2F7BE0'},{k:'angenommen',l:'Angenommen',c:'#008A4E'},{k:'abgelehnt',l:'Abgelehnt',c:'#D13550'}];
-const RST=[{k:'entwurf',l:'Entwurf',c:'#6B747C'},{k:'gestellt',l:'Offen',c:'#2F7BE0'},{k:'bezahlt',l:'Bezahlt',c:'#008A4E'},{k:'storniert',l:'Storniert',c:'#9AA1A8'}];
+const RST=[{k:'entwurf',l:'Entwurf',c:'#6B747C'},{k:'gestellt',l:'Offen',c:'#2F7BE0'},{k:'bezahlt',l:'Bezahlt',c:'#008A4E'},{k:'storniert',l:'Storniert',c:'#9AA1A8'},{k:'storno',l:'Stornorechnung',c:'#8B44C7'}];
 const aStat=a=>a.status==='gesendet'&&a.gueltigBis&&a.gueltigBis<today()?{k:'abgelaufen',l:'Abgelaufen',c:'#C76E00'}:(AST.find(x=>x.k===(a.status||'entwurf'))||AST[0]);
 const rStat=r=>r.status==='gestellt'&&r.faellig&&r.faellig<today()?{k:'ueberfaellig',l:'Überfällig',c:'#D13550'}:(RST.find(x=>x.k===(r.status||'entwurf'))||RST[0]);
 const VORLAGEN=[{titel:'Paket A · Club',text:'Neuer Auftritt mit allen Seiten wie im Entwurf, dazu ein halber Shooting-Tag',menge:1,einheit:'pauschal',preis:6900},{titel:'Paket B · Club + Saison',text:'Neuer Auftritt mit allen Seiten, ganzer Shooting-Tag und Luftbilder per Drohne',menge:1,einheit:'pauschal',preis:7900},{titel:'Pflege',text:'F18 Cockpit, Hosting, Sicherheit und Änderungen',menge:1,einheit:'Monat',preis:149},{titel:'Pflege Plus',text:'Wie Pflege, dazu 4 Grafiken pro Monat und Jahresgespräch',menge:1,einheit:'Monat',preis:299},{titel:'Zusatzwunsch',text:'',menge:1,einheit:'Std.',preis:95},{titel:'Freie Position',text:'',menge:1,einheit:'Stk.',preis:0}];
@@ -1124,14 +1124,15 @@ const clubName=id=>{const c=id&&S.clubs.get(id);return c?short(c.name):'Ohne Clu
 const addMonths=(s,n)=>{const d=pD(s);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
 const IV={monat:{l:'monatlich',m:1},quartal:{l:'vierteljährlich',m:3},jahr:{l:'jährlich',m:12}};
 const mrr=()=>abos().filter(a=>(a.status||'aktiv')==='aktiv').reduce((s,a)=>s+(Number(a.betrag)||0),0);
-function empfaengerFor(cid){const c=cid&&S.clubs.get(cid);if(!c)return '';const k=String(c.kontakt||'').replace(/^.*?[–:]\s*/,'').trim();return [c.name,k?'z. Hd. '+k:'',c.ort||''].filter(Boolean).join('\n')}
+function empfFor(cid){const c=cid&&S.clubs.get(cid);if(!c)return {name:'',zusatz:'',strasse:'',plz:'',ort:'',land:'DE',email:'',ustid:'',leitweg:''};const k=String(c.kontakt||'').replace(/^.*?[–:]\s*/,'').trim();return {name:c.name||'',zusatz:k?'z. Hd. '+k:'',strasse:c.strasse||'',plz:c.plz||'',ort:c.ort||'',land:'DE',email:c.rechnungEmail||c.email||'',ustid:c.ustid||'',leitweg:''}}
+function empfOf(d){if(d.empf)return {land:'DE',...d.empf};const l=String(d.empfaenger||'').split('\n').map(x=>x.trim()).filter(Boolean);return {name:l[0]||'',zusatz:l[1]||'',strasse:'',plz:'',ort:l[l.length-1]||'',land:'DE',email:'',ustid:'',leitweg:''}}
 async function newAngebot(ctx={}){let nr='';try{nr=(await api('nextnr',{type:'A'})).nr}catch(e){showErr(e);return}
-  const id='a-'+uid();const f=firma();put('angebote',id,{nr,status:'entwurf',version:1,clubId:ctx.clubId||null,projektId:ctx.projektId||null,datum:today(),gueltigBis:addDays(today(),21),titel:ctx.titel||'',empfaenger:empfaengerFor(ctx.clubId),anrede:'Sehr geehrte Damen und Herren,',positionen:ctx.positionen||[],mwst:19,angelegt:new Date().toISOString(),von:ME,verlauf:[]});go('#angebot-'+id)}
-function newRechnung(ctx={}){const id='r-'+uid();const f=firma();put('rechnungen',id,{nr:'',status:'entwurf',clubId:ctx.clubId||null,projektId:ctx.projektId||null,angebotId:ctx.angebotId||null,aboId:ctx.aboId||null,datum:today(),faellig:addDays(today(),Number(f.zahlungsziel)||14),leistung:ctx.leistung||'',titel:ctx.titel||'',empfaenger:empfaengerFor(ctx.clubId),anrede:'Sehr geehrte Damen und Herren,',positionen:ctx.positionen||[],mwst:19,angelegt:new Date().toISOString(),von:ME,verlauf:[]});go('#rechnung-'+id);return id}
+  const id='a-'+uid();const f=firma();put('angebote',id,{nr,status:'entwurf',version:1,clubId:ctx.clubId||null,projektId:ctx.projektId||null,datum:today(),gueltigBis:addDays(today(),21),titel:ctx.titel||'',empf:empfFor(ctx.clubId),anrede:'Sehr geehrte Damen und Herren,',positionen:ctx.positionen||[],mwst:19,angelegt:new Date().toISOString(),von:ME,verlauf:[]});go('#angebot-'+id)}
+function newRechnung(ctx={}){const id='r-'+uid();const f=firma();put('rechnungen',id,{status:'entwurf',art:'rechnung',clubId:ctx.clubId||null,projektId:ctx.projektId||null,angebotId:ctx.angebotId||null,aboId:ctx.aboId||null,datum:today(),faellig:addDays(today(),Number(f.zahlungsziel)||14),leistungsdatum:ctx.leistungVon?null:today(),leistungVon:ctx.leistungVon||null,leistungBis:ctx.leistungBis||null,titel:ctx.titel||'',empf:ctx.empf||empfFor(ctx.clubId),anrede:'Sehr geehrte Damen und Herren,',positionen:ctx.positionen||[],mwst:19,angelegt:new Date().toISOString(),von:ME,verlauf:[]});go('#rechnung-'+id);return id}
 const docLog=(col,id,text)=>pushTo(col,id,'verlauf',{t:new Date().toISOString(),who:ME,text});
 function aboInvoice(a){const n=(IV[a.intervall]||IV.monat).m;const start=a.naechste||a.start||today();const end=addDays(addMonths(start,n),-1);
   const leistung=fDY(start).replace(/ /g,' ')+' – '+fDY(end);
-  newRechnung({clubId:a.clubId,aboId:a.id,titel:a.titel+' · '+leistung,leistung:pD(start).toLocaleDateString('de-DE')+' – '+pD(end).toLocaleDateString('de-DE'),positionen:[{titel:a.titel,text:'Leistungszeitraum '+pD(start).toLocaleDateString('de-DE')+' bis '+pD(end).toLocaleDateString('de-DE'),menge:n,einheit:'Monat',preis:Number(a.betrag)||0}]});
+  newRechnung({clubId:a.clubId,aboId:a.id,titel:a.titel+' · '+leistung,leistungVon:start,leistungBis:end,positionen:[{titel:a.titel,text:'Leistungszeitraum '+pD(start).toLocaleDateString('de-DE')+' bis '+pD(end).toLocaleDateString('de-DE'),menge:n,einheit:'Monat',preis:Number(a.betrag)||0}]});
   upd('abos',a.id,{naechste:addMonths(start,n),letzteRechnung:today()});toast('Rechnungsentwurf angelegt, nächste Abrechnung am '+fD(addMonths(start,n)))}
 function editAbo(id,ctx={}){const a=id?S.abos.get(id):{titel:'Pflege',betrag:149,intervall:'monat',start:addMonths(today(),1).slice(0,8)+'01',status:'aktiv',clubId:ctx.clubId||''};
   U.modal={title:id?'Abo bearbeiten':'Neues Abo',fields:[{k:'clubId',l:'Club',type:'select',v:a.clubId||'',options:[['','– bitte wählen –'],...clubItems().map(c=>[c.v,c.l])]},{k:'titel',l:'Leistung',type:'select',v:a.titel,options:[['Pflege','Pflege (149 €)'],['Pflege Plus','Pflege Plus (299 €)'],['Hosting','Hosting'],['Sonstiges','Sonstiges']]},{k:'betrag',l:'Betrag pro Monat (netto, €)',type:'number',v:a.betrag},{k:'intervall',l:'Abrechnung',type:'select',v:a.intervall||'monat',options:Object.entries(IV).map(([k,x])=>[k,x.l])},{k:'start',l:'Beginn',type:'date',v:a.start},{k:'naechste',l:'Nächste Abrechnung ab',type:'date',v:a.naechste||a.start},{k:'status',l:'Status',type:'select',v:a.status||'aktiv',options:[['aktiv','Aktiv'],['pausiert','Pausiert'],['beendet','Beendet']]}],
@@ -1153,7 +1154,7 @@ function Finanzen(){
   const offA=as.filter(a=>a.status==='gesendet'&&!(a.gueltigBis<today()));
   const faelligAbos=ab.filter(a=>(a.status||'aktiv')==='aktiv'&&a.naechste&&a.naechste<=addDays(today(),7));
   const f=firma();const missing=!f.iban||!f.telefon;
-  const T=[['uebersicht','Übersicht','overview'],['angebote','Angebote','note'],['rechnungen','Rechnungen','euro'],['abos','Abos','clock'],['firma','Firmendaten','folder']];
+  const T=[['uebersicht','Übersicht','overview'],['angebote','Angebote','note'],['rechnungen','Rechnungen','euro'],['abos','Abos','clock'],['archiv','Archiv','status'],['firma','Firmendaten','folder']];
   return html`<div>
     <div className="ph"><div><h1>Finanzen</h1><div className="muted sm" style=${{marginTop:2}}>Angebote, Rechnungen und Pflege-Abos</div></div><div className="r"><button className="btn" type="button" onClick=${()=>newAngebot()}><${I} n="plus" s=${16}/>Angebot</button><button className="btn p" type="button" onClick=${()=>newRechnung()}><${I} n="plus" s=${16}/>Rechnung</button></div></div>
     ${missing&&tab!=='firma'&&html`<div className="banner">Für Rechnungen fehlen noch ${!f.iban?'IBAN':''}${!f.iban&&!f.telefon?' und ':''}${!f.telefon?'Telefon':''}. <button type="button" className="btn sm" style=${{marginLeft:8}} onClick=${()=>setTab('firma')}>Firmendaten ergänzen</button></div>`}
@@ -1181,12 +1182,12 @@ function Finanzen(){
         <span className="cav" style=${{background:hashC(clubName(a.clubId))}}>${initials(clubName(a.clubId))}</span>
         <div style=${{flex:1,minWidth:0}}><div style=${{fontWeight:600}}>${clubName(a.clubId)}</div><div className="xs faint">${a.titel} · ${IV[a.intervall||'monat'].l} · seit ${fDY(a.start)}${(a.status||'aktiv')==='aktiv'?' · nächste Abrechnung '+fD(a.naechste):' · '+(a.status==='pausiert'?'pausiert':'beendet')}</div></div>
         <b className="sm">${eur(a.betrag)}/Monat</b>${(a.status||'aktiv')==='aktiv'&&html`<button type="button" className="btn sm" onClick=${e=>{e.stopPropagation();aboInvoice(a)}}>Rechnung</button>`}</div>`)}${!ab.length&&html`<div className="empty">Noch keine Abos.</div>`}</div>`
-    :html`<${FirmaForm}/>`}
+    :tab==='archiv'?html`<${ArchivList}/>`:html`<${FirmaForm}/>`}
   </div>`;
 }
 function FirmaForm(){const [v,setV]=useState(()=>firma());
   const F=[['name','Firmenname'],['zusatz','Zusatz unter dem Logo'],['inhaber','Inhaber / Rechtsform'],['kontakt','Ansprechpartner auf Belegen'],['strasse','Straße'],['plzort','PLZ und Ort'],['telefon','Telefon'],['email','E-Mail'],['web','Website'],['steuernummer','Steuernummer'],['ustid','USt-IdNr.'],['bank','Bank'],['iban','IBAN'],['bic','BIC'],['zahlungsziel','Zahlungsziel (Tage)']];
-  return html`<form className="card" onSubmit=${e=>{e.preventDefault();put('settings','firma',{...v,zahlungsziel:Number(v.zahlungsziel)||14});toast('Firmendaten gespeichert')}}><div className="ch"><h3>Firmendaten für Angebote und Rechnungen</h3></div>
+  return html`<form className="card" onSubmit=${e=>{e.preventDefault();put('settings','firma',{...v,zahlungsziel:Number(v.zahlungsziel)||14});toast('Firmendaten gespeichert')}}><div className="ch"><h3>Firmendaten für Angebote und Rechnungen</h3><span className="xs faint">Pflicht für Rechnungen: Name, Straße, PLZ/Ort, IBAN, Steuernummer oder USt-IdNr. Änderungen gelten nur für neue Belege.</span></div>
     <div className="cb" style=${{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))',gap:'12px 16px'}}>${F.map(([k,l])=>html`<label key=${k} className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4}}>${l}<input className="inp" value=${v[k]??''} onInput=${e=>setV({...v,[k]:e.target.value})}/></label>`)}
       <label className="sm" style=${{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked=${!!v.kleinunternehmer} onChange=${e=>setV({...v,kleinunternehmer:e.target.checked})}/>Kleinunternehmer (keine Umsatzsteuer, § 19 UStG)</label></div>
     <div style=${{padding:'0 16px 16px',display:'flex',justifyContent:'flex-end'}}><button className="btn p" type="submit">Speichern</button></div></form>`}
@@ -1206,27 +1207,27 @@ function PosEditor({d,col,id,ro}){const pos=d.positionen||[];const setPos=p=>upd
 function DocView({r}){
   const typ=r.v;const col=typ==='angebot'?'angebote':'rechnungen';const id=r.id;const d0=S[col].get(id);
   if(!d0)return html`<div className="empty">${S.loaded?'Beleg nicht gefunden.':'Wird geladen …'} <a href="#finanzen" style=${{color:'var(--link)'}}>Zu den Finanzen</a></div>`;
-  const d={id,...d0};const isA=typ==='angebot';const s=isA?aStat(d):rStat(d);const ro=!isA&&d.status!=='entwurf'||isA&&['angenommen','abgelehnt'].includes(d.status);
+  const d={id,...d0};const isA=typ==='angebot';const s=isA?aStat(d):rStat(d);const ro=(d.status||'entwurf')!=='entwurf';const e=empfOf(d);const setE=x=>u({empf:{...e,...x}});
   const u=x=>upd(col,id,x);const c=d.clubId&&S.clubs.get(d.clubId);const net=sumNet(d),tax=taxOf(d),gr=gross(d);
   const fieldRow=(l,el)=>html`<label className="sm muted" style=${{display:'flex',flexDirection:'column',gap:4,minWidth:0}}>${l}${el}</label>`;
   const inp=(k,type='text')=>html`<input className="inp" type=${type} disabled=${ro} value=${d[k]||''} onChange=${e=>u({[k]:e.target.value})}/>`;
-  const send=()=>{u({status:'gesendet',gesendetAm:today()});docLog(col,id,'Als gesendet markiert');if(d.clubId){const cc=S.clubs.get(d.clubId);if(cc&&['offen','kontaktiert','termin'].includes(cc.phase||'offen'))setPhase(d.clubId,'angebot');upd('clubs',d.clubId,{wert:net,angebotBis:d.gueltigBis,paket:d.titel||(d.positionen&&d.positionen[0]&&d.positionen[0].titel)||'Angebot'});logEv(d.clubId,'mail','Angebot '+d.nr+' gesendet ('+eur(net)+' netto)')}toast('Angebot als gesendet markiert')};
+  const send=async()=>{let r;try{r=await api('angebot_senden',{id})}catch(err){showErr(err);return}const net2=r.netto??net;if(d.clubId){const cc=S.clubs.get(d.clubId);if(cc&&['offen','kontaktiert','termin'].includes(cc.phase||'offen'))setPhase(d.clubId,'angebot');upd('clubs',d.clubId,{wert:net2,angebotBis:d.gueltigBis,paket:d.titel||(d.positionen&&d.positionen[0]&&d.positionen[0].titel)||'Angebot'});logEv(d.clubId,'mail','Angebot '+d.nr+' gesendet ('+eur(net2)+' netto)')}toast('Angebot festgeschrieben und archiviert')};
   const accept=()=>{u({status:'angenommen',angenommenAm:today()});docLog(col,id,'Angenommen');if(d.clubId){setPhase(d.clubId,'auftrag');upd('clubs',d.clubId,{wert:net});logEv(d.clubId,'notiz','Angebot '+d.nr+' angenommen')}
     const once=(d.positionen||[]).filter(p=>p.einheit!=='Monat'),monthly=(d.positionen||[]).filter(p=>p.einheit==='Monat');
-    U.modal={title:'Angebot angenommen 🎉'.replace(' 🎉',''),info:'Wie geht es weiter? Du kannst direkt eine Rechnung (z. B. Anzahlung) und das Pflege-Abo anlegen.',ok:'Rechnung anlegen',onOk:()=>{newRechnung({clubId:d.clubId,angebotId:id,titel:d.titel,positionen:once.length?once:d.positionen})},danger:monthly.length?'Pflege-Abo anlegen':null,onDanger:()=>{const m=monthly[0];put('abos','ab-'+uid(),{clubId:d.clubId,titel:/plus/i.test(m.titel)?'Pflege Plus':'Pflege',betrag:Number(m.preis)||0,intervall:'monat',start:addMonths(today(),1).slice(0,8)+'01',naechste:addMonths(today(),1).slice(0,8)+'01',status:'aktiv',angebotId:id,angelegt:new Date().toISOString()});toast('Pflege-Abo angelegt')}};notify()};
+    U.modal={title:'Angebot angenommen 🎉'.replace(' 🎉',''),info:'Wie geht es weiter? Du kannst direkt eine Rechnung (z. B. Anzahlung) und das Pflege-Abo anlegen.',ok:'Rechnung anlegen',onOk:()=>{newRechnung({clubId:d.clubId,angebotId:id,titel:d.titel,empf:e,positionen:once.length?once:d.positionen})},danger:monthly.length?'Pflege-Abo anlegen':null,onDanger:()=>{const m=monthly[0];put('abos','ab-'+uid(),{clubId:d.clubId,titel:/plus/i.test(m.titel)?'Pflege Plus':'Pflege',betrag:Number(m.preis)||0,intervall:'monat',start:addMonths(today(),1).slice(0,8)+'01',naechste:addMonths(today(),1).slice(0,8)+'01',status:'aktiv',angebotId:id,angelegt:new Date().toISOString()});toast('Pflege-Abo angelegt')}};notify()};
   const reject=()=>{U.modal={title:'Angebot abgelehnt',fields:[{k:'grund',l:'Grund (optional)',type:'textarea'},{k:'verloren',l:'Club auf „Kein Interesse“ setzen',type:'check',v:false}],ok:'Speichern',onOk:o=>{u({status:'abgelehnt',grund:o.grund||''});docLog(col,id,'Abgelehnt'+(o.grund?': '+o.grund:''));if(d.clubId){logEv(d.clubId,'notiz','Angebot '+d.nr+' abgelehnt'+(o.grund?': '+o.grund:''));if(o.verloren)setPhase(d.clubId,'verloren')}}};notify()};
-  const newVersion=async()=>{let nr='';try{nr=(await api('nextnr',{type:'A'})).nr}catch(e){showErr(e);return}const nid='a-'+uid();const {id:_,verlauf,status,gesendetAm,angenommenAm,grund,...rest}=d;put('angebote',nid,{...rest,nr,status:'entwurf',version:(d.version||1)+1,vorgaenger:id,datum:today(),gueltigBis:addDays(today(),21),verlauf:[],angelegt:new Date().toISOString(),von:ME});go('#angebot-'+nid)};
-  const finalize=()=>{if(!(d.positionen||[]).length){toast('Bitte zuerst Positionen hinzufügen.');return}if(!d.empfaenger){toast('Bitte einen Empfänger eintragen.');return}
-    U.modal={title:'Rechnung stellen?',info:'Die Rechnung bekommt eine fortlaufende Nummer und kann danach nicht mehr geändert werden (nur noch storniert).',ok:'Rechnung stellen',onOk:async()=>{try{const {nr}=await api('nextnr',{type:'R'});const dat=today();u({nr,status:'gestellt',datum:dat,faellig:addDays(dat,Number(firma().zahlungsziel)||14),gestelltAm:dat});docLog(col,id,'Rechnung '+nr+' gestellt');if(d.clubId)logEv(d.clubId,'notiz','Rechnung '+nr+' gestellt ('+eur2(gr)+')');toast('Rechnung '+nr+' gestellt')}catch(e){showErr(e)}}};notify()};
+  const newVersion=async()=>{let nr='';try{nr=(await api('nextnr',{type:'A'})).nr}catch(e){showErr(e);return}const nid='a-'+uid();const {id:_,verlauf,status,gesendetAm,angenommenAm,grund,firma:_f,summen,archivId,...rest}=d;put('angebote',nid,{...rest,nr,status:'entwurf',version:(d.version||1)+1,vorgaenger:id,datum:today(),gueltigBis:addDays(today(),21),verlauf:[],angelegt:new Date().toISOString(),von:ME});go('#angebot-'+nid)};
+  const finalize=()=>{if(!(d.positionen||[]).length){toast('Bitte zuerst Positionen hinzufügen.');return}if(!e.name||!e.strasse||!e.plz||!e.ort){toast('Bitte die vollständige Anschrift des Empfängers eintragen.');return}
+    U.modal={title:'Rechnung stellen?',info:'Die Rechnung bekommt die nächste fortlaufende Nummer, wird als PDF mit eingebetteter E-Rechnung (ZUGFeRD) erzeugt und unveränderbar archiviert. Danach kann sie nicht mehr geändert, sondern nur noch storniert werden.',ok:'Rechnung stellen',onOk:async()=>{try{const r=await api('rechnung_stellen',{id});if(d.clubId)logEv(d.clubId,'notiz','Rechnung '+r.nr+' gestellt ('+eur2(gr)+')');toast('Rechnung '+r.nr+' gestellt und archiviert')}catch(err){showErr(err)}}};notify()};
   const paid=()=>{U.modal={title:'Zahlung erfasst',fields:[{k:'bezahltAm',l:'Bezahlt am',type:'date',v:today()}],ok:'Als bezahlt markieren',onOk:o=>{u({status:'bezahlt',bezahltAm:o.bezahltAm||today()});docLog(col,id,'Bezahlt am '+fDY(o.bezahltAm||today()));if(d.clubId)logEv(d.clubId,'notiz','Rechnung '+d.nr+' bezahlt')}};notify()};
-  const storno=()=>{U.modal={title:'Rechnung stornieren?',info:'Die Rechnung bleibt mit ihrer Nummer erhalten und wird als storniert markiert.',ok:'Stornieren',onOk:()=>{u({status:'storniert',storniertAm:today()});docLog(col,id,'Storniert')}};notify()};
-  const remind=()=>{pushTo(col,id,'mahnungen',{t:new Date().toISOString(),who:ME});docLog(col,id,'Zahlungserinnerung erstellt')};
+  const storno=()=>{U.modal={title:'Rechnung stornieren?',info:'Es wird eine Stornorechnung mit eigener Nummer erstellt, die diese Rechnung vollständig ausgleicht. Beide bleiben unverändert im Archiv.',fields:[{k:'grund',l:'Grund (erscheint auf der Stornorechnung, optional)'}],ok:'Stornorechnung erstellen',onOk:async o=>{try{const r=await api('rechnung_storno',{id,grund:o.grund||''});if(d.clubId)logEv(d.clubId,'notiz','Rechnung '+d.nr+' storniert ('+r.nr+')');toast('Stornorechnung '+r.nr+' erstellt');go('#rechnung-'+r.stornoId)}catch(err){showErr(err)}}};notify()};
+  const remind=async()=>{const w=window.open('about:blank','_blank');try{const r=await api('mahnung',{id});toast('Zahlungserinnerung erstellt und archiviert');if(w)w.location='doc.php?archiv='+r.archivId;else location.href='doc.php?archiv='+r.archivId}catch(err){if(w)w.close();showErr(err)}};
   const remove=()=>{U.modal={title:(isA?'Angebot':'Rechnungsentwurf')+' löschen?',ok:'Löschen',onOk:()=>{const k={...d0};del(col,id);go('#finanzen');toast('Gelöscht',{l:'Rückgängig',f:()=>put(col,id,k)})}};notify()};
-  const pdf='doc.php?typ='+typ+'&id='+encodeURIComponent(id);
+  const pdf=d.archivId?'doc.php?archiv='+d.archivId:'doc.php?typ='+typ+'&id='+encodeURIComponent(id);
   return html`<div>
     <div style=${{marginBottom:12,display:'flex',alignItems:'center',gap:8}}><a href="#finanzen" className="btn g sm" style=${{paddingLeft:4}}><${I} n="left" s=${16}/>Finanzen</a></div>
-    <div className="ph"><div><div className="muted sm">${isA?'Angebot':'Rechnung'}${d.version>1?' · Version '+d.version:''}</div><h1>${d.nr||'Rechnungsentwurf'} <span style=${{verticalAlign:'middle'}}><${DocPill} s=${s}/></span></h1></div>
-      <div className="r"><a className="btn" href=${pdf} target="_blank" rel="noopener"><${I} n="eye" s=${16}/>PDF ansehen</a>
+    <div className="ph"><div><div className="muted sm">${isA?'Angebot':d.art==='storno'?'Stornorechnung':'Rechnung'}${d.version>1?' · Version '+d.version:''}</div><h1>${d.nr||'Rechnungsentwurf'} <span style=${{verticalAlign:'middle'}}><${DocPill} s=${s}/></span></h1></div>
+      <div className="r"><a className="btn" href=${pdf} target="_blank" rel="noopener"><${I} n="eye" s=${16}/>${d.archivId?'PDF (Original)':'Vorschau'}</a>${d.archivId&&!isA&&html`<a className="btn" href=${'doc.php?archiv='+d.archivId+'&xml=1'}><${I} n="note" s=${16}/>E-Rechnung (XML)</a>`}
         ${isA&&d.status==='entwurf'&&html`<button className="btn p" type="button" onClick=${send}>Als gesendet markieren</button>`}
         ${isA&&d.status==='gesendet'&&html`<button className="btn p" type="button" onClick=${accept}>Angenommen</button><button className="btn" type="button" onClick=${reject}>Abgelehnt</button>`}
         ${!isA&&d.status==='entwurf'&&html`<button className="btn p" type="button" onClick=${finalize}>Rechnung stellen</button>`}
@@ -1235,16 +1236,24 @@ function DocView({r}){
     <div className="rec" style=${{gridTemplateColumns:'minmax(0,1fr) 320px'}}>
       <div style=${{display:'flex',flexDirection:'column',gap:16,minWidth:0}}>
         <div className="card"><div className="cb" style=${{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))',gap:'12px 16px'}}>
-          ${fieldRow('Club',html`<div className="inp" style=${{display:'flex',alignItems:'center',padding:0,overflow:'hidden'}}>${ro?html`<span style=${{padding:'0 10px'}}>${clubName(d.clubId)}</span>`:html`<${RelCell} value=${d.clubId||null} items=${clubItems()} placeholder="Club wählen" onChange=${v=>u({clubId:v,empfaenger:d.empfaenger||empfaengerFor(v)})}/>`}</div>`)}
+          ${fieldRow('Club',html`<div className="inp" style=${{display:'flex',alignItems:'center',padding:0,overflow:'hidden'}}>${ro?html`<span style=${{padding:'0 10px'}}>${clubName(d.clubId)}</span>`:html`<${RelCell} value=${d.clubId||null} items=${clubItems()} placeholder="Club wählen" onChange=${v=>u({clubId:v,empf:e.name?e:empfFor(v)})}/>`}</div>`)}
           ${fieldRow('Betreff',inp('titel'))}
           ${fieldRow(isA?'Angebotsdatum':'Rechnungsdatum',inp('datum','date'))}
           ${isA?fieldRow('Gültig bis',inp('gueltigBis','date')):fieldRow('Fällig am',inp('faellig','date'))}
-          ${!isA&&fieldRow('Leistungszeitraum',inp('leistung'))}
+          ${!isA&&fieldRow('Leistungsdatum',html`<input className="inp" type="date" disabled=${ro||!!d.leistungVon} value=${d.leistungsdatum||''} onChange=${ev=>u({leistungsdatum:ev.target.value||null})}/>`)}
+          ${!isA&&fieldRow('oder Zeitraum von',inp('leistungVon','date'))}
+          ${!isA&&fieldRow('bis',inp('leistungBis','date'))}
           ${fieldRow('Umsatzsteuer %',html`<input className="inp" type="number" disabled=${ro||firma().kleinunternehmer} value=${firma().kleinunternehmer?0:(d.mwst??19)} onChange=${e=>u({mwst:Number(e.target.value)})}/>`)}
         </div></div>
         <div className="card"><div className="cb" style=${{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:16}}>
-          ${fieldRow('Empfänger (Anschrift)',html`<textarea className="area" style=${{minHeight:96}} disabled=${ro} value=${d.empfaenger||''} onChange=${e=>u({empfaenger:e.target.value})}></textarea>`)}
-          ${fieldRow('Anrede',html`<textarea className="area" style=${{minHeight:96}} disabled=${ro} value=${d.anrede||''} onChange=${e=>u({anrede:e.target.value})}></textarea>`)}
+          <div style=${{display:'flex',flexDirection:'column',gap:10,minWidth:0}}><div className="sec" style=${{margin:0}}>Empfänger</div>
+            ${[['name','Name / Firma'],['zusatz','Zusatz (z. Hd.)'],['strasse','Straße und Hausnummer']].map(([k,l])=>html`<input key=${k} className="inp" placeholder=${l} aria-label=${l} disabled=${ro} value=${e[k]||''} onChange=${ev=>setE({[k]:ev.target.value})}/>`)}
+            <div style=${{display:'grid',gridTemplateColumns:'90px minmax(0,1fr) 60px',gap:8}}><input className="inp" placeholder="PLZ" aria-label="PLZ" disabled=${ro} value=${e.plz||''} onChange=${ev=>setE({plz:ev.target.value})}/><input className="inp" placeholder="Ort" aria-label="Ort" disabled=${ro} value=${e.ort||''} onChange=${ev=>setE({ort:ev.target.value})}/><input className="inp" placeholder="Land" aria-label="Land (ISO)" disabled=${ro} value=${e.land||'DE'} onChange=${ev=>setE({land:ev.target.value.toUpperCase().slice(0,2)})}/></div></div>
+          <div style=${{display:'flex',flexDirection:'column',gap:10,minWidth:0}}><div className="sec" style=${{margin:0}}>Für die E-Rechnung (optional)</div>
+            <input className="inp" placeholder="E-Mail für Rechnungen" aria-label="E-Mail für Rechnungen" disabled=${ro} value=${e.email||''} onChange=${ev=>setE({email:ev.target.value})}/>
+            <input className="inp" placeholder="USt-IdNr. des Kunden" aria-label="USt-IdNr. des Kunden" disabled=${ro} value=${e.ustid||''} onChange=${ev=>setE({ustid:ev.target.value})}/>
+            <input className="inp" placeholder="Leitweg-ID / Bestellnummer des Kunden" aria-label="Leitweg-ID oder Bestellnummer" disabled=${ro} value=${e.leitweg||''} onChange=${ev=>setE({leitweg:ev.target.value})}/>
+            ${fieldRow('Anrede',html`<input className="inp" disabled=${ro} value=${d.anrede||''} onChange=${ev=>u({anrede:ev.target.value})}/>`)}</div>
         </div></div>
         <div className="card"><div className="ch"><h3>Positionen</h3></div><div className="cb" style=${{paddingTop:0}}><${PosEditor} d=${d} col=${col} id=${id} ro=${ro}/></div></div>
         <div className="card"><div className="cb" style=${{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:16}}>
@@ -1262,7 +1271,14 @@ function DocView({r}){
         </div></div>
         <div className="card"><div className="ch"><h3>Aktionen</h3></div><div className="cb" style=${{display:'flex',flexDirection:'column',gap:8,alignItems:'flex-start'}}>
           ${isA&&html`<button className="btn sm" type="button" onClick=${newVersion}>Neue Version anlegen</button><button className="btn sm" type="button" onClick=${()=>newRechnung({clubId:d.clubId,angebotId:id,titel:d.titel,positionen:(d.positionen||[]).filter(p=>p.einheit!=='Monat')})}>In Rechnung übernehmen</button>`}
-          ${!isA&&d.status==='gestellt'&&html`<a className="btn sm" href=${pdf+'&mahnung=1'} target="_blank" rel="noopener" onClick=${remind}>Zahlungserinnerung</a><button className="btn sm" type="button" onClick=${storno}>Stornieren</button>`}
+          ${!isA&&d.status==='gestellt'&&html`<button className="btn sm" type="button" onClick=${remind}>Zahlungserinnerung erstellen</button>`}
+          ${!isA&&['gestellt','bezahlt'].includes(d.status)&&d.art!=='storno'&&html`<button className="btn sm" type="button" onClick=${storno}>Stornieren</button>`}
+          ${!isA&&d.status==='bezahlt'&&html`<button className="btn g sm" type="button" style=${{paddingLeft:0}} onClick=${()=>{u({status:'gestellt',bezahltAm:null});docLog(col,id,'Zahlung zurückgenommen')}}>Zahlung zurücknehmen</button>`}
+          ${(d.mahnungen||[]).map((m,i)=>html`<a key=${i} className="xs" style=${{color:'var(--link)'}} href=${'doc.php?archiv='+m.archivId} target="_blank" rel="noopener">${m.stufe>1?m.stufe+'. ':''}Erinnerung vom ${fDY(m.t.slice(0,10))}</a>`)}
+          ${d.refId&&html`<a className="btn g sm" style=${{paddingLeft:0}} href=${'#rechnung-'+d.refId}>Zur ursprünglichen Rechnung ${d.refNr}</a>`}
+          ${d.stornoId&&html`<a className="btn g sm" style=${{paddingLeft:0}} href=${'#rechnung-'+d.stornoId}>Zur Stornorechnung ${d.stornoNr}</a>`}
+          ${d.archivId&&html`<div className="xs muted" style=${{display:'flex',gap:6,alignItems:'center'}}><${I} n="status" s=${14}/>Festgeschrieben und archiviert (GoBD)</div>`}
+          <${Protokoll} col=${col} id=${id}/>
           ${(isA?d.status==='entwurf':d.status==='entwurf')&&html`<button className="btn g sm" type="button" style=${{color:'var(--red)',paddingLeft:0}} onClick=${remove}>Löschen</button>`}
           ${isA&&d.grund&&html`<div className="xs muted">Grund: ${d.grund}</div>`}
         </div></div>
@@ -1270,6 +1286,24 @@ function DocView({r}){
       </div>
     </div></div>`;
 }
+function Protokoll({col,id}){const [list,setList]=useState(null);
+  if(list===null)return html`<button type="button" className="btn g sm" style=${{paddingLeft:0}} onClick=${()=>api('protokoll&col='+col+'&id='+encodeURIComponent(id)).then(j=>setList(j.protokoll||[]),showErr)}>Änderungsprotokoll anzeigen</button>`;
+  const ML={set:'gespeichert',update:'geändert',push:'Eintrag ergänzt',delete:'gelöscht'};
+  return html`<div style=${{width:'100%'}}><div className="xs" style=${{fontWeight:600,marginBottom:4}}>Änderungsprotokoll (unveränderbar)</div>${list.map(p=>html`<div key=${p.id} className="xs" style=${{padding:'3px 0',borderTop:'1px solid var(--border2)'}}>${fDT(p.t)} · ${(PEOPLE[p.user]||{n:p.user||'System'}).n.split(' ')[0]} · ${ML[p.mode]||p.mode}</div>`)}${!list.length&&html`<div className="xs faint">Keine Einträge.</div>`}</div>`}
+function ArchivList(){const [list,setList]=useState(null);
+  useEffect(()=>{api('archiv').then(j=>setList(j.archiv||[]),e=>{showErr(e);setList([])})},[]);
+  const AL={rechnung:'Rechnung',storno:'Stornorechnung',angebot:'Angebot',mahnung:'Zahlungserinnerung'};
+  return html`<div>
+    <div className="card" style=${{marginBottom:16}}><div className="cb" style=${{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+      <div style=${{flex:'1 1 320px',minWidth:0}} className="sm muted">Jeder gestellte, gesendete oder angemahnte Beleg liegt hier unveränderbar als PDF (Rechnungen mit eingebetteter E-Rechnung) mit SHA-256-Prüfsumme. Einträge können nicht geändert oder gelöscht werden. Aufbewahrung: Rechnungen 8 Jahre, Angebote/Schreiben 6 Jahre.</div>
+      <a className="btn" href="api.php?a=ausgangsbuch"><${I} n="table" s=${16}/>Rechnungsausgangsbuch (CSV)</a>
+      ${IS_ADMIN&&html`<a className="btn" href="api.php?a=archiv_export"><${I} n="folder" s=${16}/>Archiv exportieren</a>`}
+    </div></div>
+    <div className="card mlist">${list===null?html`<div className="empty">Wird geladen …</div>`:list.map(r=>html`<div className="mrow" key=${r.id} style=${{alignItems:'center',cursor:'default'}}>
+      <span className="cav" style=${{background:r.art==='angebot'?'#2F7BE0':r.art==='mahnung'?'#C76E00':r.art==='storno'?'#8B44C7':'#008A4E'}}><${I} n=${r.art==='angebot'?'note':'euro'} s=${16}/></span>
+      <div style=${{flex:1,minWidth:0}}><div style=${{fontWeight:600}}>${r.nr} · ${AL[r.art]||r.art}</div><div className="xs faint">${fDT(r.t)} · ${(PEOPLE[r.user]||{n:r.user||''}).n} · Archiv-Nr. ${r.id}</div></div>
+      <span className="pill" style=${{background:r.ok?'#008A4E':'#D13550'}} title=${'SHA-256 '+r.sha256}>${r.ok?'Prüfsumme ok':'Prüfung fehlgeschlagen'}</span>
+      <a className="btn sm" href=${'doc.php?archiv='+r.id} target="_blank" rel="noopener">PDF</a>${r.xml&&html`<a className="btn sm" href=${'doc.php?archiv='+r.id+'&xml=1'}>XML</a>`}</div>`)}${list&&!list.length&&html`<div className="empty">Noch keine archivierten Belege.</div>`}</div></div>`}
 function ClubFinance({id}){const as=angebote().filter(a=>a.clubId===id),rs=rechnungen().filter(r=>r.clubId===id),ab=abos().filter(a=>a.clubId===id);
   return html`<div className="card"><div className="ch"><h3>Finanzen</h3><div className="act"><button className="btn g sm" type="button" onClick=${()=>newAngebot({clubId:id})}>+ Angebot</button><button className="btn g sm" type="button" onClick=${()=>newRechnung({clubId:id})}>+ Rechnung</button></div></div>
     ${as.map(a=>html`<a className="lrow" key=${a.id} href=${'#angebot-'+a.id}><span className="t sm">${a.nr} · ${a.titel||'Angebot'}</span><span className="xs">${eur(Math.round(sumNet(a)))}</span><${DocPill} s=${aStat(a)}/></a>`)}

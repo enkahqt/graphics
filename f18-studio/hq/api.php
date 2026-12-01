@@ -3,6 +3,7 @@
 declare(strict_types=1);
 define('HQ', 1);
 require __DIR__ . '/lib.php';
+require __DIR__ . '/beleg.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -48,6 +49,137 @@ try {
         header('Content-Disposition: attachment; filename="f18-hq-sicherung-' . date('Y-m-d') . '.json"');
         echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         exit;
+    }
+    // --- GoBD: Belege festschreiben (alles in einer Transaktion: Nummer, PDF/ZUGFeRD, Archiv, Sperre)
+    if (in_array($a, ['rechnung_stellen', 'rechnung_storno', 'angebot_senden', 'mahnung'], true) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (!hq_pdf_ready()) out(['error' => 'Die PDF-Bibliothek ist auf dem Server noch nicht installiert. Bitte später erneut versuchen.'], 500);
+        $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        $id = (string)($in['id'] ?? '');
+        $col = $a === 'angebot_senden' ? 'angebote' : 'rechnungen';
+        $db = hq_db(); $written = [];
+        $fail = function (string $m) { throw new DomainException($m); };
+        $db->exec('BEGIN IMMEDIATE');
+        try {
+            $d = hq_valid_id($id) ? hq_doc($col, $id) : null;
+            if (!$d) $fail('Beleg nicht gefunden.');
+            $now = gmdate('c'); $today = date('Y-m-d');
+            $log = function (array &$doc, string $text) use ($now, $user) { $doc['verlauf'] = array_slice(array_merge(is_array($doc['verlauf'] ?? null) ? $doc['verlauf'] : [], [['t' => $now, 'who' => $user, 'text' => $text]]), -300); };
+            $res = ['ok' => true];
+            if ($a === 'rechnung_stellen') {
+                if (($d['status'] ?? 'entwurf') !== 'entwurf') $fail('Diese Rechnung ist bereits gestellt.');
+                $f = hq_firma(); if ($m = hq_check_firma($f)) $fail($m);
+                $e = hq_empf($d); if ($m = hq_check_recipient($e)) $fail($m);
+                if (empty($d['positionen'])) $fail('Bitte mindestens eine Position eintragen.');
+                $nr = hq_next_number_tx($db, 'R');
+                $d = array_merge($d, ['nr' => $nr, 'art' => 'rechnung', 'datum' => $today, 'faellig' => date('Y-m-d', strtotime('+' . ((int)$f['zahlungsziel'] ?: 14) . ' days')), 'status' => 'gestellt', 'gestelltAm' => $now, 'gestelltVon' => $user, 'firma' => $f, 'empf' => $e]);
+                if (empty($d['leistungVon']) && empty($d['leistungsdatum'])) $d['leistungsdatum'] = $today;
+                $d['summen'] = hq_summen($d, $f);
+                $xml = hq_zugferd_xml($d, $f, 'rechnung');
+                if ($errs = hq_zugferd_validate($xml)) $fail('Die E-Rechnung ist nicht gültig: ' . $errs[0]);
+                $pdf = hq_zugferd_pdf(hq_render_pdf(hq_beleg_html($d, $f, 'rechnung', ['zugferd' => true])), $xml);
+                $d['archivId'] = hq_archive_put($db, 'rechnung', 'rechnungen', $id, $nr, $d, $pdf, $xml, $user, $written);
+                $log($d, 'Rechnung ' . $nr . ' gestellt und unveränderbar archiviert (PDF mit ZUGFeRD)');
+                hq_put_tx($db, 'rechnungen', $id, $d, 'set', $user, true);
+                $res += ['nr' => $nr, 'archivId' => $d['archivId']];
+            }
+            if ($a === 'rechnung_storno') {
+                if (!in_array($d['status'] ?? '', ['gestellt', 'bezahlt'], true) || ($d['art'] ?? 'rechnung') === 'storno') $fail('Nur gestellte Rechnungen können storniert werden.');
+                $f = hq_firma(); if ($m = hq_check_firma($f)) $fail($m);
+                $sid = 'r-' . bin2hex(random_bytes(6));
+                $nr = hq_next_number_tx($db, 'R');
+                $neg = array_map(fn($p) => array_merge($p, ['menge' => -1 * (float)($p['menge'] ?? 0)]), $d['positionen'] ?? []);
+                $s = ['nr' => $nr, 'art' => 'storno', 'status' => 'storno', 'clubId' => $d['clubId'] ?? null, 'projektId' => $d['projektId'] ?? null, 'refId' => $id, 'refNr' => $d['nr'], 'refDatum' => $d['datum'],
+                      'datum' => $today, 'titel' => 'Storno zu ' . $d['nr'] . (!empty($d['titel']) ? ' · ' . $d['titel'] : ''), 'empf' => hq_empf($d), 'anrede' => $d['anrede'] ?? 'Sehr geehrte Damen und Herren,',
+                      'leistungVon' => $d['leistungVon'] ?? null, 'leistungBis' => $d['leistungBis'] ?? null, 'leistungsdatum' => $d['leistungsdatum'] ?? $d['datum'], 'positionen' => $neg, 'mwst' => $d['mwst'] ?? 19,
+                      'grund' => (string)($in['grund'] ?? ''), 'gestelltAm' => $now, 'gestelltVon' => $user, 'firma' => $f, 'angelegt' => $now, 'von' => $user, 'verlauf' => []];
+                if ($s['grund'] !== '') $s['einleitung'] = 'hiermit stornieren wir die Rechnung ' . $d['nr'] . ' vom ' . hq_dt($d['datum']) . ' vollständig. Grund: ' . $s['grund'];
+                $s['summen'] = hq_summen($s, $f);
+                $xml = hq_zugferd_xml($s, $f, 'storno');
+                if ($errs = hq_zugferd_validate($xml)) $fail('Die E-Rechnung ist nicht gültig: ' . $errs[0]);
+                $pdf = hq_zugferd_pdf(hq_render_pdf(hq_beleg_html($s, $f, 'storno', ['zugferd' => true])), $xml);
+                $s['archivId'] = hq_archive_put($db, 'storno', 'rechnungen', $sid, $nr, $s, $pdf, $xml, $user, $written);
+                $log($s, 'Stornorechnung ' . $nr . ' zu ' . $d['nr'] . ' gestellt und archiviert');
+                hq_put_tx($db, 'rechnungen', $sid, $s, 'set', $user, true);
+                $d['status'] = 'storniert'; $d['stornoId'] = $sid; $d['stornoNr'] = $nr; $d['storniertAm'] = $now;
+                $log($d, 'Storniert durch ' . $nr . ($s['grund'] !== '' ? ' (' . $s['grund'] . ')' : ''));
+                hq_put_tx($db, 'rechnungen', $id, $d, 'set', $user, true);
+                $res += ['nr' => $nr, 'stornoId' => $sid];
+            }
+            if ($a === 'angebot_senden') {
+                if (($d['status'] ?? 'entwurf') !== 'entwurf') $fail('Dieses Angebot wurde bereits gesendet.');
+                if (empty($d['positionen'])) $fail('Bitte mindestens eine Position eintragen.');
+                $f = hq_firma(); $e = hq_empf($d); if ($e['name'] === '') $fail('Bitte den Empfänger eintragen.');
+                if (empty($d['nr'])) $d['nr'] = hq_next_number_tx($db, 'A');
+                $d = array_merge($d, ['status' => 'gesendet', 'gesendetAm' => $today, 'firma' => $f, 'empf' => $e]);
+                $d['summen'] = hq_summen($d, $f);
+                $pdf = hq_render_pdf(hq_beleg_html($d, $f, 'angebot'));
+                $d['archivId'] = hq_archive_put($db, 'angebot', 'angebote', $id, (string)$d['nr'], $d, $pdf, null, $user, $written);
+                $log($d, 'Als gesendet markiert und archiviert');
+                hq_put_tx($db, 'angebote', $id, $d, 'set', $user, true);
+                $res += ['archivId' => $d['archivId'], 'netto' => $d['summen']['netto']];
+            }
+            if ($a === 'mahnung') {
+                if (($d['status'] ?? '') !== 'gestellt') $fail('Eine Zahlungserinnerung geht nur für offene Rechnungen.');
+                $f = is_array($d['firma'] ?? null) ? array_merge($d['firma'], array_intersect_key(hq_firma(), array_flip(['iban', 'bic', 'bank', 'telefon', 'email']))) : hq_firma();
+                $stufe = count(is_array($d['mahnungen'] ?? null) ? $d['mahnungen'] : []) + 1;
+                $pdf = hq_render_pdf(hq_beleg_html($d, $f, 'mahnung', ['stufe' => $stufe, 'datum' => $today]));
+                $aid = hq_archive_put($db, 'mahnung', 'rechnungen', $id, (string)$d['nr'], ['rechnung' => $d['nr'], 'stufe' => $stufe, 'datum' => $today], $pdf, null, $user, $written);
+                $d['mahnungen'] = array_merge(is_array($d['mahnungen'] ?? null) ? $d['mahnungen'] : [], [['t' => $now, 'who' => $user, 'stufe' => $stufe, 'archivId' => $aid]]);
+                $log($d, ($stufe > 1 ? $stufe . '. ' : '') . 'Zahlungserinnerung erstellt und archiviert');
+                hq_put_tx($db, 'rechnungen', $id, $d, 'set', $user, true);
+                $res += ['archivId' => $aid];
+            }
+            $db->exec('COMMIT');
+            out($res);
+        } catch (Throwable $e) {
+            $db->exec('ROLLBACK');
+            foreach ($written as $w) { @chmod($w, 0640); @unlink($w); }
+            if ($e instanceof DomainException) out(['error' => $e->getMessage()], 400);
+            error_log('F18 HQ Beleg: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+            out(['error' => 'Der Beleg konnte nicht erstellt werden (' . substr($e->getMessage(), 0, 160) . ').'], 500);
+        }
+    }
+    // --- Archiv, Ausgangsbuch, Änderungsprotokoll
+    if ($a === 'archiv') {
+        $rows = [];
+        foreach (hq_db()->query('SELECT id, t, user, art, col, docid, nr, datei, sha256, xmldatei, xmlsha256 FROM archiv ORDER BY id DESC') as $r) { $r['ok'] = hq_archive_check($r); unset($r['datei'], $r['xmldatei']); $r['xml'] = !empty($r['xmlsha256']); $rows[] = $r; }
+        out(['archiv' => $rows]);
+    }
+    if ($a === 'protokoll') {
+        $col = (string)($_GET['col'] ?? ''); $docid = (string)($_GET['id'] ?? '');
+        $s = hq_db()->prepare('SELECT id, t, user, mode, rev FROM audit WHERE col = ? AND docid = ? ORDER BY id DESC LIMIT 200');
+        $s->execute([$col, $docid]);
+        out(['protokoll' => $s->fetchAll()]);
+    }
+    if ($a === 'ausgangsbuch' || $a === 'archiv_export') {
+        $csv = function (array $rows): string { $o = "\xEF\xBB\xBF"; foreach ($rows as $r) $o .= implode(';', array_map(fn($v) => '"' . str_replace('"', '""', (string)$v) . '"', $r)) . "\r\n"; return $o; };
+        $buch = [['Nummer', 'Art', 'Datum', 'Leistung', 'Kunde', 'Netto', 'USt-Satz', 'USt', 'Brutto', 'Status', 'Bezahlt am', 'Bezug', 'Archiv-ID']];
+        $all = [];
+        foreach (hq_db()->query("SELECT id, data FROM docs WHERE col = 'rechnungen' AND deleted = 0") as $r) { $d = json_decode((string)$r['data'], true) ?: []; if (($d['status'] ?? 'entwurf') !== 'entwurf') $all[] = $d; }
+        usort($all, fn($x, $y) => strcmp((string)$x['nr'], (string)$y['nr']));
+        foreach ($all as $d) { $sm = $d['summen'] ?? hq_summen($d, $d['firma'] ?? hq_firma()); $e = hq_empf($d);
+            $buch[] = [$d['nr'] ?? '', ($d['art'] ?? 'rechnung') === 'storno' ? 'Stornorechnung' : 'Rechnung', hq_dt($d['datum'] ?? ''), (!empty($d['leistungVon']) ? hq_dt($d['leistungVon']) . ' – ' . hq_dt($d['leistungBis'] ?? '') : hq_dt($d['leistungsdatum'] ?? ($d['datum'] ?? ''))), $e['name'],
+                number_format($sm['netto'], 2, ',', ''), number_format($sm['satz'], 1, ',', ''), number_format($sm['steuer'], 2, ',', ''), number_format($sm['brutto'], 2, ',', ''), $d['status'] ?? '', hq_dt($d['bezahltAm'] ?? ''), $d['refNr'] ?? ($d['stornoNr'] ?? ''), $d['archivId'] ?? '']; }
+        if ($a === 'ausgangsbuch') { header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="f18-rechnungsausgangsbuch-' . date('Y-m-d') . '.csv"'); echo $csv($buch); exit; }
+        if (!hq_is_admin()) out(['error' => 'Nur Admins.'], 403);
+        $tmp = sys_get_temp_dir() . '/f18-archiv-' . bin2hex(random_bytes(4)) . '.tar';
+        $tar = new PharData($tmp);
+        $idx = [['Archiv-ID', 'Zeitpunkt (UTC)', 'Benutzer', 'Art', 'Nummer', 'Datei', 'SHA-256', 'XML-Datei', 'XML SHA-256', 'Prüfung']];
+        foreach (hq_db()->query('SELECT * FROM archiv ORDER BY id') as $r) {
+            $idx[] = [$r['id'], $r['t'], $r['user'], $r['art'], $r['nr'], $r['datei'], $r['sha256'], $r['xmldatei'], $r['xmlsha256'], hq_archive_check($r) ? 'ok' : 'FEHLER'];
+            foreach ([$r['datei'], $r['xmldatei']] as $fl) if ($fl && is_file(hq_data_dir() . '/' . $fl)) $tar->addFile(hq_data_dir() . '/' . $fl, $fl);
+        }
+        $aud = [['ID', 'Zeitpunkt (UTC)', 'Benutzer', 'Bereich', 'Dokument', 'Aktion', 'Revision', 'Inhalt nach der Änderung (JSON)']];
+        foreach (hq_db()->query("SELECT * FROM audit WHERE col IN ('rechnungen','angebote','abos','settings') ORDER BY id") as $r) $aud[] = [$r['id'], $r['t'], $r['user'], $r['col'], $r['docid'], $r['mode'], $r['rev'], $r['data']];
+        $tar->addFromString('index.csv', $csv($idx));
+        $tar->addFromString('rechnungsausgangsbuch.csv', $csv($buch));
+        $tar->addFromString('aenderungsprotokoll.csv', $csv($aud));
+        $tar->addFromString('LIESMICH.txt', "F18 HQ – Beleg-Archiv, exportiert am " . date('d.m.Y H:i') . "\r\nindex.csv: alle archivierten Belege mit SHA-256-Prüfsumme.\r\nrechnungsausgangsbuch.csv: alle gestellten Rechnungen und Stornos.\r\naenderungsprotokoll.csv: jede Änderung an Angeboten, Rechnungen, Abos und Firmendaten.\r\nDie PDF-Rechnungen enthalten die E-Rechnung (ZUGFeRD/Factur-X EN 16931) als eingebettete XML-Datei.\r\n");
+        unset($tar);
+        header('Content-Type: application/x-tar');
+        header('Content-Disposition: attachment; filename="f18-beleg-archiv-' . date('Y-m-d') . '.tar"');
+        header('Content-Length: ' . filesize($tmp));
+        readfile($tmp); @unlink($tmp); exit;
     }
     // --- Belegnummern
     if ($a === 'nextnr' && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -127,6 +259,7 @@ try {
     }
     out(['error' => 'unknown_action'], 400);
 } catch (RuntimeException $e) {
+    if ($e->getMessage() === 'locked') out(['error' => 'Dieser Beleg ist festgeschrieben und kann nicht mehr geändert werden.'], 409);
     out(['error' => in_array($e->getMessage(), ['too_large', 'not_found', 'bad_field'], true) ? 'invalid_argument' : 'unavailable'], 400);
 } catch (Throwable $e) {
     error_log('F18 HQ: ' . $e->getMessage());
