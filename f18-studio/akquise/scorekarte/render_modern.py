@@ -37,7 +37,7 @@ body{{margin:0;font-family:IT,Arial,sans-serif;font-weight:500;color:#0a120d;fon
 .f{{border-bottom:.6pt solid #0a120d;height:7.5mm;font-size:5.4pt;letter-spacing:.14em;text-transform:uppercase;color:#6b766e;padding-top:.2mm}}
 table{{width:100%;table-layout:fixed;border-collapse:collapse}}
 th{{font-size:5pt;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6b766e;padding:0 0 1.2mm;text-align:center}}
-th.l{{text-align:left}}th.tee i{{display:block;height:1.3mm;margin:0 1mm 1mm;border-radius:.65mm;box-shadow:inset 0 0 0 .3pt rgba(10,18,13,.55)}}
+th.l{{text-align:left}}th.tee i{{display:block;height:1.3mm;margin:0 1mm 1mm;box-shadow:inset 0 0 0 .3pt rgba(10,18,13,.55)}}
 td{{height:5.85mm;text-align:center;border-bottom:.35pt solid #e2e4dc;padding:0}}
 td.n{{text-align:left;font-size:10.5pt;font-weight:600;letter-spacing:-.02em}}
 td.b svg{{display:block;width:22mm;height:5.2mm;margin-top:.2mm}}
@@ -60,7 +60,7 @@ tr.rate td.lab{{text-align:right;font-size:5.4pt;letter-spacing:.14em;text-trans
 .rg{{font-size:6pt;line-height:1.42;margin-bottom:.9mm;color:#2f3d34}}.rg b{{font-weight:600;color:#0a120d}}
 .side .qrbig{{display:flex;gap:3mm;align-items:center;margin-bottom:3.5mm}}.side .qrbig img{{width:15mm}}
 .side .qrbig div{{font-size:6.4pt;line-height:1.35}}.side .qrbig b{{display:block;font-weight:600;font-size:7.4pt}}
-.mk{{display:flex;align-items:center;gap:1.6mm;font-size:6pt;margin:.9mm 0;color:#2f3d34}}.mk i{{display:inline-block;width:5mm;height:1.6mm;border-radius:.8mm}}
+.mk{{display:flex;align-items:center;gap:1.6mm;font-size:6pt;margin:.9mm 0;color:#2f3d34}}.mk i{{display:inline-block;width:5mm;height:1.6mm}}
 .partners{{position:absolute;left:6mm;right:6mm;bottom:10.5mm;display:grid;grid-template-columns:repeat(4,1fr);border-top:.6pt solid #0a120d;padding-top:2mm}}
 .partners div{{height:8mm;display:flex;align-items:center;justify-content:center;font-size:5pt;letter-spacing:.16em;text-transform:uppercase;color:#b0b6af;border-left:.35pt solid #e2e4dc}}.partners div:first-child{{border-left:none}}
 '''
@@ -74,7 +74,7 @@ P1 = f'''<div class="pg">
 <div class="foot"><span>{html.escape(c['name'])} · {c['web']} · Tel. {c['tel']}</span><span>Entwurf: F18 Studio</span></div></div>'''
 P2 = f'''<div class="pg">
 <div class="bh"><div><div class="ey">{html.escape(c['name'])}</div><div class="t">Der Platz</div></div><div class="m">18 Löcher · Par {sum(r[3] for r in L)}<br>{tot(L, 0)} m von Weiß</div></div>
-<div class="map">{MAP.read_text()}</div>
+<div class="map">{MAP.read_text().replace('rx="1.8"', 'rx="0"')}</div>
 <div class="grid2"><div><div class="k">Platzregeln</div>{regeln}</div>
 <div class="side"><div class="qrbig"><img src="{QR}"><div><b>Platzstatus live</b>Offene Bahnen, Wetter und Startzeiten</div></div>
 <div class="k">Entfernung bis Grünanfang</div>
