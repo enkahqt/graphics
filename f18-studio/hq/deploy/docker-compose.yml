@@ -1,7 +1,8 @@
 # F18 HQ auf dem VPS – läuft hinter dem gemeinsamen Caddy-Proxy (Netz "proxy").
 # Der Code wird bei jedem Start frisch aus dem Repository geholt (vendor/ bleibt erhalten); Daten liegen im Volume "data".
 # Updates: Projekt neu erstellen (docker compose up) statt nur neu starten, damit die Reihenfolge fetch → deps → hq gilt.
-# Benötigte Variable: HQ_CODE (einmaliger Einrichtungs-Code).
+# Benötigte Variablen: HQ_CODE (einmaliger Einrichtungs-Code), WERK_TOKEN (gemeinsamer Schlüssel HQ ↔ Werkstatt).
+# Werkstatt: eigener Container mit Chromium/Python für Website-Check, Anschreiben und Scorekarte, nur im internen Netz erreichbar.
 name: f18-hq
 services:
   fetch:
@@ -41,6 +42,8 @@ services:
     environment:
       HQ_DATEN_ORDNER: /var/hqdata
       HQ_EINRICHTUNGS_CODE: ${HQ_CODE}
+      HQ_WERK_URL: http://werkstatt:8080
+      HQ_WERK_TOKEN: ${WERK_TOKEN}
     volumes:
       - code:/var/www/html:ro
       - data:/var/hqdata
@@ -52,12 +55,49 @@ services:
         sed -ri 's/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf;
         mkdir -p /var/hqdata; chown www-data:www-data /var/hqdata; chmod 750 /var/hqdata;
         exec apache2-foreground
-    networks: [proxy]
+    networks: [proxy, intern]
     mem_limit: 256m
+  werk-fetch:
+    image: alpine:3.20
+    restart: "no"
+    volumes: [werk:/werk]
+    command:
+      - sh
+      - -c
+      - >-
+        set -e; apk add --no-cache curl tar >/dev/null;
+        rm -rf /tmp/r; mkdir -p /tmp/r;
+        curl -fsSL https://codeload.github.com/enkahqt/graphics/tar.gz/refs/heads/claude/peaceful-archimedes-v7rrql
+        | tar -xz -C /tmp/r --strip-components=2 --wildcards '*/f18-studio/akquise/website-check/*' '*/f18-studio/akquise/scorekarte/*'
+        '*/f18-studio/akquise/anschreiben.py' '*/f18-studio/logo/*' '*/f18-studio/demo-generator/fonts/*' '*/f18-studio/vorlagen/f18-logo-dunkel.png' '*/f18-studio/hq/werkstatt/*';
+        find /werk -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +;
+        cp -a /tmp/r/. /werk/; echo WERK_FETCH_OK
+  werkstatt:
+    image: mcr.microsoft.com/playwright:v1.49.1-noble
+    restart: unless-stopped
+    depends_on:
+      werk-fetch: {condition: service_completed_successfully}
+    environment:
+      WERK_TOKEN: ${WERK_TOKEN}
+      WERK_CODE: /werk
+      NODE_PATH: /werk/node_modules
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes: [werk:/werk]
+    command:
+      - sh
+      - -c
+      - >-
+        (python3 -c 'import docx, qrcode' 2>/dev/null || (apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 python3-docx python3-qrcode >/dev/null));
+        ([ -d /werk/node_modules/playwright ] || (cd /werk && npm install --no-save --no-audit --no-fund playwright@1.49.1 >/dev/null));
+        exec python3 /werk/hq/werkstatt/server.py
+    networks: [intern]
+    mem_limit: 1g
 volumes:
   code: {}
   data: {}
   composer-cache: {}
+  werk: {}
 networks:
   proxy:
     external: true
+  intern: {}

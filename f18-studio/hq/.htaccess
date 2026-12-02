@@ -7,11 +7,11 @@ DirectoryIndex index.php
   RewriteCond %{HTTPS} off
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-  RewriteRule ^(vendor|deploy|data)(/|$) - [F,L]
+  RewriteRule ^(vendor|deploy|data|werkstatt)(/|$) - [F,L]
 </IfModule>
 
 # Interne Dateien nicht ausliefern
-<FilesMatch "^(config\.php|lib\.php|beleg\.php|gapi\.php|app\.html|README\.md|VERFAHRENSDOKUMENTATION\.md|composer\.(json|lock)|\.gitignore)$|\.(sqlite|sqlite-wal|sqlite-shm|json|importiert|log)$">
+<FilesMatch "^(config\.php|lib\.php|beleg\.php|gapi\.php|werk\.php|app\.html|README\.md|VERFAHRENSDOKUMENTATION\.md|composer\.(json|lock)|\.gitignore)$|\.(sqlite|sqlite-wal|sqlite-shm|json|importiert|log)$">
   Require all denied
 </FilesMatch>
 

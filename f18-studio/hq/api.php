@@ -5,6 +5,7 @@ define('HQ', 1);
 require __DIR__ . '/lib.php';
 require __DIR__ . '/beleg.php';
 require __DIR__ . '/gapi.php';
+require __DIR__ . '/werk.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -178,6 +179,74 @@ try {
             out(hq_g_status());
         } catch (DomainException $e) { out(['error' => $e->getMessage()], 400); }
     }
+    // --- Akquise-Unterlagen am Club (Werkstatt)
+    if (in_array($a, ['werk_check', 'werk_brief', 'werk_score', 'unterlage_del'], true) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        $cid = (string)($in['club'] ?? '');
+        if (!hq_valid_id($cid) || !($c = hq_doc('clubs', $cid))) out(['error' => 'Club nicht gefunden.'], 404);
+        $kurz = hq_short_name((string)($c['name'] ?? $cid)); $tag = date('Y-m-d');
+        try {
+            if ($a === 'werk_check') {
+                if (empty($c['website'])) out(['error' => 'Bitte zuerst die Website des Clubs eintragen.'], 400);
+                $j = hq_werk('check', ['name' => (string)$c['name'], 'website' => (string)$c['website']]);
+                $r = $j['result'] ?? [];
+                $also = ['score' => $j['score'], 'mb' => $r['mb'] ?? null, 'kleineTipp' => $r['smallTargets'] ?? null, 'telLink' => !empty($r['tel']) ? 'Ja' : 'Nein',
+                    'cms' => (string)($r['cms'] ?? ''), 'beobachtungen' => array_values($j['beobachtungen'] ?? []), 'beobachtung' => (string)(($j['beobachtungen'] ?? [''])[0] ?? ''), 'checkDatum' => $tag];
+                foreach (['email' => 'email', 'telefon' => 'phone'] as $k => $rk) if (empty($c[$k]) && !empty($r[$rk])) $also[$k] = (string)$r[$rk];
+                $item = hq_unterlage_save($cid, $c, 'website-check', "Website-Check $kurz $tag.pdf", 'application/pdf', base64_decode((string)$j['pdf']), $user, $also);
+                out(['ok' => true, 'item' => $item, 'score' => $j['score'], 'beobachtungen' => $also['beobachtungen']]);
+            }
+            if ($a === 'werk_brief') {
+                $clean = fn($v, $n) => array_values(array_filter(array_map(fn($x) => trim(mb_substr((string)$x, 0, 400)), is_array($v) ? array_slice($v, 0, $n) : []), 'strlen'));
+                $q = ['club' => trim((string)($in['clubname'] ?? $c['name'])), 'empfaenger' => $clean($in['empfaenger'] ?? [], 8), 'datum' => date('d.m.Y'),
+                    'anrede' => trim((string)($in['anrede'] ?? '')) ?: 'Sehr geehrte Damen und Herren,', 'beobachtungen' => $clean($in['beobachtungen'] ?? [], 4),
+                    'anlage' => trim((string)($in['anlage'] ?? '')), 'mitQr' => !empty($in['mitQr'])];
+                if (!$q['empfaenger']) out(['error' => 'Bitte die Anschrift eintragen.'], 400);
+                if (!$q['beobachtungen']) out(['error' => 'Bitte mindestens eine Beobachtung eintragen.'], 400);
+                if ($q['anlage'] === '') unset($q['anlage']);
+                $j = hq_werk('brief', $q, 60);
+                $item = hq_unterlage_save($cid, $c, 'anschreiben', "Anschreiben $kurz $tag.docx", 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', base64_decode((string)$j['docx']), $user);
+                out(['ok' => true, 'item' => $item]);
+            }
+            if ($a === 'werk_score') {
+                $platz = is_array($in['platz'] ?? null) ? $in['platz'] : json_decode((string)($in['platz'] ?? ''), true);
+                if (!is_array($platz)) out(['error' => 'Die Platzdaten sind kein gültiges JSON.'], 400);
+                $dir = hq_unterlagen_dir($cid);
+                if (!empty($in['logo'])) {
+                    $logo = base64_decode((string)$in['logo'], true);
+                    if ($logo === false || strlen($logo) > 5_000_000 || !in_array(substr($logo, 0, 4), ["\x89PNG", "\xFF\xD8\xFF\xE0", "\xFF\xD8\xFF\xE1", "\xFF\xD8\xFF\xDB"], true)) out(['error' => 'Bitte das Logo als PNG oder JPG (max. 5 MB) hochladen.'], 400);
+                    file_put_contents($dir . '/logo.bin', $logo, LOCK_EX);
+                }
+                if (!is_file($dir . '/logo.bin')) out(['error' => 'Bitte ein Logo des Clubs hochladen.'], 400);
+                $q = ['platz' => $platz, 'logo' => base64_encode((string)file_get_contents($dir . '/logo.bin')), 'layout' => (string)($in['layout'] ?? ($c['scoreLayout'] ?? 'zufall'))];
+                foreach (['oben', 'unten', 'links', 'rechts'] as $k) if (!empty($in[$k]) && preg_match('/^\d{1,2}(,\d{1,2})*$/', (string)$in[$k])) $q[$k] = (string)$in[$k];
+                $j = hq_werk('scorekarte', $q);
+                $lay = (string)($j['layout'] ?? '');
+                $item = hq_unterlage_save($cid, $c, 'scorekarte', "Scorekarte $kurz ($lay) $tag.pdf", 'application/pdf', base64_decode((string)$j['pdf']), $user,
+                    ['platz' => $platz, 'scoreLayout' => $lay, 'logoDa' => true]);
+                out(['ok' => true, 'item' => $item, 'layout' => $lay]);
+            }
+            if ($a === 'unterlage_del') {
+                $f = basename((string)($in['f'] ?? ''));
+                $list = array_values(array_filter($c['unterlagen'] ?? [], fn($x) => ($x['f'] ?? '') !== $f));
+                hq_put('clubs', $cid, ['unterlagen' => $list], 'update', $user);
+                if (preg_match('/^[0-9]{8}-[0-9]{6}-[a-z\-]+\.(pdf|docx)$/', $f)) @unlink(hq_unterlagen_dir($cid) . '/' . $f);
+                out(['ok' => true]);
+            }
+        } catch (DomainException $e) { out(['error' => $e->getMessage()], 400); }
+    }
+    if ($a === 'unterlage') {
+        $cid = (string)($_GET['club'] ?? ''); $f = basename((string)($_GET['f'] ?? ''));
+        if (!hq_valid_id($cid) || !preg_match('/^[0-9]{8}-[0-9]{6}-[a-z\-]+\.(pdf|docx)$/', $f, $m)) out(['error' => 'not_found'], 404);
+        $c = hq_doc('clubs', $cid); $p = hq_unterlagen_dir($cid) . '/' . $f;
+        $it = null; foreach (($c['unterlagen'] ?? []) as $x) if (($x['f'] ?? '') === $f) $it = $x;
+        if (!$it || !is_file($p)) out(['error' => 'not_found'], 404);
+        header('Content-Type: ' . ($m[1] === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'));
+        header('Content-Disposition: ' . (isset($_GET['dl']) || $m[1] !== 'pdf' ? 'attachment' : 'inline') . "; filename*=UTF-8''" . rawurlencode((string)$it['name']));
+        header('Content-Length: ' . filesize($p));
+        readfile($p); exit;
+    }
+    if ($a === 'werk_status') out(['ok' => hq_werk_ok()]);
     if ($a === 'drive_list') {
         try {
             $id = hq_drive_id((string)($_GET['folder'] ?? ''));

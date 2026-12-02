@@ -985,11 +985,50 @@ function ClubRec({r}){
         ${cp.length?html`<div className="card"><div className="ch"><h3>Projekte</h3></div>${cp.map(p=>html`<a className="lrow" key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)}><span className="pico" style=${{background:p.farbe}}>${p.name[0]}</span><span className="t sm">${p.name}</span></a>`)}</div>`:''}
         <${ClubFinance} id=${id}/>
         <${DriveCard} col="clubs" id=${id} doc=${c} name=${c.name}/>
-        <div className="card"><div className="ch"><h3>Website-Check</h3><span className="xs faint">${c.cms||''}</span></div><div className="cb">
-          ${c.score!=null?html`<div style=${{display:'flex',alignItems:'center',gap:10,marginBottom:10}}><div className="prog" style=${{flex:1}}><i style=${{width:c.score*10+'%',background:c.score>=6?'var(--red)':c.score>=4?'var(--orange)':'var(--green)'}}/></div><b>${c.score}/10</b></div>
-          <div className="kv"><span>Startseite</span><b>${c.mb??'–'} MB</b></div><div className="kv"><span>Zu kleine Tippflächen</span><b>${c.kleineTipp??'–'}</b></div><div className="kv"><span>Telefon antippbar</span><b>${c.telLink||'–'}</b></div><div className="sm muted" style=${{marginTop:8}}>${c.beobachtung||''}</div>`:html`<div className="faint sm">Noch kein Check.</div>`}</div></div>
+        <${ClubDocs} id=${id} c=${c}/>
       </div>
     </div></div>`;
+}
+/* ---------- Akquise-Unterlagen am Club (Werkstatt auf dem Server) ---------- */
+const ULART={'website-check':'Website-Check',anschreiben:'Anschreiben',scorekarte:'Scorekarte'};
+const PLATZ_MUSTER={name:'Golfclub Beispiel e.V.',kurz:'Beispiel',web:'golf-beispiel.de',qr:'https://golf-beispiel.de/',tel:'01234 5678',farbe:'#106058',bbox:[10.35,51.565,10.392,51.588],
+  tees:[{g:'Herren',farbe:'#f2c230',name:'Gelb'},{g:'Damen',farbe:'#e2332b',name:'Rot'}],loecher:[[1,[350,300],5,4]],cr:[71.5,72.9],slope:[128,126],regeln:[['Aus','weiße Pfosten']],etikette:'Pitchmarken ausbessern.'};
+function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>res(i.files&&i.files[0]||null);i.click()})}
+const fileB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(f)});
+function anredeAus(k){const m=String(k||'').match(/^(Frau|Herrn?)\s+(?:(Dr\.|Prof\.)\s+)?(?:[\wÄÖÜäöüß.-]+\s+)*?((?:von |van |zu |de )?[\wÄÖÜäöüß-]+)\s*(?:[,(–-]|$)/);if(!m)return 'Sehr geehrte Damen und Herren,';return (m[1]==='Frau'?'Sehr geehrte Frau ':'Sehr geehrter Herr ')+(m[2]?m[2]+' ':'')+m[3]+','}
+function ClubDocs({id,c}){
+  const [busy,setBusy]=useState('');
+  if(S.werk===undefined){S.werk=null;api('werk_status').then(j=>{S.werk=!!j.ok;notify()},()=>{S.werk=false;notify()})}
+  const ok=S.werk===true;const list=[...(c.unterlagen||[])].reverse();
+  const run=async(lbl,action,body,msg)=>{setBusy(lbl);try{const r=await api(action,{club:id,...body});toast(msg(r));return r}catch(e){showErr(e)}finally{setBusy('')}};
+  const check=()=>run('check','werk_check',{},r=>'Website geprüft: '+(r.score??'–')+'/10 · PDF liegt bei den Unterlagen');
+  const brief=()=>{const ort=[c.plz,c.ort].filter(Boolean).join(' ');const k=String(c.kontakt||'');
+    U.modal={title:'Anschreiben · '+short(c.name),info:'Wird als Word-Datei erzeugt, die du in Word oder Google Docs noch anpassen kannst.',fields:[
+      {k:'empf',l:'Anschrift (eine Zeile pro Zeile)',type:'textarea',v:[c.name,k?(/^(Frau|Herr)/.test(k)?k.replace(/^Herr\b/,'Herrn'):k).replace(/,\s*/,'\n'):'',c.strasse||'',ort].filter(Boolean).join('\n')},
+      {k:'anrede',l:'Anrede',v:anredeAus(k.replace(/^Herrn\b/,'Herr'))},
+      {k:'obs',l:'Was dir aufgefallen ist (eine Beobachtung pro Zeile, bis zu 3)',type:'textarea',v:(c.beobachtungen||[]).slice(0,3).join('\n')},
+      {k:'anlage',l:'Anlage-Zeile',v:'Anlage: Website-Check '+c.name},
+      {k:'mitQr',l:'Satz zum QR-Code (Überflug Bahn 1) aufnehmen',type:'check',v:false}],ok:'Anschreiben erzeugen',
+      onOk:o=>run('brief','werk_brief',{empfaenger:o.empf.split('\n'),anrede:o.anrede,beobachtungen:o.obs.split('\n'),anlage:o.anlage,mitQr:o.mitQr},()=>'Anschreiben erzeugt')};notify()};
+  const score=async(neuLogo)=>{let logo='';
+    if(neuLogo||!c.logoDa){const f=await pickFile('image/png,image/jpeg');if(!f)return;if(f.size>5e6){toast('Das Logo ist größer als 5 MB.');return}logo=await fileB64(f)}
+    U.modal={title:'Scorekarte · '+short(c.name),info:'Platzdaten als JSON: Abschläge, Längen je Loch [Nr, [Längen je Abschlag], HCP, Par], CR/Slope, Platzregeln und bbox (Kartenausschnitt in OpenStreetMap: West, Süd, Ost, Nord). Die Daten bleiben am Club gespeichert.',fields:[
+      {k:'platz',l:'Platzdaten (JSON)',type:'textarea',v:JSON.stringify(c.platz||{...PLATZ_MUSTER,name:c.name,kurz:short(c.name),web:String(c.website||'').replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''),qr:c.website||'',tel:c.telefon||''},null,1)},
+      {k:'layout',l:'Layout',type:'select',v:c.scoreLayout||'zufall',options:[['zufall','Auslosen'],['klassisch','Klassisch'],['modern','Modern'],['editorial','Editorial']]},
+      {k:'oben',l:'Lochnummern im Lageplan oben platzieren (optional, z. B. 12,7)'},{k:'links',l:'… links platzieren (optional)'}],ok:'Scorekarte erzeugen',
+      onOk:o=>{let platz;try{platz=JSON.parse(o.platz)}catch(e){toast('Die Platzdaten sind kein gültiges JSON.');return}
+        run('score','werk_score',{platz,logo,layout:o.layout,oben:o.oben,links:o.links},r=>'Scorekarte erzeugt (Layout '+r.layout+')')}};notify()};
+  const del=u=>{U.modal={title:'Unterlage löschen?',info:u.name,ok:'Löschen',onOk:()=>run('del','unterlage_del',{f:u.f},()=>'Gelöscht')};notify()};
+  const href=u=>'api.php?a=unterlage&club='+encodeURIComponent(id)+'&f='+encodeURIComponent(u.f);
+  const B=(k,l,f,dis)=>html`<button type="button" className="btn sm" disabled=${!ok||!!busy||dis} onClick=${f}>${busy===k?'Läuft …':l}</button>`;
+  return html`<div className="card"><div className="ch"><h3>Akquise-Unterlagen</h3><span className="xs faint">${c.checkDatum?'Check '+fD(c.checkDatum):c.cms||''}</span></div><div className="cb">
+    ${c.score!=null?html`<div style=${{display:'flex',alignItems:'center',gap:10,marginBottom:10}}><div className="prog" style=${{flex:1}}><i style=${{width:c.score*10+'%',background:c.score>=6?'var(--red)':c.score>=4?'var(--orange)':'var(--green)'}}/></div><b>${c.score}/10</b></div>
+    <div className="kv"><span>Startseite</span><b>${c.mb??'–'} MB</b></div><div className="kv"><span>Zu kleine Tippflächen</span><b>${c.kleineTipp??'–'}</b></div><div className="kv"><span>Telefon antippbar</span><b>${c.telLink||'–'}</b></div><div className="sm muted" style=${{marginTop:8}}>${c.beobachtung||''}</div>`:html`<div className="faint sm">Noch kein Website-Check.</div>`}
+    <div style=${{display:'flex',flexWrap:'wrap',gap:6,marginTop:12}}>${B('check','Website prüfen',check,!c.website)}${B('brief','Anschreiben',brief)}${B('score','Scorekarte',()=>score(false))}${c.logoDa&&B('logo','Logo ändern',()=>score(true))}</div>
+    ${S.werk===false?html`<div className="xs faint" style=${{marginTop:8}}>Die Werkstatt ist auf diesem Server nicht eingerichtet.</div>`:busy==='check'||busy==='score'?html`<div className="xs faint" style=${{marginTop:8}}>Das dauert bis zu einer Minute.</div>`:!c.website?html`<div className="xs faint" style=${{marginTop:8}}>Für den Website-Check zuerst die Website eintragen.</div>`:''}
+    </div>
+    ${list.length?html`<div>${list.map(u=>html`<div className="lrow" key=${u.f}><${I} n="note" s=${16}/><a className="t sm" href=${href(u)} target="_blank" rel="noopener" style=${{color:'var(--link)'}}>${u.name}</a>${u.drive&&html`<a className="xs" href=${u.drive} target="_blank" rel="noopener" title="In Google Drive">Drive ↗</a>`}<span className="xs faint">${fD(u.t.slice(0,10))}</span><button type="button" className="btn g sm" aria-label=${'Löschen: '+u.name} onClick=${()=>del(u)}>×</button></div>`)}</div>`:''}
+  </div>`;
 }
 function editDeal(id){const c=S.clubs.get(id);U.modal={title:'Deal · '+short(c.name),fields:[{k:'paket',l:'Paket',type:'select',v:c.paket||PAKETE[1],options:PAKETE.map(x=>[x,x])},{k:'wert',l:'Betrag (€)',type:'number',v:c.wert??7900},{k:'angebotBis',l:'Gültig bis / nachfassen am',type:'date',v:c.angebotBis||addDays(today(),14)},{k:'phase',l:'Phase',type:'select',v:['termin','angebot','auftrag','verloren'].includes(c.phase)?c.phase:'angebot',options:PH.map(p=>[p.k,p.l])}],onOk:async o=>{const ph=o.phase;delete o.phase;await upd('clubs',id,o);setPhase(id,ph)}};notify()}
 
