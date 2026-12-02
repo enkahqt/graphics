@@ -269,6 +269,13 @@ try {
         $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
         out(['nr' => hq_next_number((string)($in['type'] ?? 'A'))]);
     }
+    // --- Daten importieren (nur Admins): Clubs, Projekte, Aufgaben, Abos, Einstellungen; vorhandene bleiben unverändert
+    if ($a === 'import' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (!hq_is_admin()) out(['error' => 'Nur Admins können Daten importieren.'], 403);
+        $in = json_decode((string)file_get_contents('php://input'), true);
+        if (!is_array($in) || !is_array($in['data'] ?? null)) out(['error' => 'Die Datei ist keine gültige HQ-Importdatei (JSON).'], 400);
+        out(['ok' => true, 'dry' => !empty($in['dry'])] + hq_import_run($in['data'], $user, !empty($in['dry'])));
+    }
     // --- Sicherungen auf dem Server (nur Admins)
     if ($a === 'backups') {
         if (!hq_is_admin()) out(['error' => 'Nur Admins.'], 403);

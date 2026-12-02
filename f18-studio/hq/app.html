@@ -885,7 +885,7 @@ function Clubs(){
   rows.sort((x,y)=>{const m=key(x),n=key(y);return (m<n?-1:m>n?1:0)*(so.asc?1:-1)});
   const th=(k,l)=>html`<th key=${l} className=${so.k===k?'s'+(so.asc?' asc':''):''} onClick=${()=>k&&setUI('clubSort',{k,asc:so.k===k?!so.asc:!['score','letzte'].includes(k)},true)}>${l}</th>`;
   return html`<div>
-    <div className="ph"><div><h1>Clubs</h1><div className="muted sm" style=${{marginTop:2}}>${cs.length} Golfanlagen im Umkreis von 150 km</div></div><div className="r"><button className="btn p" type="button" onClick=${newClub}><${I} n="plus" s=${16}/>Club anlegen</button></div></div>
+    <div className="ph"><div><h1>Clubs</h1><div className="muted sm" style=${{marginTop:2}}>${cs.length} Golfanlagen im Umkreis von 200 km</div></div><div className="r"><button className="btn p" type="button" onClick=${newClub}><${I} n="plus" s=${16}/>Club anlegen</button></div></div>
     <div className="tabs">${VIEWS.map(x=>html`<button type="button" key=${x.k} className=${'tab'+(x.k===UI.clubView?' on':'')} onClick=${()=>setUI('clubView',x.k,true)}>${x.l}<span className="n">${(x.k==='archiv'?all:all.filter(c=>!c.archiviert)).filter(x.f).length}</span></button>`)}</div>
     <div style=${{display:'flex',gap:8,alignItems:'center',marginBottom:12,flexWrap:'wrap'}}>
       <div style=${{position:'relative',flex:'0 1 280px'}}><span style=${{position:'absolute',left:10,top:9,color:'var(--text3)'}}><${I} n="search" s=${16}/></span><input className="inp" style=${{paddingLeft:34,width:'100%'}} placeholder="In Ansicht suchen" value=${UI.q} onInput=${e=>setUI('q',e.target.value)}/></div>
@@ -1367,6 +1367,27 @@ function ClubFinance({id}){const as=angebote().filter(a=>a.clubId===id),rs=rechn
 const driveUrl=id=>'https://drive.google.com/drive/folders/'+encodeURIComponent(id);
 const driveIdOf=s=>{s=String(s||'').trim();const m=s.match(/\/folders\/([A-Za-z0-9_\-]{10,})/)||s.match(/[?&]id=([A-Za-z0-9_\-]{10,})/);return m?m[1]:(/^[A-Za-z0-9_\-]{10,}$/.test(s)?s:'')};
 function loadGoogle(){api('google_status').then(j=>{S.google=j;notify()},()=>{})}
+const IMPC={clubs:'Clubs',projects:'Projekte',tasks:'Aufgaben',abos:'Abos',settings:'Einstellungen'};
+function ImportCard(){
+  const [file,setFile]=useState(null);const [data,setData]=useState(null);const [plan,setPlan]=useState(null);const [busy,setBusy]=useState(false);const [done,setDone]=useState(null);
+  const sum=o=>Object.entries(o||{}).map(([k,n])=>n+' '+(IMPC[k]||k)).join(', ')||'keine';
+  const pick=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';setPlan(null);setDone(null);setData(null);setFile(f||null);if(!f)return;
+    let j;try{j=JSON.parse(await f.text())}catch(err){toast('Die Datei ist kein gültiges JSON.');return}
+    setBusy(true);try{const r=await api('import',{data:j,dry:true});setData(j);setPlan(r)}catch(err){showErr(err)}setBusy(false)};
+  const run=async()=>{setBusy(true);try{const r=await api('import',{data});setDone(r);setPlan(null);setData(null);toast('Importiert: '+sum(r.neu))}catch(err){showErr(err)}setBusy(false)};
+  return html`<div className="card" style=${{marginBottom:16}}><div className="ch"><h3>Daten importieren</h3></div><div className="cb sm" style=${{display:'flex',flexDirection:'column',gap:10}}>
+    <div className="muted">HQ-Importdatei (JSON) mit Clubs, Projekten, Aufgaben, Abos oder Einstellungen. Vorhandene Einträge bleiben unverändert, Angebote und Rechnungen werden nie importiert. Vor dem Import legt das HQ automatisch eine Sicherung an.</div>
+    <div><input type="file" accept=".json,application/json" disabled=${busy} onChange=${pick}/></div>
+    ${busy&&html`<div className="muted">Bitte warten …</div>`}
+    ${plan&&html`<div className="cb" style=${{background:'var(--bg2, rgba(0,0,0,.04))',borderRadius:8}}>
+      <div><b>Vorschau für ${file&&file.name}</b></div>
+      <div>Neu: ${sum(plan.neu)}</div>
+      <div className="muted">Schon vorhanden (wird übersprungen): ${sum(plan.vorhanden)}</div>
+      ${plan.ungueltig?html`<div style=${{color:'var(--red)'}}>${plan.ungueltig} ungültige Einträge werden übersprungen.</div>`:''}
+      ${(plan.ignoriert||[]).length?html`<div className="muted">Nicht importiert: ${plan.ignoriert.join(', ')}</div>`:''}
+      <div style=${{marginTop:10,display:'flex',gap:8}}><button className="btn p" type="button" disabled=${busy||!Object.keys(plan.neu||{}).length} onClick=${run}>Jetzt importieren</button><button className="btn g" type="button" onClick=${()=>{setPlan(null);setData(null)}}>Abbrechen</button></div></div>`}
+    ${done&&html`<div style=${{color:'#008A4E'}}>Fertig: ${sum(done.neu)} importiert.</div>`}
+  </div></div>`}
 function Einstellungen({r}){
   const g=S.google||{};const [cid,setCid]=useState('');const [sec,setSec]=useState('');const [root,setRoot]=useState(null);const [bk,setBk]=useState(null);const [busy,setBusy]=useState(false);
   const msg=(r.id||'');useEffect(()=>{if(msg==='verbunden')toast('Google ist verbunden.');else if(msg==='fehler')toast('Die Verbindung mit Google hat nicht geklappt. Bitte Zugangsdaten prüfen und erneut versuchen.');else if(msg==='abgebrochen')toast('Anmeldung bei Google abgebrochen.');loadGoogle()},[]);
@@ -1406,6 +1427,7 @@ function Einstellungen({r}){
         ${g.lastMirrorError&&html`<span className="xs" style=${{color:'var(--red)'}}>Letzter Fehler: ${g.lastMirrorError}</span>`}
       </div>
     </div></div>
+    <${ImportCard}/>
     <div className="card"><div className="ch"><h3>Server-Backups bei Hostinger</h3></div><div className="cb sm">Zusätzlich zur täglichen Sicherung im HQ und in Drive empfiehlt sich ein tägliches Backup des ganzen Servers: hPanel → VPS → Backups → „Tägliche Backups“ aktivieren (kostenpflichtige Option bei Hostinger).</div></div>
   </div>`;
 }

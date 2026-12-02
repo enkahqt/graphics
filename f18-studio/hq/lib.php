@@ -275,6 +275,35 @@ function hq_import_file(string $file): int {
     return $n;
 }
 
+// Import im laufenden Betrieb (Einstellungen → Daten importieren): nur Stammdaten, nie Belege.
+// Vorhandene Einträge werden nie überschrieben; alles in einer Transaktion und im Änderungsprotokoll.
+const HQ_IMPORT_COLS = ['clubs', 'projects', 'tasks', 'abos', 'settings'];
+
+function hq_import_run(array $j, string $by, bool $dry): array {
+    $res = ['neu' => [], 'vorhanden' => [], 'ungueltig' => 0, 'ignoriert' => []];
+    foreach (array_keys($j) as $k) if (!in_array($k, HQ_IMPORT_COLS, true) && $k !== 'exportiert') $res['ignoriert'][] = (string)$k;
+    $db = hq_db();
+    $chk = $db->prepare('SELECT 1 FROM docs WHERE col = ? AND id = ? AND deleted = 0');
+    $todo = [];
+    foreach (HQ_IMPORT_COLS as $col) {
+        if (!isset($j[$col]) || !is_array($j[$col])) continue;
+        foreach ($j[$col] as $id => $data) {
+            $id = (string)$id;
+            if (!hq_valid_id($id) || !is_array($data) || strlen((string)json_encode($data)) > 262144) { $res['ungueltig']++; continue; }
+            $chk->execute([$col, $id]);
+            if ($chk->fetchColumn()) { $res['vorhanden'][$col] = ($res['vorhanden'][$col] ?? 0) + 1; continue; }
+            $res['neu'][$col] = ($res['neu'][$col] ?? 0) + 1;
+            $todo[] = [$col, $id, $data];
+        }
+    }
+    if ($dry || !$todo) return $res;
+    @file_put_contents(hq_backup_dir() . '/vor-import-' . date('Y-m-d-His') . '.json', json_encode(hq_export_array(), JSON_UNESCAPED_UNICODE), LOCK_EX);
+    $db->beginTransaction();
+    try { foreach ($todo as [$col, $id, $data]) hq_put_tx($db, $col, $id, $data, 'set', $by); $db->commit(); }
+    catch (Throwable $e) { $db->rollBack(); throw $e; }
+    return $res;
+}
+
 function hq_export_array(): array {
     $res = ['exportiert' => gmdate('c')];
     foreach (HQ_COLS as $c) $res[$c] = new stdClass();
