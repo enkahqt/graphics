@@ -32,7 +32,7 @@ function hq_g_status(): array {
         'email' => hq_secret_get('g_email') ?? '',
         'root' => hq_secret_get('g_root') ?? '',
         'backup' => hq_secret_get('g_backup') ?? '',
-        'belegeKopie' => hq_secret_get('g_belege_kopie') === '1',
+        'belegeKopie' => hq_secret_get('g_belege_kopie') !== '0',
         'lastMirror' => hq_secret_get('g_last_mirror') ?? '',
         'lastMirrorError' => hq_secret_get('g_last_mirror_error') ?? '',
         'redirect' => hq_g_redirect(),

@@ -6,6 +6,7 @@ require __DIR__ . '/lib.php';
 require __DIR__ . '/beleg.php';
 require __DIR__ . '/gapi.php';
 require __DIR__ . '/werk.php';
+require __DIR__ . '/ablage.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -44,6 +45,13 @@ try {
         if ($mode !== 'delete' && !is_array($data)) out(['error' => 'invalid_argument'], 400);
         if ($mode === 'push' && (!is_array($data) || !array_key_exists('item', $data))) out(['error' => 'invalid_argument'], 400);
         $rev = hq_put($col, $id, $data, $mode, $user);
+        // Drive-Ablage nachziehen: Status-Wechsel verschiebt den Club-Ordner, neue Projekte bekommen den Ordner ihres Clubs
+        try {
+            if ($col === 'clubs' && in_array($mode, ['set', 'update'], true) && (array_key_exists('phase', $data) || array_key_exists('archiviert', $data)) && hq_ab_ready()) hq_ab_sync($id);
+            if ($col === 'projects' && in_array($mode, ['set', 'update'], true) && hq_ab_ready() && ($pd = hq_doc('projects', $id)) && !empty($pd['clubId']) && empty($pd['driveFolder'])) {
+                if ($cf = hq_ab_club((string)$pd['clubId'], true)) hq_put('projects', $id, ['driveFolder' => $cf], 'update', $user, true);
+            }
+        } catch (Throwable $e) { error_log('F18 HQ Ablage (write): ' . $e->getMessage()); }
         out(['ok' => true, 'rev' => $rev]);
     }
     if ($a === 'export') {
@@ -132,17 +140,18 @@ try {
                 $res += ['archivId' => $aid];
             }
             $db->exec('COMMIT');
-            // Kopie des festgeschriebenen Belegs in den Drive-Ordner des Clubs (optional, Fehler blockieren nichts)
-            if (hq_secret_get('g_belege_kopie') === '1' && !empty($d['clubId'])) {
-                try {
-                    $club = hq_doc('clubs', (string)$d['clubId']);
-                    $fid = $club ? hq_drive_id((string)($club['driveFolder'] ?? '')) : '';
-                    $aid = (int)($res['archivId'] ?? 0);
-                    if ($a === 'rechnung_storno') { $sd = hq_doc('rechnungen', (string)$res['stornoId']); $aid = (int)($sd['archivId'] ?? 0); }
-                    $row = $aid ? hq_archive_row($aid) : null;
-                    if ($fid && $row) { $bf = hq_drive_folder('Belege', $fid); hq_drive_upload(basename($row['datei']), 'application/pdf', (string)file_get_contents(hq_data_dir() . '/' . $row['datei']), $bf['id']); $res['drive'] = true; }
-                } catch (Throwable $e) { error_log('F18 HQ Drive-Kopie: ' . $e->getMessage()); $res['driveFehler'] = $e->getMessage(); }
-            }
+            // Ablage in Google Drive: zentral unter 00 Verwaltung und im Kunden-Ordner (Fehler blockieren nichts)
+            try {
+                $aid = (int)($res['archivId'] ?? 0);
+                if ($a === 'rechnung_storno') { $sd = hq_doc('rechnungen', (string)$res['stornoId']); $aid = (int)($sd['archivId'] ?? 0); }
+                $row = $aid ? hq_archive_row($aid) : null;
+                if ($row) {
+                    $pdf = (string)file_get_contents(hq_data_dir() . '/' . $row['datei']);
+                    $fname = (['rechnung' => 'Rechnung', 'storno' => 'Stornorechnung', 'angebot' => 'Angebot', 'mahnung' => 'Zahlungserinnerung'][$row['art']] ?? 'Beleg') . ' ' . $row['nr'] . ($row['art'] === 'mahnung' ? ' ' . date('Y-m-d') : '') . '.pdf';
+                    hq_ab_zentral($col === 'angebote' ? 'Angebote' : 'Rechnungen', $fname, $pdf);
+                    if (!empty($d['clubId']) && hq_ab_put((string)$d['clubId'], HQ_AB_SUB_ANGEBOT, $fname, 'application/pdf', $pdf, true)) $res['drive'] = true;
+                }
+            } catch (Throwable $e) { error_log('F18 HQ Drive-Ablage: ' . $e->getMessage()); }
             out($res);
         } catch (Throwable $e) {
             $db->exec('ROLLBACK');
@@ -172,7 +181,7 @@ try {
                     if ($id !== '' && hq_secret_get('g_refresh')) hq_drive_meta($id);
                     hq_secret_set($sk, $id ?: null);
                 }
-                if (array_key_exists('belegeKopie', $in)) hq_secret_set('g_belege_kopie', $in['belegeKopie'] ? '1' : null);
+                if (array_key_exists('belegeKopie', $in)) hq_secret_set('g_belege_kopie', $in['belegeKopie'] ? '1' : '0');
             }
             if ($a === 'google_disconnect') { foreach (['g_refresh', 'g_access', 'g_email'] as $k) hq_secret_set($k, null); }
             if ($a === 'google_mirror') { $r = hq_drive_mirror(); if (empty($r['ok'])) out(['error' => $r['error'] ?? 'Bitte zuerst Google verbinden und einen Sicherungsordner wählen.'], 400); out(hq_g_status() + ['dateien' => $r['dateien']]); }
@@ -261,6 +270,12 @@ try {
             $col = (string)($in['col'] ?? ''); $docid = (string)($in['id'] ?? '');
             if (!in_array($col, ['clubs', 'projects'], true) || !hq_valid_id($docid) || !($doc = hq_doc($col, $docid))) out(['error' => 'Datensatz nicht gefunden.'], 404);
             $root = hq_secret_get('g_root'); if (!$root) out(['error' => 'Bitte unter Einstellungen zuerst den Hauptordner in Google Drive festlegen.'], 400);
+            if ($col === 'clubs' || !empty($doc['clubId'])) {
+                $cf = hq_ab_club($col === 'clubs' ? $docid : (string)$doc['clubId'], $col === 'projects');
+                if (!$cf) out(['error' => 'Der Ordner ließ sich nicht anlegen.'], 400);
+                if ($col === 'projects') hq_put('projects', $docid, ['driveFolder' => $cf], 'update', $user);
+                out(['ok' => true, 'id' => $cf, 'link' => 'https://drive.google.com/drive/folders/' . $cf]);
+            }
             $parent = hq_drive_folder($col === 'clubs' ? 'Kunden' : 'Projekte', $root);
             $name = trim((string)($in['name'] ?? '')) ?: (string)($doc['name'] ?? $docid);
             $f = hq_drive_folder(preg_replace('/[\/\\]+/', '-', $name), $parent['id']);
@@ -288,6 +303,15 @@ try {
             $sent = hq_gmail_send($to, $cc, $bcc, $subject, $text, [[$fname . '_' . $row['nr'] . '.pdf', 'application/pdf', $pdf]], trim(str_replace(hq_v($f, 'inhaber', '§§'), '', hq_v($f, 'name', 'F18 Studio')), ' ·-') ?: 'F18 Studio');
             hq_put($col, $docid, ['field' => 'verlauf', 'item' => ['t' => gmdate('c'), 'who' => $user, 'text' => $fname . ' ' . $row['nr'] . ' per E-Mail an ' . implode(', ', $to) . ' gesendet']], 'push', $user, true);
             hq_put($col, $docid, ['field' => 'mails', 'item' => ['t' => gmdate('c'), 'who' => $user, 'to' => $to, 'cc' => $cc, 'betreff' => $subject, 'archivId' => $aid, 'gmailId' => $sent['id'] ?? null]], 'push', $user, true);
+            // Kopie der E-Mail als PDF in den Kunden-Ordner
+            if (!empty($d['clubId']) && hq_ab_on()) {
+                try {
+                    $mh = '<html><head><meta charset="utf-8"><style>body{font-family:DejaVu Sans,sans-serif;font-size:10pt;color:#1d2724;margin:20mm}table{border-collapse:collapse;margin-bottom:8mm}td{padding:1.2mm 4mm 1.2mm 0;vertical-align:top}td:first-child{color:#6b766e}pre{white-space:pre-wrap;font-family:DejaVu Sans,sans-serif}</style></head><body><h2 style="font-size:13pt">' . h($subject) . '</h2><table>'
+                        . '<tr><td>Gesendet</td><td>' . date('d.m.Y H:i') . ' Uhr von ' . h((string)(hq_secret_get('g_email') ?: $user)) . '</td></tr><tr><td>An</td><td>' . h(implode(', ', $to)) . '</td></tr>'
+                        . ($cc ? '<tr><td>Kopie</td><td>' . h(implode(', ', $cc)) . '</td></tr>' : '') . '<tr><td>Anhang</td><td>' . h($fname . '_' . $row['nr'] . '.pdf') . '</td></tr></table><pre>' . h($text) . '</pre></body></html>';
+                    hq_ab_put((string)$d['clubId'], HQ_AB_SUB_ANGEBOT, date('Y-m-d') . ' E-Mail ' . $fname . ' ' . $row['nr'] . '.pdf', 'application/pdf', hq_render_pdf($mh), $col === 'angebote' || $col === 'rechnungen');
+                } catch (Throwable $e) { error_log('F18 HQ Mail-Ablage: ' . $e->getMessage()); }
+            }
             out(['ok' => true]);
         } catch (DomainException $e) { out(['error' => $e->getMessage()], 400); }
     }

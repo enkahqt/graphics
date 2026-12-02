@@ -11,7 +11,7 @@ DirectoryIndex index.php
 </IfModule>
 
 # Interne Dateien nicht ausliefern
-<FilesMatch "^(config\.php|lib\.php|beleg\.php|gapi\.php|werk\.php|app\.html|README\.md|VERFAHRENSDOKUMENTATION\.md|composer\.(json|lock)|\.gitignore)$|\.(sqlite|sqlite-wal|sqlite-shm|json|importiert|log)$">
+<FilesMatch "^(config\.php|lib\.php|beleg\.php|gapi\.php|werk\.php|ablage\.php|app\.html|README\.md|VERFAHRENSDOKUMENTATION\.md|composer\.(json|lock)|\.gitignore)$|\.(sqlite|sqlite-wal|sqlite-shm|json|importiert|log)$">
   Require all denied
 </FilesMatch>
 

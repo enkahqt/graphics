@@ -33,12 +33,8 @@ function hq_unterlage_save(string $club, array $doc, string $art, string $name, 
     $f = date('Ymd-His') . '-' . $art . '.' . $ext;
     file_put_contents(hq_unterlagen_dir($club) . '/' . $f, $content, LOCK_EX);
     $item = ['f' => $f, 'name' => $name, 'art' => $art, 't' => gmdate('c'), 'by' => $user, 'groesse' => strlen($content)];
-    try {
-        if (!empty($doc['driveFolder']) && hq_g_status()['connected']) {
-            $r = hq_drive_upload($name, $mime, $content, (string)$doc['driveFolder'], true);
-            $item['drive'] = (string)($r['webViewLink'] ?? '');
-        }
-    } catch (Throwable $e) { error_log('F18 HQ Unterlage → Drive: ' . $e->getMessage()); }
+    $r = hq_ab_put($club, HQ_AB_SUB_AKQUISE, $name, $mime, $content);
+    if ($r) $item['drive'] = (string)($r['webViewLink'] ?? '');
     $data = ['field' => 'unterlagen', 'item' => $item, 'max' => 100];
     if ($also) $data['also'] = $also;
     hq_put('clubs', $club, $data, 'push', $user);
