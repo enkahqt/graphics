@@ -311,7 +311,10 @@ try {
         $s = $db->prepare('SELECT hash FROM users WHERE id = ?'); $s->execute([$user]);
         if (!password_verify((string)($in['old'] ?? ''), (string)$s->fetchColumn())) { usleep(600000); out(['error' => 'Das bisherige Passwort stimmt nicht.'], 400); }
         if (strlen((string)($in['new'] ?? '')) < 10) out(['error' => 'Das neue Passwort braucht mindestens 10 Zeichen.'], 400);
-        $db->prepare('UPDATE users SET hash = ?, must_change = 0 WHERE id = ?')->execute([password_hash((string)$in['new'], PASSWORD_DEFAULT), $user]);
+        $db->prepare('UPDATE users SET hash = ?, must_change = 0, sv = sv + 1 WHERE id = ?')->execute([password_hash((string)$in['new'], PASSWORD_DEFAULT), $user]);
+        // andere Geräte abmelden, dieses bleibt angemeldet
+        $s = $db->prepare('SELECT sv FROM users WHERE id = ?'); $s->execute([$user]);
+        hq_session(); $_SESSION['sv'] = (int)$s->fetchColumn(); session_write_close();
         out(['ok' => true]);
     }
     if (in_array($a, ['user_add', 'user_update', 'user_reset'], true)) {
@@ -343,7 +346,7 @@ try {
         if ($a === 'user_reset') {
             $pw = (string)($in['password'] ?? '');
             if (strlen($pw) < 10) out(['error' => 'Das neue Startpasswort braucht mindestens 10 Zeichen.'], 400);
-            $db->prepare('UPDATE users SET hash = ?, must_change = 1 WHERE id = ?')->execute([password_hash($pw, PASSWORD_DEFAULT), $id]);
+            $db->prepare('UPDATE users SET hash = ?, must_change = 1, sv = sv + 1 WHERE id = ?')->execute([password_hash($pw, PASSWORD_DEFAULT), $id]);
             out(['ok' => true]);
         }
     }

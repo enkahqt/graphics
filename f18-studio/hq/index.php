@@ -65,6 +65,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['abmelden'])) {
     exit;
 }
 
+// --- Passwort vergessen: Einmal-Link per E-Mail (über das verbundene Gmail-Konto)
+if (isset($_GET['vergessen'])) {
+    $done = false;
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (hq_too_many_logins()) $msg = 'Zu viele Versuche. Bitte in 15 Minuten erneut probieren.';
+        else {
+            $db->prepare('INSERT INTO logins (ip, t) VALUES (?, ?)')->execute([hq_ip(), time()]);
+            try {
+                $r = hq_reset_create((string)($_POST['email'] ?? ''));
+                if ($r) {
+                    require_once __DIR__ . '/gapi.php';
+                    if (!hq_g_status()['connected']) throw new RuntimeException('Gmail nicht verbunden, Link kann nicht verschickt werden');
+                    $vor = explode(' ', (string)$r['user']['name'])[0];
+                    hq_gmail_send([(string)$r['user']['email']], [], [], 'F18 HQ: Passwort zurücksetzen',
+                        "Hallo $vor,\n\nfür deinen Zugang zum F18 HQ wurde ein neues Passwort angefordert. Über diesen Link legst du es fest (60 Minuten gültig, nur einmal nutzbar):\n\n{$r['link']}\n\nWenn du das nicht warst, ignoriere diese E-Mail einfach. Dein bisheriges Passwort bleibt dann gültig.\n\nF18 HQ", [], 'F18 HQ');
+                }
+            } catch (Throwable $e) { error_log('F18 HQ Passwort vergessen: ' . $e->getMessage()); }
+            $done = true;
+        }
+    }
+    page('Passwort vergessen', $done
+        ? '<p class="m">Wenn es zu dieser Adresse einen Zugang gibt, ist jetzt eine E-Mail mit einem Link unterwegs. Der Link ist 60 Minuten gültig. Bitte auch im Spam-Ordner nachsehen.</p><p class="m"><a href="./">Zur Anmeldung</a></p>'
+        : ($msg ? '<p class="err">' . h($msg) . '</p>' : '') . '<p class="m">Gib die E-Mail-Adresse deines Zugangs ein. Du bekommst einen Link, mit dem du ein neues Passwort festlegst.</p>'
+          . '<form method="post"><label>E-Mail<input name="email" type="email" required autocomplete="username" autofocus></label><button type="submit">Link schicken</button></form>'
+          . '<p class="m" style="margin:16px 0 0"><a href="./">Zurück zur Anmeldung</a></p>');
+    exit;
+}
+
+// --- Neues Passwort über den Einmal-Link
+if (isset($_GET['reset'])) {
+    $tok = (string)$_GET['reset'];
+    $ok = strlen($tok) >= 20 && hq_reset_user($tok);
+    if (!$ok) { page('Link abgelaufen', '<p class="m">Dieser Link ist nicht mehr gültig. Er gilt 60 Minuten und nur einmal.</p><p class="m"><a href="./?vergessen">Neuen Link anfordern</a></p>'); exit; }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $p1 = (string)($_POST['neu'] ?? ''); $p2 = (string)($_POST['neu2'] ?? '');
+        if (strlen($p1) < 10) $msg = 'Das Passwort braucht mindestens 10 Zeichen.';
+        elseif ($p1 !== $p2) $msg = 'Die beiden Passwörter stimmen nicht überein.';
+        elseif (hq_reset_finish($tok, $p1)) { page('Passwort gespeichert', '<p class="m">Dein neues Passwort ist gespeichert. Andere Geräte wurden abgemeldet.</p><p class="m"><a href="./">Jetzt anmelden</a></p>'); exit; }
+        else $msg = 'Der Link ist inzwischen abgelaufen. Bitte einen neuen anfordern.';
+    }
+    page('Neues Passwort', ($msg ? '<p class="err">' . h($msg) . '</p>' : '')
+        . '<form method="post"><label>Neues Passwort (mind. 10 Zeichen)<input name="neu" type="password" minlength="10" required autocomplete="new-password" autofocus></label>'
+        . '<label>Noch einmal<input name="neu2" type="password" minlength="10" required autocomplete="new-password"></label>'
+        . '<button type="submit">Passwort speichern</button></form>');
+    exit;
+}
+
 // --- Anmelden
 $me = hq_user_row();
 if (!$me) {
@@ -77,7 +124,7 @@ if (!$me) {
         . '<form method="post"><label>E-Mail<input name="email" type="text" inputmode="email" required autocomplete="username" autofocus value="' . h((string)($_POST['email'] ?? '')) . '"></label>'
         . '<label>Passwort<input name="pass" type="password" required autocomplete="current-password"></label>'
         . '<button type="submit">Anmelden</button></form>'
-        . '<p class="m" style="margin:16px 0 0">Passwort vergessen? Ein Admin aus deinem Team kann es zurücksetzen.</p>');
+        . '<p class="m" style="margin:16px 0 0"><a href="./?vergessen">Passwort vergessen?</a></p>');
     exit;
 }
 
@@ -120,6 +167,6 @@ function page(string $title, string $body): void {
        . 'input,select{display:block;width:100%;margin-top:5px;height:42px;border:1px solid var(--bd);border-radius:8px;padding:0 12px;font:inherit;color:inherit;background:var(--sf)}'
        . 'input:focus,select:focus{outline:0;border-color:#579BFC;box-shadow:0 0 0 3px rgba(87,155,252,.18)}'
        . 'button{width:100%;height:44px;border:0;border-radius:8px;background:#1E5E4B;color:#fff;font:600 15px Figtree,system-ui,sans-serif;cursor:pointer;margin-top:6px}button:hover{background:#174C3C}'
-       . '.err{background:#FDECEE;color:#9B1C2E;border-radius:8px;padding:10px 12px;font-size:14px}.m{color:var(--t2);font-size:14px}</style></head><body><main class="box">'
+       . '.err{background:#FDECEE;color:#9B1C2E;border-radius:8px;padding:10px 12px;font-size:14px}.m{color:var(--t2);font-size:14px}a{color:#1E5E4B;font-weight:600}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) a{color:#7FC8AE}}:root[data-theme=dark] a{color:#7FC8AE}</style></head><body><main class="box">'
        . '<div class="lg">' . $logo . '<div><b>F18 Studio</b><small>HQ</small></div></div><h1>' . h($title) . '</h1>' . $body . '</main></body></html>';
 }

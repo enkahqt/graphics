@@ -37,7 +37,7 @@ function hq_db(): PDO {
     $pdo->exec('CREATE TABLE IF NOT EXISTS logins (ip TEXT, t INTEGER)');
     // Benutzer-Tabelle erweitern (E-Mail-Login, Rollen, mehrere Benutzer)
     $cols = array_column($pdo->query('PRAGMA table_info(users)')->fetchAll(), 'name');
-    $add = ['email' => 'TEXT', 'role' => "TEXT NOT NULL DEFAULT 'member'", 'color' => 'TEXT', 'active' => 'INTEGER NOT NULL DEFAULT 1', 'must_change' => 'INTEGER NOT NULL DEFAULT 0', 'created' => 'TEXT'];
+    $add = ['sv' => 'INTEGER NOT NULL DEFAULT 0', 'email' => 'TEXT', 'role' => "TEXT NOT NULL DEFAULT 'member'", 'color' => 'TEXT', 'active' => 'INTEGER NOT NULL DEFAULT 1', 'must_change' => 'INTEGER NOT NULL DEFAULT 0', 'created' => 'TEXT'];
     $migrated = false;
     foreach ($add as $c => $def) if (!in_array($c, $cols, true)) { $pdo->exec("ALTER TABLE users ADD COLUMN $c $def"); $migrated = true; }
     if ($migrated && !in_array('role', $cols, true)) {
@@ -47,6 +47,8 @@ function hq_db(): PDO {
         $pdo->exec("UPDATE users SET color = '#B8975A' WHERE id = 'dina' AND color IS NULL");
     }
     $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email)');
+    // Passwort vergessen: nur der Hash des Einmal-Links wird gespeichert
+    $pdo->exec('CREATE TABLE IF NOT EXISTS resets (hash TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL)');
     // GoBD: unveränderbares Änderungsprotokoll und Beleg-Archiv (nur Einfügen, kein Ändern oder Löschen)
     $pdo->exec('CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, t TEXT NOT NULL, user TEXT, col TEXT NOT NULL, docid TEXT NOT NULL, mode TEXT NOT NULL, rev INTEGER, data TEXT)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS audit_doc ON audit(col, docid)');
@@ -76,11 +78,15 @@ function hq_session(): void {
 }
 
 function hq_user_row(?string $id = null): ?array {
-    if ($id === null) { hq_session(); $id = $_SESSION['u'] ?? null; if (!$id) return null; }
-    $s = hq_db()->prepare('SELECT id, name, email, role, color, active, must_change FROM users WHERE id = ?');
+    $fromSession = false;
+    if ($id === null) { hq_session(); $id = $_SESSION['u'] ?? null; if (!$id) return null; $fromSession = true; }
+    $s = hq_db()->prepare('SELECT id, name, email, role, color, active, must_change, sv FROM users WHERE id = ?');
     $s->execute([$id]);
     $r = $s->fetch();
-    return ($r && (int)$r['active'] === 1) ? $r : null;
+    if (!$r || (int)$r['active'] !== 1) return null;
+    // Nach dem Zurücksetzen des Passworts sind alte Anmeldungen ungültig
+    if ($fromSession && (int)($_SESSION['sv'] ?? 0) !== (int)$r['sv']) return null;
+    return $r;
 }
 
 function hq_user(): ?string { $r = hq_user_row(); return $r ? (string)$r['id'] : null; }
@@ -141,19 +147,45 @@ function hq_login(string $login, string $pass): bool {
     if (hq_too_many_logins()) return false;
     $login = trim($login);
     // Anmeldung per E-Mail; ältere Zugänge ohne E-Mail zusätzlich über den Kurznamen (z. B. „nico“)
-    $s = hq_db()->prepare('SELECT id, hash FROM users WHERE active = 1 AND (email = ? OR (email IS NULL AND id = ?))');
+    $s = hq_db()->prepare('SELECT id, hash, sv FROM users WHERE active = 1 AND (email = ? OR (email IS NULL AND id = ?))');
     $s->execute([hq_norm_email($login), strtolower($login)]);
     $row = $s->fetch();
     if ($row && password_verify($pass, (string)$row['hash'])) {
         hq_session();
         session_regenerate_id(true);
         $_SESSION['u'] = (string)$row['id'];
+        $_SESSION['sv'] = (int)$row['sv'];
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
         return true;
     }
     hq_db()->prepare('INSERT INTO logins (ip, t) VALUES (?, ?)')->execute([hq_ip(), time()]);
     usleep(600000);
     return false;
+}
+
+function hq_base_url(): string { return rtrim((string)(hq_config()['BASIS_URL'] ?? 'https://hq.f18studio.de'), '/'); }
+
+/** Einmal-Link zum Zurücksetzen anlegen (60 Minuten gültig). Gibt den Link zurück oder null, wenn es den Zugang nicht gibt. */
+function hq_reset_create(string $email): ?array {
+    $db = hq_db();
+    $s = $db->prepare('SELECT id, name, email FROM users WHERE active = 1 AND email = ?'); $s->execute([hq_norm_email($email)]);
+    $u = $s->fetch(); if (!$u) return null;
+    $db->prepare('DELETE FROM resets WHERE exp < ? OR uid = ?')->execute([time(), $u['id']]);
+    $tok = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+    $db->prepare('INSERT INTO resets (hash, uid, exp) VALUES (?, ?, ?)')->execute([hash('sha256', $tok), $u['id'], time() + 3600]);
+    return ['user' => $u, 'link' => hq_base_url() . '/?reset=' . $tok];
+}
+function hq_reset_user(string $tok): ?string {
+    $s = hq_db()->prepare('SELECT uid FROM resets WHERE hash = ? AND exp >= ?'); $s->execute([hash('sha256', $tok), time()]);
+    $id = $s->fetchColumn(); return $id ? (string)$id : null;
+}
+function hq_reset_finish(string $tok, string $pass): bool {
+    $db = hq_db(); $db->beginTransaction();
+    $id = hq_reset_user($tok);
+    if (!$id) { $db->rollBack(); return false; }
+    $db->prepare('UPDATE users SET hash = ?, must_change = 0, sv = sv + 1 WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $id]);
+    $db->prepare('DELETE FROM resets WHERE uid = ?')->execute([$id]);
+    $db->commit(); return true;
 }
 
 function hq_csrf(): string {
