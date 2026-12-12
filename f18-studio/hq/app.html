@@ -678,13 +678,13 @@ function Check({done,onClick}){return html`<button type="button" className=${'ch
 function Batt({counts,total}){return html`<div className="batt">${TS.map(s=>counts[s.k]?html`<i key=${s.k} style=${{width:(counts[s.k]/total*100)+'%',background:s.c}} title=${s.l+': '+counts[s.k]}/>`:null)}</div>`}
 
 /* ---------- App-Rahmen ---------- */
-function route(){const h=(location.hash||'#start').slice(1);const m=h.match(/^(club|projekt|angebot|rechnung|einstellungen)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2])}:{v:h||'start'}}
+function route(){const h=(location.hash||'#start').slice(1);const m=h.match(/^(club|projekt|angebot|rechnung|einstellungen|datei|dateien|mail)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2])}:{v:h||'start'}}
 function App(){
   useStore();const r=route();
   useEffect(()=>{const h=()=>{U.side=false;if(U.pane)closePane();notify();const c=document.querySelector('.content');c&&c.scrollTo(0,0)};window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
   useEffect(()=>{const ent=e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('.gr.item,.lrow[tabindex],.mrow[tabindex],.dcard,.kc')){e.preventDefault();e.target.click()}};document.addEventListener('keydown',ent);return()=>document.removeEventListener('keydown',ent)},[]);
   useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();U.pal=true;notify()}else if(e.key==='Escape'&&!document.querySelector('.pop')){if(U.side){U.side=false;notify()}else if(U.pal){U.pal=false;notify()}else if(U.modal){U.modal=null;notify()}else if(U.pane)closePane()}};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k)},[]);
-  const V={start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team,einstellungen:Einstellungen,finanzen:Finanzen,angebot:DocView,rechnung:DocView}[r.v]||Start;
+  const V={start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team,einstellungen:Einstellungen,finanzen:Finanzen,angebot:DocView,rechnung:DocView,...(window.HQX_VIEWS||{})}[r.v]||Start;
   return html`<div className="app">
     <${Side} r=${r}/>
     ${U.side&&html`<div className="sscrim" onClick=${()=>{U.side=false;notify()}}/>`}
@@ -707,18 +707,19 @@ function App(){
 function NewBtn(){const [a,open,close]=usePop();
   return html`<button className="btn p" type="button" onClick=${open}><${I} n="plus" s=${16}/>Neu<${I} n="chev" s=${14}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} onPick=${v=>v()} items=${[{v:()=>newTask({faellig:today()}),l:'Aufgabe'},{v:newClub,l:'Club'},{v:newProj,l:'Projekt'}]}/>`}`}
 function Side({r}){
-  const cur=r.v==='club'?'clubs':['angebot','rechnung'].includes(r.v)?'finanzen':r.v;
+  const cur=r.v==='club'?'clubs':['angebot','rechnung'].includes(r.v)?'finanzen':r.v==='datei'?'dateien':r.v;
   const due=tasks().filter(t=>mine(t)&&tStat(t)!=='erledigt'&&t.faellig&&t.faellig<=today()).length;
   const it=(k,l,ic,n)=>html`<a key=${k} href=${'#'+k} className=${'ni'+(cur===k?' on':'')}><${I} n=${ic}/>${l}${n?html`<span className="n">${n}</span>`:''}</a>`;
   const deals=clubs().filter(c=>['kontaktiert','termin','angebot'].includes(c.phase)).length;
   return html`<aside className=${'side'+(U.side?' open':'')}>
     <div className="ws"><span dangerouslySetInnerHTML=${{__html:LOGO}}></span><div><b>F18 Studio</b><small>HQ</small></div><button type="button" className="ib sclose" aria-label="Menü schließen" onClick=${()=>{U.side=false;notify()}}><${I} n="x"/></button></div>
     ${it('start','Startseite','home')}${it('aufgaben','Meine Aufgaben','tasks',due)}
+    <div className="sg">Arbeitsplatz</div>${it('mail','Posteingang','mail',S.mailUnread||'')}${it('kalender','Kalender','cal')}${it('dateien','Dateien','folder')}
     <div className="sg">CRM</div>${it('clubs','Clubs','clubs',clubs().length)}${it('deals','Deals','deals',deals)}${it('finanzen','Finanzen','euro',rechnungen().filter(x=>x.status==='gestellt'&&x.faellig&&x.faellig<today()).length||'')}
     <div className="sg">Projekte<button type="button" aria-label="Neues Projekt" onClick=${newProj}><${I} n="plus" s=${15}/></button></div>
     ${it('projekte','Alle Projekte','proj')}
     ${projs().map(p=>html`<a key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)} className=${'ni'+(r.v==='projekt'&&r.id===p.id?' on':'')}><span className="pico" style=${{background:p.farbe}}>${(p.name||'?')[0].toUpperCase()}</span><span style=${{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>${p.name}</span></a>`)}
-    <div className="sg">Studio</div>${S.google&&S.google.root?html`<a className="ni" href=${driveUrl(S.google.root)} target="_blank" rel="noopener"><${I} n="folder"/>Google Drive<span className="n" style=${{background:'none'}}>↗</span></a>`:''}${it('team','Team','user',USERS.filter(u=>u.active!==false).length)}${IS_ADMIN?it('einstellungen','Einstellungen','status'):''}
+    <div className="sg">Studio</div>${it('team','Team','user',USERS.filter(u=>u.active!==false).length)}${IS_ADMIN?it('einstellungen','Einstellungen','status'):''}
     <div className="sfoot"><button type="button" className="mebtn" onClick=${editProfile} title="Profil bearbeiten"><${Av} who=${ME} size=${30}/></button><div style=${{lineHeight:1.25,minWidth:0,flex:1}}><button type="button" className="linkb" style=${{fontWeight:600,fontSize:13,color:'var(--text)'}} onClick=${editProfile}>${PEOPLE[ME].n}</button><div className=${'save'+(S.dbs==='off'?' off':S.pend?' busy':'')}><i></i>${S.dbs==='off'?'Nicht verbunden':S.dbs==='wait'?'Verbinde …':S.pend?'Speichert …':'Alles gespeichert'}</div><div className="xs" style=${{marginTop:4,display:'flex',gap:10}}><a href="api.php?a=export" className="faint" title="Alle Daten als Datei herunterladen">Sicherung</a><form method="post" action="./" style=${{display:'inline'}}><input type="hidden" name="abmelden" value="1"/><input type="hidden" name="token" value=${window.HQ_TOKEN||''}/><button type="submit" className="linkb faint">Abmelden</button></form></div></div><${ThemeBtn}/></div>
   </aside>`;
 }
@@ -985,6 +986,7 @@ function ClubRec({r}){
         ${cp.length?html`<div className="card"><div className="ch"><h3>Projekte</h3></div>${cp.map(p=>html`<a className="lrow" key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)}><span className="pico" style=${{background:p.farbe}}>${p.name[0]}</span><span className="t sm">${p.name}</span></a>`)}</div>`:''}
         <${ClubFinance} id=${id}/>
         <${DriveCard} col="clubs" id=${id} doc=${c} name=${c.name}/>
+        ${window.HQX_CLUB&&html`<${window.HQX_CLUB} id=${id} c=${c}/>`}
         <${ClubDocs} id=${id} c=${c}/>
       </div>
     </div></div>`;
@@ -1475,12 +1477,12 @@ function DriveCard({col,id,doc,name}){
   useEffect(()=>{setList(null);setErr('');if(fid&&g.connected)api('drive_list&folder='+encodeURIComponent(fid)).then(j=>setList(j.files||[]),e=>setErr(e.message))},[fid,g.connected]);
   const link=()=>{U.modal={title:'Drive-Ordner verknüpfen',info:'Öffne den Ordner in Google Drive und kopiere den Link aus der Adresszeile.',fields:[{k:'url',l:'Link zum Ordner',v:fid?driveUrl(fid):''}],onOk:o=>{const x=driveIdOf(o.url);if(o.url&&!x){toast('Das ist kein Link zu einem Drive-Ordner.');return}upd(col,id,{driveFolder:x||null});toast(x?'Ordner verknüpft':'Verknüpfung entfernt')}};notify()};
   const create=async()=>{setBusy(true);try{await api('drive_folder_create',{col,id,name});toast('Ordner in Google Drive angelegt')}catch(e){showErr(e)}setBusy(false)};
-  return html`<div className="card"><div className="ch"><h3>Google Drive</h3><div className="act">${fid&&html`<a className="btn g sm" href=${driveUrl(fid)} target="_blank" rel="noopener">In Drive öffnen ↗</a>`}<button className="btn g sm" type="button" onClick=${link}>${fid?'Ändern':'Verknüpfen'}</button></div></div>
+  return html`<div className="card"><div className="ch"><h3>Google Drive</h3><div className="act">${fid&&g.connected&&window.HQX_newFile&&html`<button className="btn g sm" type="button" onClick=${e=>window.HQX_newFile(fid,e.currentTarget,()=>{setList(null);api('drive_list&folder='+encodeURIComponent(fid)).then(j=>setList(j.files||[]),e=>setErr(e.message))})}>+ Neu</button>`}${fid&&html`<a className="btn g sm" href=${'#dateien-'+encodeURIComponent(fid)} title="Ordner im HQ öffnen" aria-label="Ordner öffnen"><${I} n="folder" s=${15}/></a>`}<button className="btn g sm" type="button" onClick=${link}>${fid?'Ändern':'Verknüpfen'}</button></div></div>
     ${!fid?html`<div className="cb sm muted">Noch kein Ordner verknüpft.${g.connected&&g.root?html` <button type="button" className="btn sm" style=${{marginLeft:6}} disabled=${busy} onClick=${create}>Ordner anlegen</button>`:''}</div>`
     :!g.connected?html`<div className="cb sm muted">Ordner verknüpft. Für die Dateiliste im HQ unter Einstellungen Google verbinden.</div>`
     :err?html`<div className="cb sm" style=${{color:'var(--red)'}}>${err}</div>`
     :list===null?html`<div className="empty">Dateien werden geladen …</div>`
-    :html`<div>${list.slice(0,12).map(f=>html`<a className="lrow" key=${f.id} href=${f.link} target="_blank" rel="noopener">${f.icon?html`<img src=${f.icon} alt="" width="16" height="16"/>`:html`<${I} n=${f.folder?'folder':'note'} s=${16}/>`}<span className="t sm">${f.name}</span><span className="xs faint">${f.modified?fD(f.modified.slice(0,10)):''}</span></a>`)}${list.length>12&&html`<a className="lrow" href=${driveUrl(fid)} target="_blank" rel="noopener"><span className="t sm faint">+ ${list.length-12} weitere in Drive</span></a>`}${!list.length&&html`<div className="empty">Der Ordner ist leer.</div>`}</div>`}
+    :html`<div>${list.slice(0,12).map(f=>html`<a className="lrow" key=${f.id} href=${f.folder?'#dateien-'+encodeURIComponent(f.id):'#datei-'+encodeURIComponent(f.id)}>${f.icon?html`<img src=${f.icon} alt="" width="16" height="16"/>`:html`<${I} n=${f.folder?'folder':'note'} s=${16}/>`}<span className="t sm">${f.name}</span><span className="xs faint">${f.modified?fD(f.modified.slice(0,10)):''}</span></a>`)}${list.length>12&&html`<a className="lrow" href=${driveUrl(fid)} target="_blank" rel="noopener"><span className="t sm faint">+ ${list.length-12} weitere in Drive</span></a>`}${!list.length&&html`<div className="empty">Der Ordner ist leer.</div>`}</div>`}
   </div>`}
 const MAILTPL={
   angebot:{b:'Angebot {nr} – {titel}',t:'Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unser Angebot {nr}{titelsatz}. Es gilt bis zum {gueltig}.\n\nBei Fragen melden Sie sich jederzeit gern.\n\nMit freundlichen Grüßen\n{kontakt}\nF18 Studio\n{telefon}\n{web}'},
@@ -1540,7 +1542,7 @@ function editMs(pid,i){const p=S.projects.get(pid);const arr=[...(p.meilensteine
 
 /* ---------- Befehlspalette ---------- */
 function Palette(){const [q,setQ]=useState('');const [sel,setSel]=useState(0);const close=()=>{U.pal=false;notify()};
-  const ql=q.trim().toLowerCase();const items=[];const add=(s,l,r,run,ic)=>items.push({s,l,r,run,ic});
+  const ql=q.trim().toLowerCase();const items=[];const add=(s,l,r,run,ic)=>items.push({s,l,r,run,ic});window.HQX_PAL&&window.HQX_PAL(add,ql);
   [['Startseite','#start','home'],['Meine Aufgaben','#aufgaben','tasks'],['Clubs','#clubs','clubs'],['Deals','#deals','deals'],['Finanzen','#finanzen','euro'],['Projekte','#projekte','proj']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Gehe zu',x[0],'',()=>go(x[1]),x[2]));
   [['Neues Angebot',()=>newAngebot(),'note'],['Neue Rechnung',()=>newRechnung(),'euro']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Anlegen',x[0],'',x[1],x[2]));
   if(ql){[...angebote().map(a=>({...a,_t:'angebot'})),...rechnungen().map(r=>({...r,_t:'rechnung'}))].filter(x=>[x.nr,x.titel,clubName(x.clubId)].join(' ').toLowerCase().includes(ql)).slice(0,6).forEach(x=>add('Belege',(x.nr||'Entwurf')+' · '+clubName(x.clubId),x._t==='angebot'?'Angebot':'Rechnung',()=>go('#'+x._t+'-'+x.id),x._t==='angebot'?'note':'euro'))}
@@ -1560,10 +1562,13 @@ function Palette(){const [q,setQ]=useState('');const [sel,setSel]=useState(0);co
     <div className="res">${items.map((it,i)=>{const h=it.s!==last?html`<div className="s" key=${'s'+i}>${it.s}</div>`:null;last=it.s;return [h,html`<div key=${i} className=${'it'+(i===sel?' on':'')} onMouseEnter=${()=>setSel(i)} onClick=${()=>run(i)}><span style=${{color:'var(--text3)',display:'flex'}}><${I} n=${it.ic} s=${16}/></span>${it.l}<span className="r">${it.r}</span></div>`]})}${!items.length&&html`<div className="empty">Nichts gefunden.</div>`}</div>
     <div className="ft"><span>↑ ↓ wählen</span><span>Enter öffnen</span><span>Esc schließen</span></div></div></div>`}
 
+// Andockpunkt für Zusatzmodule (assets/gwork.js: Posteingang, Kalender, Dateien)
+window.HQX={html,I,P,api,S,U,UI,setUI,LS,notify,useStore,toast,showErr,go,openPane,newTask,logEv,upd,put,clubs,tasks,projs,short,clubName,initials,hashC,fD,fDY,fDT,fRel,ago,today,addDays,iso,pad,uid,usePop,Choice,Modal,PEOPLE,ME,IS_ADMIN,safeUrl,driveUrl,Av};
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
 boot();
 })();
 </script>
+<script src="assets/gwork.js?v=1"></script>
 
 </body>
 </html>
