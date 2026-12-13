@@ -709,7 +709,7 @@ const setUI=(k,v,persist)=>{UI[k]=v;if(persist)LS.set(k,v);notify()};
 async function write(col,id,data,mode){
   const m=S[col] instanceof Map?S[col]:null;
   if(m){if(mode==='del')m.delete(id);else if(mode==='push'){const cur=m.get(id)||{};m.set(id,{...cur,[data.field]:[...(cur[data.field]||[]),data.item].slice(-300),...(data.also||{})})}else{const cur=m.get(id)||{};m.set(id,mode==='set'?{...data}:{...cur,...data})}}
-  if(col==='settings'&&id==='main')Object.assign(S.settings,data);if(col==='settings'&&id==='firma')S.firma={...(S.firma||{}),...data};if(col==='settings'&&id==='layout')S.layout={...data};if(col==='settings'&&id==='datev')S.datev={...(S.datev||{}),...data};
+  if(col==='settings'&&id==='main')Object.assign(S.settings,data);if(col==='settings'&&id==='firma')S.firma={...(S.firma||{}),...data};if(col==='settings'&&id==='layout')S.layout={...data};if(col==='settings'&&id==='datev')S.datev={...(S.datev||{}),...data};if(col==='settings'&&id==='mailvorlagen')S.mailvorlagen={...data};
   notify();
   if(!db){toast('Nicht gespeichert: keine Verbindung zum Server.');return}
   S.pend++;notify();
@@ -736,6 +736,7 @@ async function boot(){
   window.addEventListener('hq-online',e=>{S.dbs=e.detail?'ok':'off';notify()});
   loadGoogle();
   db.doc('settings/layout').onSnapshot(s=>{S.layout=s.exists?s.data():null;notify()},()=>{});
+  db.doc('settings/mailvorlagen').onSnapshot(s=>{S.mailvorlagen=s.exists?s.data():null;notify()},()=>{});
   db.doc('settings/datev').onSnapshot(s=>{S.datev=s.exists?s.data():null;notify()},()=>{});
   db.doc('settings/firma').onSnapshot(s=>{S.firma=s.exists?s.data():null;notify()},()=>{});
   db.doc('settings/main').onSnapshot(s=>{if(s.exists)Object.assign(S.settings,s.data());notify()},()=>{});
@@ -839,16 +840,16 @@ function Batt({counts,total}){return html`<div className="batt">${TS.map(s=>coun
 function parseR(h){const m=String(h||'').match(/^(club|projekt|angebot|rechnung|einstellungen|datei|dateien|mail|doc|shooting|freigabe)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2]),h}:{v:h||'start',h:h||'start'}}
 function routes(){const raw=(location.hash||'#start').slice(1);const [a,b]=raw.split('|');return {r:parseR(a||'start'),r2:b?parseR(b):null}}
 function route(){return routes().r}
-const MODS=[{k:'home',l:'Home',i:'home',h:'#start',v:['start']},{k:'mail',l:'Mail',i:'mail',h:'#mail',v:['mail']},{k:'aufgaben',l:'Aufgaben',i:'tasks',h:'#aufgaben',v:['aufgaben','projekte','projekt','zeiten']},{k:'kalender',l:'Kalender',i:'cal',h:'#kalender',v:['kalender','shootings','shooting']},{k:'docs',l:'Docs',i:'doc',h:'#docs',v:['docs','doc','dateien','datei','freigaben','freigabe']},{k:'crm',l:'CRM',i:'clubs',h:'#clubs',v:['clubs','club','deals','personen']},{k:'finanzen',l:'Finanzen',i:'euro',h:'#finanzen',v:['finanzen','angebot','rechnung']}];
+const MODS=[{k:'home',l:'Home',i:'home',h:'#start',v:['start']},{k:'mail',l:'Mail',i:'mail',h:'#mail',v:['mail','vorlagen']},{k:'aufgaben',l:'Aufgaben',i:'tasks',h:'#aufgaben',v:['aufgaben','projekte','projekt','zeiten']},{k:'kalender',l:'Kalender',i:'cal',h:'#kalender',v:['kalender','shootings','shooting']},{k:'docs',l:'Docs',i:'doc',h:'#docs',v:['docs','doc','dateien','datei','freigaben','freigabe']},{k:'crm',l:'CRM',i:'clubs',h:'#clubs',v:['clubs','club','deals','personen']},{k:'finanzen',l:'Finanzen',i:'euro',h:'#finanzen',v:['finanzen','angebot','rechnung']}];
 const modOf=v=>(MODS.find(m=>m.v.includes(v))||{k:'studio'}).k;
 let SHIFT=false;
-const SPLITTABLE=/^(club|projekt|angebot|rechnung|datei|dateien|mail|doc|shooting|freigabe)-|^(freigaben|shootings|zeiten|clubs|deals|personen|aufgaben|projekte|finanzen|docs|dateien|mail|kalender|start)$/;
+const SPLITTABLE=/^(club|projekt|angebot|rechnung|datei|dateien|mail|doc|shooting|freigabe)-|^(vorlagen|freigaben|shootings|zeiten|clubs|deals|personen|aufgaben|projekte|finanzen|docs|dateien|mail|kalender|start)$/;
 function openSplit(h){h=String(h).replace(/^#/,'');const {r}=routes();if(r.h===h)return;location.hash=r.h+'|'+h}
 function closeSplit(){location.hash=routes().r.h}
 function swapSplit(){const {r,r2}=routes();if(r2)location.hash=r2.h+'|'+r.h}
 const go=h=>{const t=String(h).replace(/^#/,'');if(SHIFT&&SPLITTABLE.test(t)){SHIFT=false;openSplit(t);return}SHIFT=false;const {r2}=routes();location.hash=r2&&r2.h!==t&&SPLITTABLE.test(t)?t+'|'+r2.h:t};
 const VMAP=()=>({personen:Personen,start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team,einstellungen:Einstellungen,finanzen:Finanzen,angebot:DocView,rechnung:DocView,mail:MailSoon,kalender:Kalender,docs:DocsSoon,...(window.HQX_VIEWS||{}),kalender:window.HQX_VIEWS&&window.HQX_VIEWS.kalender?KalCombo:Kalender});
-const titleOf=r=>{if(r.v==='freigabe'){const d=S.freigaben.get(r.id);return (d&&d.titel)||'Freigabe'}if(r.v==='freigaben')return 'Freigaben';if(r.v==='shooting'){const d=S.shootings.get(r.id);return 'Shooting '+(d&&d.clubId?short(clubName(d.clubId)):'')}if(r.v==='doc'){const d=S.docs.get(r.id);return (d&&String(d.titel||'').trim())||'Ohne Titel'}if(r.v==='club'){const c=S.clubs.get(r.id);return c?short(c.name):'Club'}if(r.v==='projekt'){const p=S.projects.get(r.id);return p?p.name:'Projekt'}if(r.v==='angebot'||r.v==='rechnung'){const d=(r.v==='angebot'?S.angebote:S.rechnungen).get(r.id);return (r.v==='angebot'?'Angebot ':'Rechnung ')+((d&&d.nr)||'Entwurf')}const m=MODS.find(m=>m.v[0]===r.v);return m?m.l:({deals:'Pipeline',projekte:'Projekte',team:'Team',personen:'Ansprechpartner',zeiten:'Zeiten',shootings:'Shootings'}[r.v]||r.v)};
+const titleOf=r=>{if(r.v==='freigabe'){const d=S.freigaben.get(r.id);return (d&&d.titel)||'Freigabe'}if(r.v==='freigaben')return 'Freigaben';if(r.v==='vorlagen')return 'E-Mail-Vorlagen';if(r.v==='shooting'){const d=S.shootings.get(r.id);return 'Shooting '+(d&&d.clubId?short(clubName(d.clubId)):'')}if(r.v==='doc'){const d=S.docs.get(r.id);return (d&&String(d.titel||'').trim())||'Ohne Titel'}if(r.v==='club'){const c=S.clubs.get(r.id);return c?short(c.name):'Club'}if(r.v==='projekt'){const p=S.projects.get(r.id);return p?p.name:'Projekt'}if(r.v==='angebot'||r.v==='rechnung'){const d=(r.v==='angebot'?S.angebote:S.rechnungen).get(r.id);return (r.v==='angebot'?'Angebot ':'Rechnung ')+((d&&d.nr)||'Entwurf')}const m=MODS.find(m=>m.v[0]===r.v);return m?m.l:({deals:'Pipeline',projekte:'Projekte',team:'Team',personen:'Ansprechpartner',zeiten:'Zeiten',shootings:'Shootings'}[r.v]||r.v)};
 let GKEY=null,GT=0;
 function onKeys(e){
   const k=e.key;const typing=e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]');
@@ -924,7 +925,7 @@ function Side({r}){
       ${sg('Personen')}${lk('pe','#personen','Ansprechpartner','user',all.filter(c=>!c.archiviert).reduce((n,c)=>n+personsOf(c).length,0),r.v==='personen')}`}
   else if(mod==='finanzen'){const T=[['uebersicht','Übersicht','overview'],['angebote','Angebote','note'],['rechnungen','Rechnungen','euro'],['abos','Abos','clock'],['archiv','Archiv','status']];const ueber=rechnungen().filter(x=>x.status==='gestellt'&&x.faellig&&x.faellig<t0).length;
     body=html`${T.map(([k,l,ic])=>bt(k,l,ic,k==='rechnungen'?ueber:0,r.v==='finanzen'&&(UI.finTab||'uebersicht')===k,()=>{setUI('finTab',k,true);go('#finanzen')}))}${sg('Einrichtung')}${[['layout','Belegvorlage','overview'],['firma','Firmendaten','folder']].map(([k,l,ic])=>bt(k,l,ic,0,r.v==='finanzen'&&UI.finTab===k,()=>{setUI('finTab',k,true);go('#finanzen')}))}`}
-  else if(mod==='mail'){body=html`${lk('i','#mail','Posteingang','mail',S.mailUnread||0,true)}<div className="sx">Ordner, Clubs und Suche stehen oben im Posteingang. Mit c schreibst du eine neue Mail, mit e archivierst du.</div>`}
+  else if(mod==='mail'){body=html`${lk('i','#mail','Posteingang','mail',S.mailUnread||0,r.v==='mail')}${lk('v','#vorlagen','Vorlagen','note',0,r.v==='vorlagen')}<div className="sx">Ordner, Clubs und Suche stehen oben im Posteingang. Mit c schreibst du eine neue Mail, mit e archivierst du.</div>`}
   else if(mod==='docs'){const rec=[...S.docs.entries()].sort((a,b)=>String(b[1].geaendert||'').localeCompare(String(a[1].geaendert||''))).slice(0,8);const tg={};S.docs.forEach(d=>(d.tags||[]).forEach(t=>tg[t]=(tg[t]||0)+1));const tgs=Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,8);const dv=(k)=>()=>{UI.docTag=null;setUI('docsF',k,true);go('#docs')};body=html`${bt('d','Alle Docs','doc',S.docs.size||0,r.v==='docs'&&(UI.docsF||'alle')==='alle'&&!UI.docTag,dv('alle'))}${bt('dm','Meine Docs','user',0,r.v==='docs'&&UI.docsF==='meine'&&!UI.docTag,dv('meine'))}${bt('dc','Zu Clubs','clubs',0,r.v==='docs'&&UI.docsF==='clubs'&&!UI.docTag,dv('clubs'))}${rec.length?html`${sg('Zuletzt')}${rec.map(([id,d])=>lk('x'+id,'#doc-'+id,(String(d.titel||'').trim()||'Ohne Titel'),'note',0,r.v==='doc'&&r.id===id))}`:''}${tgs.length?html`${sg('Tags')}${tgs.map(([t,n])=>bt('t'+t,'#'+t,null,n,r.v==='docs'&&UI.docTag===t,()=>{setUI('docTag',t);go('#docs')}))}`:''}${sg('Kunden')}${lk('fg','#freigaben','Freigaben','approve',window.HQX&&window.HQX.fgUnread?window.HQX.fgUnread():0,r.v==='freigaben'||r.v==='freigabe')}${sg('Google Drive')}${lk('f','#dateien','Dateien','folder',0,r.v==='dateien'||r.v==='datei')}`}
   else if(mod==='kalender'){const sh=[...S.shootings.entries()].filter(([k,x])=>x.datum&&x.datum>=t0&&x.status!=='abgesagt').sort((a,b)=>a[1].datum.localeCompare(b[1].datum)).slice(0,6);body=html`${lk('k','#kalender','Kalender','cal',0,r.v==='kalender')}${lk('sh','#shootings','Shootings','camera',sh.length,r.v==='shootings')}${sh.length?html`${sg('Nächste Shootings')}${sh.map(([k,x])=>lk('s'+k,'#shooting-'+k,(x.clubId?short(clubName(x.clubId)):'Shooting')+' · '+fD(x.datum),null,0,r.v==='shooting'&&r.id===k))}`:''}`}
   else{body=html`${lk('t','#team','Team','user',USERS.filter(u=>u.active!==false).length,r.v==='team')}${IS_ADMIN?lk('e','#einstellungen','Einstellungen','status',0,r.v==='einstellungen'):''}${S.google&&S.google.root?html`<a className="ni" href=${driveUrl(S.google.root)} target="_blank" rel="noopener"><${I} n="folder"/><span className="nt">Google Drive ↗</span></a>`:''}`}
@@ -1800,11 +1801,12 @@ const MAILTPL={
   rechnung:{b:'Rechnung {nr} – F18 Studio',t:'Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unsere Rechnung {nr} über {betrag}, zahlbar bis zum {faellig}.\n\nDie Rechnung ist eine E-Rechnung im ZUGFeRD-Format: Die strukturierten Rechnungsdaten sind in der PDF-Datei enthalten.\n\nVielen Dank für die Zusammenarbeit.\n\nMit freundlichen Grüßen\n{kontakt}\nF18 Studio\n{telefon}\n{web}'},
   storno:{b:'Stornorechnung {nr} zur Rechnung {ref}',t:'Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie die Stornorechnung {nr} zur Rechnung {ref}.\n\nMit freundlichen Grüßen\n{kontakt}\nF18 Studio'},
   mahnung:{b:'Zahlungserinnerung zur Rechnung {nr}',t:'Sehr geehrte Damen und Herren,\n\nsicher ist es Ihrer Aufmerksamkeit entgangen: Für unsere Rechnung {nr} über {betrag} (fällig am {faellig}) konnten wir noch keinen Zahlungseingang feststellen. Die Zahlungserinnerung finden Sie im Anhang.\n\nSollte sich Ihre Zahlung mit dieser Nachricht überschnitten haben, betrachten Sie sie bitte als gegenstandslos.\n\nMit freundlichen Grüßen\n{kontakt}\nF18 Studio\n{telefon}'}};
+window.HQX_MAILTPL_DEF=MAILTPL;
 function mailDoc(col,d,art,archivId){
   const g=S.google||{};if(!g.connected){toast('Für den E-Mail-Versand bitte zuerst unter Einstellungen Google verbinden.');return}
   const f=firma();const e=empfOf(d);const c=d.clubId&&S.clubs.get(d.clubId);
   const ph=s=>s.replace(/\{(\w+)\}/g,(_,k)=>({nr:d.nr||'',titel:d.titel||'',titelsatz:d.titel?' für „'+d.titel+'“':'',gueltig:fDY(d.gueltigBis),faellig:fDY(d.faellig),betrag:eur2(gross(d)),ref:d.refNr||'',kontakt:f.kontakt||'',telefon:f.telefon||'',web:f.web||''}[k]??''));
-  const tpl=MAILTPL[art]||MAILTPL.rechnung;
+  const tpl=(S.mailvorlagen&&S.mailvorlagen.beleg&&S.mailvorlagen.beleg[art])||MAILTPL[art]||MAILTPL.rechnung;
   U.modal={title:'Per E-Mail senden',info:'Versand über Gmail als '+(g.email||'verbundenes Konto')+'. Das festgeschriebene PDF wird angehängt.',fields:[{k:'to',l:'An',v:e.email||(c&&(c.rechnungEmail||c.email))||'',req:1},{k:'cc',l:'Kopie an (optional)'},{k:'betreff',l:'Betreff',v:ph(tpl.b).replace(/ – $/,''),req:1},{k:'text',l:'Nachricht',type:'textarea',v:ph(tpl.t)},{k:'kopie',l:'Kopie an mich ('+(g.email||'')+')',type:'check',v:true}],ok:'Senden',
     onOk:async o=>{try{await api('mail_send',{col,id:d.id,archivId:archivId||d.archivId,...o});toast('E-Mail gesendet');if(d.clubId)logEv(d.clubId,'mail',({angebot:'Angebot',rechnung:'Rechnung',storno:'Stornorechnung',mahnung:'Zahlungserinnerung'}[art])+' '+d.nr+' per E-Mail an '+o.to)}catch(err){showErr(err)}}};notify()}
 
@@ -1889,11 +1891,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
 boot();
 })();
 </script>
-<script src="assets/gwork.js?v=3"></script>
+<script src="assets/gwork.js?v=4"></script>
 <script src="assets/docs.js?v=4"></script>
 <script src="assets/zeit.js?v=1"></script>
 <script src="assets/shooting.js?v=1"></script>
 <script src="assets/freigabe.js?v=1"></script>
+<script src="assets/vorlagen.js?v=1"></script>
 
 </body>
 </html>
