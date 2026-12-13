@@ -3,7 +3,7 @@
 declare(strict_types=1);
 if (!defined('HQ')) { http_response_code(403); exit; }
 
-const HQ_COLS = ['clubs', 'projects', 'tasks', 'settings', 'angebote', 'rechnungen', 'abos'];
+const HQ_COLS = ['clubs', 'projects', 'tasks', 'settings', 'angebote', 'rechnungen', 'abos', 'docs'];
 const HQ_COLORS = ['#1E5E4B', '#B8975A', '#579BFC', '#A25DDC', '#E2445C', '#00A38B', '#FDAB3D', '#225091'];
 
 function hq_config(): array {
@@ -281,8 +281,9 @@ function hq_put_tx(PDO $db, string $col, string $id, ?array $data, string $mode,
     $db->prepare('INSERT INTO docs (col, id, data, rev, deleted, updated, by_user) VALUES (?, ?, ?, ?, ?, ?, ?)
                   ON CONFLICT(col, id) DO UPDATE SET data = excluded.data, rev = excluded.rev, deleted = excluded.deleted, updated = excluded.updated, by_user = excluded.by_user')
        ->execute([$col, $id, $json, $rev, $mode === 'delete' ? 1 : 0, $now, $by]);
-    $db->prepare('INSERT INTO audit (t, user, col, docid, mode, rev, data) VALUES (?, ?, ?, ?, ?, ?, ?)')
-       ->execute([$now, $by, $col, $id, $mode, $rev, $json]);
+    // Docs werden beim Tippen laufend gespeichert; ihre Historie liegt in den Versionen (docs.php), nicht im Protokoll.
+    if ($col !== 'docs' || $mode === 'delete') $db->prepare('INSERT INTO audit (t, user, col, docid, mode, rev, data) VALUES (?, ?, ?, ?, ?, ?, ?)')
+       ->execute([$now, $by, $col, $id, $mode, $rev, $mode === 'delete' && $col === 'docs' ? null : $json]);
     return $rev;
 }
 
@@ -309,7 +310,7 @@ function hq_import_file(string $file): int {
 
 // Import im laufenden Betrieb (Einstellungen → Daten importieren): nur Stammdaten, nie Belege.
 // Vorhandene Einträge werden nie überschrieben; alles in einer Transaktion und im Änderungsprotokoll.
-const HQ_IMPORT_COLS = ['clubs', 'projects', 'tasks', 'abos', 'settings'];
+const HQ_IMPORT_COLS = ['clubs', 'projects', 'tasks', 'abos', 'settings', 'docs'];
 
 function hq_import_run(array $j, string $by, bool $dry): array {
     $res = ['neu' => [], 'vorhanden' => [], 'ungueltig' => 0, 'ignoriert' => []];

@@ -8,6 +8,7 @@ require __DIR__ . '/gapi.php';
 require __DIR__ . '/werk.php';
 require __DIR__ . '/ablage.php';
 require __DIR__ . '/gwork.php';
+require __DIR__ . '/docs.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -26,6 +27,7 @@ session_write_close();
 
 try {
     hq_gw_api($a, $user); // Google-Arbeitsplatz: Dateien, Posteingang, Kalender (gw_…)
+    hq_docs_api($a, $user); // Docs: Versionen und PDF (doc_…)
     if ($a === 'pull') {
         try { if (hq_daily_backup()) hq_drive_mirror(); } catch (Throwable $e) { error_log('F18 HQ Sicherung: ' . $e->getMessage()); }
         $since = max(0, (int)($_GET['since'] ?? 0));
