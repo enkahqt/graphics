@@ -697,7 +697,7 @@ function ThemeBtn(){const [a,open,close]=usePop();const cur=THEMES.find(t=>t.v==
   return html`<button type="button" className="ib themeb" title=${'Darstellung: '+cur.l} aria-label="Darstellung wählen" onClick=${open}><${I} n=${cur.i}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${THEME} onPick=${setTheme} items=${THEMES.map(t=>({v:t.v,l:t.l}))}/>`}`}
 
 /* ---------- Speicher ---------- */
-const S={docs:new Map(),clubs:new Map(),projects:new Map(),tasks:new Map(),angebote:new Map(),rechnungen:new Map(),abos:new Map(),firma:null,settings:{jahresziel:90800,kontakteZiel:15},loaded:false,dbs:'wait',pend:0};
+const S={zeiten:new Map(),docs:new Map(),clubs:new Map(),projects:new Map(),tasks:new Map(),angebote:new Map(),rechnungen:new Map(),abos:new Map(),firma:null,settings:{jahresziel:90800,kontakteZiel:15},loaded:false,dbs:'wait',pend:0};
 const U={pane:null,pal:false,modal:null,toast:null,side:false,recent:new Set()};
 let VER=0;const subs=new Set();const notify=()=>{VER++;subs.forEach(f=>f())};
 const useStore=()=>useSyncExternalStore(f=>{subs.add(f);return()=>subs.delete(f)},()=>VER);
@@ -732,7 +732,7 @@ async function boot(){
   if(!db){S.dbs='off';S.loaded=true;notify();return}
   S.dbs='ok';notify();
   let n=0;
-  for(const col of ['clubs','projects','tasks','angebote','rechnungen','abos','docs'])db.collection(col).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));S[col]=m;if(col==='clubs')S.loaded=true;notify()},e=>{if(e&&e.code==='revoked'){S.dbs='off';notify()}});
+  for(const col of ['clubs','projects','tasks','angebote','rechnungen','abos','docs','zeiten'])db.collection(col).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));S[col]=m;if(col==='clubs')S.loaded=true;notify()},e=>{if(e&&e.code==='revoked'){S.dbs='off';notify()}});
   window.addEventListener('hq-online',e=>{S.dbs=e.detail?'ok':'off';notify()});
   loadGoogle();
   db.doc('settings/layout').onSnapshot(s=>{S.layout=s.exists?s.data():null;notify()},()=>{});
@@ -838,16 +838,16 @@ function Batt({counts,total}){return html`<div className="batt">${TS.map(s=>coun
 function parseR(h){const m=String(h||'').match(/^(club|projekt|angebot|rechnung|einstellungen|datei|dateien|mail|doc)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2]),h}:{v:h||'start',h:h||'start'}}
 function routes(){const raw=(location.hash||'#start').slice(1);const [a,b]=raw.split('|');return {r:parseR(a||'start'),r2:b?parseR(b):null}}
 function route(){return routes().r}
-const MODS=[{k:'home',l:'Home',i:'home',h:'#start',v:['start']},{k:'mail',l:'Mail',i:'mail',h:'#mail',v:['mail']},{k:'aufgaben',l:'Aufgaben',i:'tasks',h:'#aufgaben',v:['aufgaben','projekte','projekt']},{k:'kalender',l:'Kalender',i:'cal',h:'#kalender',v:['kalender']},{k:'docs',l:'Docs',i:'doc',h:'#docs',v:['docs','doc','dateien','datei']},{k:'crm',l:'CRM',i:'clubs',h:'#clubs',v:['clubs','club','deals','personen']},{k:'finanzen',l:'Finanzen',i:'euro',h:'#finanzen',v:['finanzen','angebot','rechnung']}];
+const MODS=[{k:'home',l:'Home',i:'home',h:'#start',v:['start']},{k:'mail',l:'Mail',i:'mail',h:'#mail',v:['mail']},{k:'aufgaben',l:'Aufgaben',i:'tasks',h:'#aufgaben',v:['aufgaben','projekte','projekt','zeiten']},{k:'kalender',l:'Kalender',i:'cal',h:'#kalender',v:['kalender']},{k:'docs',l:'Docs',i:'doc',h:'#docs',v:['docs','doc','dateien','datei']},{k:'crm',l:'CRM',i:'clubs',h:'#clubs',v:['clubs','club','deals','personen']},{k:'finanzen',l:'Finanzen',i:'euro',h:'#finanzen',v:['finanzen','angebot','rechnung']}];
 const modOf=v=>(MODS.find(m=>m.v.includes(v))||{k:'studio'}).k;
 let SHIFT=false;
-const SPLITTABLE=/^(club|projekt|angebot|rechnung|datei|dateien|mail|doc)-|^(clubs|deals|personen|aufgaben|projekte|finanzen|docs|dateien|mail|kalender|start)$/;
+const SPLITTABLE=/^(club|projekt|angebot|rechnung|datei|dateien|mail|doc)-|^(zeiten|clubs|deals|personen|aufgaben|projekte|finanzen|docs|dateien|mail|kalender|start)$/;
 function openSplit(h){h=String(h).replace(/^#/,'');const {r}=routes();if(r.h===h)return;location.hash=r.h+'|'+h}
 function closeSplit(){location.hash=routes().r.h}
 function swapSplit(){const {r,r2}=routes();if(r2)location.hash=r2.h+'|'+r.h}
 const go=h=>{const t=String(h).replace(/^#/,'');if(SHIFT&&SPLITTABLE.test(t)){SHIFT=false;openSplit(t);return}SHIFT=false;const {r2}=routes();location.hash=r2&&r2.h!==t&&SPLITTABLE.test(t)?t+'|'+r2.h:t};
 const VMAP=()=>({personen:Personen,start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team,einstellungen:Einstellungen,finanzen:Finanzen,angebot:DocView,rechnung:DocView,mail:MailSoon,kalender:Kalender,docs:DocsSoon,...(window.HQX_VIEWS||{}),kalender:window.HQX_VIEWS&&window.HQX_VIEWS.kalender?KalCombo:Kalender});
-const titleOf=r=>{if(r.v==='doc'){const d=S.docs.get(r.id);return (d&&String(d.titel||'').trim())||'Ohne Titel'}if(r.v==='club'){const c=S.clubs.get(r.id);return c?short(c.name):'Club'}if(r.v==='projekt'){const p=S.projects.get(r.id);return p?p.name:'Projekt'}if(r.v==='angebot'||r.v==='rechnung'){const d=(r.v==='angebot'?S.angebote:S.rechnungen).get(r.id);return (r.v==='angebot'?'Angebot ':'Rechnung ')+((d&&d.nr)||'Entwurf')}const m=MODS.find(m=>m.v[0]===r.v);return m?m.l:({deals:'Pipeline',projekte:'Projekte',team:'Team',personen:'Ansprechpartner'}[r.v]||r.v)};
+const titleOf=r=>{if(r.v==='doc'){const d=S.docs.get(r.id);return (d&&String(d.titel||'').trim())||'Ohne Titel'}if(r.v==='club'){const c=S.clubs.get(r.id);return c?short(c.name):'Club'}if(r.v==='projekt'){const p=S.projects.get(r.id);return p?p.name:'Projekt'}if(r.v==='angebot'||r.v==='rechnung'){const d=(r.v==='angebot'?S.angebote:S.rechnungen).get(r.id);return (r.v==='angebot'?'Angebot ':'Rechnung ')+((d&&d.nr)||'Entwurf')}const m=MODS.find(m=>m.v[0]===r.v);return m?m.l:({deals:'Pipeline',projekte:'Projekte',team:'Team',personen:'Ansprechpartner',zeiten:'Zeiten'}[r.v]||r.v)};
 let GKEY=null,GT=0;
 function onKeys(e){
   const k=e.key;const typing=e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]');
@@ -895,6 +895,7 @@ function TopNav({r}){const cur=modOf(r.v);
     <button className="ib burger" type="button" aria-label="Menü" onClick=${()=>{U.side=!U.side;notify()}}><${I} n="menu"/></button>
     <a className="brand" href="#start" aria-label="F18 HQ – Home"><span dangerouslySetInnerHTML=${{__html:LOGO}}></span><b>HQ</b></a>
     <nav className="mods" aria-label="Bereiche">${MODS.map(m=>html`<a key=${m.k} href=${m.h} className=${'mod'+(cur===m.k?' on':'')} aria-current=${cur===m.k?'page':null}>${m.l}</a>`)}</nav>
+    ${(window.HQX_TOP||[]).map((C,i)=>html`<${C} key=${i}/>`)}
     <button className="search" type="button" onClick=${()=>{U.pal=true;notify()}}><${I} n="search" s=${15}/><span className="sl">Suchen</span><kbd>⌘K</kbd></button>
     <${NewBtn}/>
     <span className=${'save'+(S.dbs==='off'?' off':S.pend?' busy':'')} title=${S.dbs==='off'?'Nicht verbunden':S.dbs==='wait'?'Verbinde …':S.pend?'Speichert …':'Alles gespeichert'}><i></i></span>
@@ -914,7 +915,7 @@ function Side({r}){
   if(mod==='home'){const rec=clubs().filter(c=>c.letzte).sort((a,b)=>(b.letzte||'').localeCompare(a.letzte||'')).slice(0,6);
     body=html`${lk('s','#start','Übersicht','home',0,r.v==='start')}${sg('Zuletzt')}${rec.map(c=>lk(c.id,'#club-'+encodeURIComponent(c.id),short(c.name),null,0,false))}${!rec.length&&html`<div className="sx">Noch nichts bearbeitet.</div>`}`}
   else if(mod==='aufgaben'){const open=tasks().filter(t=>tStat(t)!=='erledigt');const on=w=>r.v==='aufgaben'&&UI.taskWho===w;const sel=w=>()=>{setUI('taskWho',w,true);go('#aufgaben')};
-    body=html`${bt('m','Meine Aufgaben','tasks',open.filter(t=>mine(t)&&t.faellig&&t.faellig<=t0).length,on('meine'),sel('meine'))}${bt('v','Von mir erstellt','user',0,on('erstellt'),sel('erstellt'))}${bt('a','Alle Aufgaben','group',0,on('alle'),sel('alle'))}
+    body=html`${bt('m','Meine Aufgaben','tasks',open.filter(t=>mine(t)&&t.faellig&&t.faellig<=t0).length,on('meine'),sel('meine'))}${bt('v','Von mir erstellt','user',0,on('erstellt'),sel('erstellt'))}${bt('a','Alle Aufgaben','group',0,on('alle'),sel('alle'))}${lk('z','#zeiten','Zeiten','clock',0,r.v==='zeiten')}
       ${sg('Projekte',newProj)}${lk('pa','#projekte','Alle Projekte','proj',0,r.v==='projekte')}${projs().map(p=>html`<a key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)} className=${'ni'+(r.v==='projekt'&&r.id===p.id?' on':'')}><span className="nd" style=${{background:p.farbe}}></span><span className="nt">${p.name}</span></a>`)}`}
   else if(mod==='crm'){const all=clubsAll();
     body=html`${sg('Firmen',newClub)}${VIEWS.map(x=>bt(x.k,x.l,x.k==='alle'?'clubs':null,(x.k==='archiv'?all:all.filter(c=>!c.archiviert)).filter(x.f).length,r.v==='clubs'&&UI.clubView===x.k,()=>{setUI('clubView',x.k,true);go('#clubs')}))}
@@ -1098,6 +1099,7 @@ function TaskPane({id,fresh}){
         <label><${I} n="proj"/>Projekt</label><div className="fv"><${RelCell} value=${t.projektId||null} items=${projItems()} placeholder="Projekt zuordnen" onChange=${v=>upd('tasks',id,{projektId:v,gruppe:v?groupsOf(S.projects.get(v))[0].id:null})}/></div>
         ${p&&html`<label><${I} n="group"/>Gruppe</label><div className="fv"><${RelCell} value=${t.gruppe||groupsOf(p)[0].id} items=${groupsOf(p).map(g=>({v:g.id,l:g.name,dot:g.farbe}))} onChange=${v=>v&&upd('tasks',id,{gruppe:v})}/></div>`}
       </div>
+      ${window.HQX_TASK&&html`<${window.HQX_TASK} id=${id} t=${t}/>`}
       <div className="sec">Beschreibung</div>
       <${Area} value=${t.beschreibung} placeholder="Worum geht es? Details, Links, Absprachen …" onSave=${v=>upd('tasks',id,{beschreibung:v})}/>
       <div className="sec">Unteraufgaben <span className="faint xs">${subs.filter(s=>s.erledigt).length}/${subs.length}</span></div>
@@ -1381,12 +1383,13 @@ function Projekt({r}){
   return html`<div>
     <div className="ph"><span className="pico" style=${{background:p.farbe,width:40,height:40,fontSize:18,borderRadius:10}}>${p.name[0]}</span><div><${EditText} className="ptitle" value=${p.name} onSave=${v=>v&&upd('projects',r.id,{name:v})} ariaLabel="Projektname"/><div className="muted sm">${p.untertitel||''}${cl?html` · <a href=${'#club-'+encodeURIComponent(p.clubId)} style=${{color:'var(--link)'}}>${short(cl.name)}</a>`:''}</div></div>
       <div className="r"><div style=${{width:140,height:34,borderRadius:6,overflow:'hidden'}}><${StatusCell} opts=${PST} value=${p.status||'Entwurf'} onChange=${v=>upd('projects',r.id,{status:v})}/></div><button className="btn" type="button" onClick=${()=>editProj(r.id)}>Bearbeiten</button></div></div>
-    <div className="tabs">${[['uebersicht','Übersicht','overview'],['tabelle','Tabelle','table'],['kanban','Kanban','kanban'],['gantt','Gantt','gantt']].map(([k,l,ic])=>html`<button type="button" key=${k} className=${'tab'+(tab===k?' on':'')} onClick=${()=>setTab(k)}><${I} n=${ic}/>${l}</button>`)}</div>
+    <div className="tabs">${[['uebersicht','Übersicht','overview'],['tabelle','Tabelle','table'],['kanban','Kanban','kanban'],['gantt','Gantt','gantt'],...(window.HQX_PROJZEIT?[['zeiten','Zeiten','clock']]:[])].map(([k,l,ic])=>html`<button type="button" key=${k} className=${'tab'+(tab===k?' on':'')} onClick=${()=>setTab(k)}><${I} n=${ic}/>${l}</button>`)}</div>
     ${tab==='tabelle'?html`<div className="boardwrap">${G.map((g,gi)=>{const xs=pt.filter(t=>(t.gruppe||G[0].id)===g.id||(gi===0&&!G.some(x=>x.id===t.gruppe))).sort((a,b)=>(tStat(a)==='erledigt')-(tStat(b)==='erledigt')||(a.faellig||'9').localeCompare(b.faellig||'9'));
         return html`<${TaskGroup} key=${g.id} id=${r.id+g.id} name=${g.name} color=${g.farbe} items=${xs} ctx="proj" cols="minmax(300px,1fr) 76px 140px 110px 200px 190px" colsDef=${['Aufgabe','Person','Status','Fällig','Zeitraum','Club']} addCtx=${{projektId:r.id,gruppe:g.id,clubId:p.clubId||undefined}}/>`})}
         <button type="button" className="btn" onClick=${()=>{const name='Neue Gruppe';upd('projects',r.id,{gruppen:[...G,{id:'g'+uid(),name,farbe:PROJC[G.length%PROJC.length]}]})}}><${I} n="plus" s=${16}/>Gruppe hinzufügen</button></div>`
     :tab==='kanban'?html`<${Kanban} items=${pt} addCtx=${{projektId:r.id,gruppe:G[0].id,clubId:p.clubId||undefined}}/>`
     :tab==='gantt'?html`<${Gantt} p=${p} pt=${pt} G=${G}/>`
+    :tab==='zeiten'&&window.HQX_PROJZEIT?html`<${window.HQX_PROJZEIT} p=${p}/>`
     :html`<${ProjOverview} p=${p} pt=${pt}/>`}
   </div>`;
 }
@@ -1437,7 +1440,7 @@ function Modal({title,fields=[],ok,onOk,danger,onDanger,info,cancel}){
   const mref=useRef();useTrap(mref);
   const [v,setV]=useState(()=>Object.fromEntries(fields.map(f=>[f.k,f.v??(f.type==='check'?false:'')])));
   const close=()=>{U.modal=null;notify()};
-  const submit=e=>{e.preventDefault();const o={};fields.forEach(f=>{let x=v[f.k];if(f.type==='number')x=x===''||x==null?null:Number(x);else if(typeof x==='string')x=x.trim();o[f.k]=x});close();onOk&&onOk(o)};
+  const submit=e=>{e.preventDefault();const o={};fields.forEach(f=>{let x=v[f.k];if(f.type==='number')x=x===''||x==null?null:Number(x);else if(typeof x==='string')x=x.trim();o[f.k]=x});close();const res=onOk&&onOk(o);if(res===false){U.modal={title,fields:fields.map(f=>({...f,v:v[f.k]})),ok,onOk,danger,onDanger,info,cancel};notify()}};
   return html`<div className="ov" onMouseDown=${e=>{if(e.target===e.currentTarget)close()}}><form className="modal" role="dialog" aria-modal="true" aria-label=${title} onSubmit=${submit} ref=${mref}><h3>${title}</h3><div className="bd">${info&&html`<p className="sm muted" style=${{margin:'0 0 12px',whiteSpace:'pre-wrap'}}>${info}</p>`}
     ${fields.map((f,i)=>html`<div className="f" key=${f.k}><label htmlFor=${'m-'+f.k}>${f.l}</label>${f.type==='select'?html`<select id=${'m-'+f.k} className="inp" value=${v[f.k]} onChange=${e=>setV({...v,[f.k]:e.target.value})}>${f.options.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select>`:f.type==='textarea'?html`<textarea id=${'m-'+f.k} className="area" autoFocus=${i===0} value=${v[f.k]} onInput=${e=>setV({...v,[f.k]:e.target.value})}></textarea>`:f.type==='check'?html`<input id=${'m-'+f.k} type="checkbox" style=${{width:18,height:18}} checked=${!!v[f.k]} onChange=${e=>setV({...v,[f.k]:e.target.checked})}/>`:html`<input id=${'m-'+f.k} className="inp" autoFocus=${i===0} type=${f.type||'text'} required=${!!f.req} value=${v[f.k]??''} onInput=${e=>setV({...v,[f.k]:e.target.value})}/>`}</div>`)}
     </div><div className="ftr">${danger&&html`<button type="button" className="btn g" style=${{marginRight:'auto',color:'var(--red)'}} onClick=${()=>{close();onDanger()}}>${danger}</button>`}${cancel!==false&&html`<button type="button" className="btn" onClick=${close}>Abbrechen</button>`}<button type="submit" className="btn p">${ok||'Speichern'}</button></div></form></div>`;
@@ -1865,13 +1868,14 @@ function Palette(){const [q,setQ]=useState('');const [sel,setSel]=useState(0);co
     <div className="ft"><span>↑ ↓ wählen</span><span>Enter öffnen</span><span>Shift + Enter daneben</span><span>Esc schließen</span></div></div></div>`}
 
 // Andockpunkt für Zusatzmodule (assets/gwork.js: Posteingang, Kalender, Dateien)
-window.HQX={html,I,P,api,S,U,UI,setUI,LS,notify,useStore,toast,showErr,go,openPane,newTask,logEv,upd,put,clubs,tasks,projs,short,clubName,initials,hashC,fD,fDY,fDT,fRel,ago,today,addDays,iso,pad,uid,usePop,Choice,Modal,PEOPLE,ME,IS_ADMIN,safeUrl,driveUrl,Av,del,setTStat,tStat,openSplit,closeSplit,routes,useMedia,phO,clubsAll};
+window.HQX={html,I,P,api,S,U,UI,setUI,LS,notify,useStore,toast,showErr,go,openPane,newTask,logEv,upd,put,clubs,tasks,projs,short,clubName,initials,hashC,fD,fDY,fDT,fRel,ago,today,addDays,iso,pad,uid,usePop,Choice,Modal,PEOPLE,ME,IS_ADMIN,safeUrl,driveUrl,Av,del,DateCell,PersonCell,EditText,clubName,setTStat,tStat,openSplit,closeSplit,routes,useMedia,phO,clubsAll};
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
 boot();
 })();
 </script>
 <script src="assets/gwork.js?v=3"></script>
 <script src="assets/docs.js?v=3"></script>
+<script src="assets/zeit.js?v=1"></script>
 
 </body>
 </html>

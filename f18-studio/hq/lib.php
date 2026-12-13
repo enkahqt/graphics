@@ -3,7 +3,7 @@
 declare(strict_types=1);
 if (!defined('HQ')) { http_response_code(403); exit; }
 
-const HQ_COLS = ['clubs', 'projects', 'tasks', 'settings', 'angebote', 'rechnungen', 'abos', 'docs'];
+const HQ_COLS = ['clubs', 'projects', 'tasks', 'settings', 'angebote', 'rechnungen', 'abos', 'docs', 'zeiten'];
 const HQ_COLORS = ['#1E5E4B', '#B8975A', '#579BFC', '#A25DDC', '#E2445C', '#00A38B', '#FDAB3D', '#225091'];
 
 function hq_config(): array {
@@ -310,7 +310,7 @@ function hq_import_file(string $file): int {
 
 // Import im laufenden Betrieb (Einstellungen → Daten importieren): nur Stammdaten, nie Belege.
 // Vorhandene Einträge werden nie überschrieben; alles in einer Transaktion und im Änderungsprotokoll.
-const HQ_IMPORT_COLS = ['clubs', 'projects', 'tasks', 'abos', 'settings', 'docs'];
+const HQ_IMPORT_COLS = ['clubs', 'projects', 'tasks', 'abos', 'settings', 'docs', 'zeiten'];
 
 function hq_import_run(array $j, string $by, bool $dry): array {
     $res = ['neu' => [], 'vorhanden' => [], 'ungueltig' => 0, 'ignoriert' => []];
