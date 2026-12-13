@@ -1,0 +1,6 @@
+{
+  "name": "f18-hq-mac",
+  "private": true,
+  "scripts": { "tauri": "tauri", "build": "tauri build --bundles app,dmg" },
+  "devDependencies": { "@tauri-apps/cli": "^2" }
+}

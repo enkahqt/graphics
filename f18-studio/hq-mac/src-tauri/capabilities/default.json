@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "hq",
+  "description": "Das HQ darf Dock-Zahl, Menüleiste und Mitteilungen setzen und Links öffnen – sonst nichts.",
+  "windows": ["main"],
+  "remote": { "urls": ["https://hq.f18studio.de/*"] },
+  "permissions": [
+    "allow-set-badge",
+    "allow-set-tray",
+    "allow-notify",
+    "allow-open-external",
+    "allow-open-window",
+    "core:window:allow-start-dragging"
+  ]
+}

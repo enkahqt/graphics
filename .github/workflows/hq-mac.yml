@@ -1,0 +1,44 @@
+name: HQ Mac-App
+on:
+  push:
+    paths: ['f18-studio/hq-mac/**', '.github/workflows/hq-mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-14   # Apple Silicon
+    defaults:
+      run:
+        working-directory: f18-studio/hq-mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: f18-studio/hq-mac/src-tauri
+      - run: npm ci
+      - name: App bauen
+        run: |
+          set -o pipefail
+          npx tauri build --bundles app 2>&1 | tee build.log
+      - name: Fehler ins Protokoll
+        if: failure()
+        run: |
+          msg=$(tail -n 60 build.log | sed 's/%/%25/g;s/\r//g' | awk '{printf "%s%%0A",$0}')
+          echo "::error title=Build-Log::$msg"
+      - name: DMG erstellen
+        run: |
+          mkdir -p dmg && cp -R "src-tauri/target/release/bundle/macos/F18 HQ.app" dmg/ && ln -s /Applications dmg/Programme
+          codesign --verify --deep "dmg/F18 HQ.app" && codesign -dv "dmg/F18 HQ.app" 2>&1 | head -5
+          hdiutil create -volname "F18 HQ" -srcfolder dmg -ov -format UDZO F18-HQ.dmg
+      - name: Veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "hq-mac-${{ github.run_number }}" F18-HQ.dmg --target "${{ github.sha }}" --prerelease \
+            --title "F18 HQ für Mac (Build ${{ github.run_number }})" \
+            --notes "F18 HQ als Mac-App für Apple Silicon. DMG öffnen, F18 HQ in „Programme“ ziehen. Beim ersten Start: Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“."

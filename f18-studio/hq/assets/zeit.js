@@ -119,6 +119,6 @@ window.HQX_VIEWS=Object.assign(window.HQX_VIEWS||{},{zeiten:Zeiten});
 const prevPal=window.HQX_PAL;window.HQX_PAL=(add,ql)=>{prevPal&&prevPal(add,ql);const m=s=>!ql||s.toLowerCase().includes(ql)||(ql.length>2&&'zeit stoppuhr timer stunden erfassen'.includes(ql));
   if(runDoc()){if(m('Stoppuhr anhalten'))add('Zeit','Stoppuhr anhalten und speichern','',()=>stopTimer(),'stop')}else if(m('Stoppuhr starten'))add('Zeit','Stoppuhr starten','',()=>startTimer({}),'play');
   if(ql&&m('Zeit nachtragen'))add('Zeit','Zeit nachtragen','',()=>editEntry(null,{}),'clock');if(ql&&m('Zeiten'))add('Gehe zu','Zeiten','',()=>go('#zeiten'),'clock')};
-window.HQX_startTimer=startTimer;
+window.HQX_startTimer=startTimer;window.HQX_stopTimer=()=>stopTimer();
 notify();
 })();
