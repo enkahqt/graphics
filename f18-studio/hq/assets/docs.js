@@ -306,7 +306,7 @@ function ClubDocsCard({id}){useStore();const ds=docsAll().filter(d=>d.clubId===i
 
 /* ---------- Andocken ---------- */
 window.HQX_VIEWS=Object.assign(window.HQX_VIEWS||{},{docs:DocsHome,doc:DocPage});
-const prevClub=window.HQX_CLUB;window.HQX_CLUB=function ClubExtras(p){return html`<${React.Fragment}>${prevClub?html`<${prevClub} ...${p}/>`:''}<${ClubDocsCard} id=${p.id}/></${React.Fragment}>`};
+window.HQX_CLUBDOCS=ClubDocsCard;
 const prevPal=window.HQX_PAL;window.HQX_PAL=(add,ql)=>{prevPal&&prevPal(add,ql);
   if(!ql||'neues doc notiz anlegen'.includes(ql))add('Anlegen','Neues Doc','',()=>openTpl({}),'doc');
   if(ql)docsAll().filter(d=>(docTitle(d)+' '+(d.text||'')).toLowerCase().includes(ql)).sort((a,b)=>(b.geaendert||'').localeCompare(a.geaendert||'')).slice(0,6).forEach(d=>add('Docs',docTitle(d),ago(d.geaendert),()=>go('#doc-'+d.id),'doc'))};

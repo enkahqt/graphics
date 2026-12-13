@@ -425,6 +425,7 @@ function ClubGoogle({id,c}){
 /* ---------- Andocken ---------- */
 window.HQX_VIEWS={dateien:Dateien,datei:Datei,mail:Mail,kalender:Kalender};
 window.HQX_CLUB=ClubGoogle;
+window.HQX_compose=composeModal;window.HQX_newEvent=newEvent;
 window.HQX_PAL=(add,ql)=>{
   [['Posteingang','#mail','mail'],['Kalender','#kalender','cal'],['Dateien','#dateien','folder']].filter(x=>!ql||x[0].toLowerCase().includes(ql)||'mail email gmail drive docs google termine'.includes(ql)).forEach(x=>add('Arbeitsplatz',x[0],'',()=>go(x[1]),x[2]));
   if(ql)[['Neue E-Mail',()=>composeModal({}),'mail'],['Neues Google Dokument',()=>newFile('',null,null,'doc'),'note'],['Neue Google Tabelle',()=>newFile('',null,null,'sheet'),'table'],['Termin anlegen',()=>newEvent({}),'cal']]
