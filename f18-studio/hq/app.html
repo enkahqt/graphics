@@ -1834,16 +1834,26 @@ function editMs(pid,i){const p=S.projects.get(pid);const arr=[...(p.meilensteine
 
 /* ---------- Befehlspalette ---------- */
 function Palette(){const [q,setQ]=useState('');const [sel,setSel]=useState(0);const close=()=>{U.pal=false;notify()};
-  const ql=q.trim().toLowerCase();const items=[];const add=(s,l,r,run,ic)=>items.push({s,l,r,run,ic});window.HQX_PAL&&window.HQX_PAL(add,ql);
-  [['Home','#start','home'],['Mail','#mail','mail'],['Aufgaben','#aufgaben','tasks'],['Projekte','#projekte','proj'],['Kalender','#kalender','cal'],['Docs','#docs','doc'],['Dateien','#dateien','folder'],['Clubs','#clubs','clubs'],['Pipeline','#deals','deals'],['Finanzen','#finanzen','euro']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Gehe zu',x[0],'',()=>go(x[1]),x[2]));
+  const ql=q.trim().toLowerCase();const items=[];const words=ql.split(/\s+/).filter(Boolean);const mt=(...xs)=>{const h=xs.join(' ').toLowerCase();return words.every(w=>h.includes(w))};
+  const [remote,setRemote]=useState({q:'',mails:null,files:null});const gOn=S.google&&S.google.connected;
+  useEffect(()=>{if(!gOn||ql.length<3){setRemote({q:'',mails:null,files:null});return}const t=setTimeout(()=>{const k=ql;setRemote({q:k,mails:null,files:null});
+    api('gw_mail_list&n=5&q='+encodeURIComponent(q.trim())).then(j=>setRemote(r=>r.q===k?{...r,mails:j.threads||[]}:r),()=>setRemote(r=>r.q===k?{...r,mails:[]}:r));
+    api('gw_files&q='+encodeURIComponent(q.trim())).then(j=>setRemote(r=>r.q===k?{...r,files:(j.files||[]).slice(0,5)}:r),()=>setRemote(r=>r.q===k?{...r,files:[]}:r))},350);return()=>clearTimeout(t)},[ql,gOn]);const add=(s,l,r,run,ic)=>items.push({s,l,r,run,ic});window.HQX_PAL&&window.HQX_PAL(add,ql);
+  [['Home','#start','home'],['Mail','#mail','mail'],['Aufgaben','#aufgaben','tasks'],['Projekte','#projekte','proj'],['Kalender','#kalender','cal'],['Docs','#docs','doc'],['Dateien','#dateien','folder'],['Clubs','#clubs','clubs'],['Ansprechpartner','#personen','user'],['Pipeline','#deals','deals'],['Finanzen','#finanzen','euro']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Gehe zu',x[0],'',()=>go(x[1]),x[2]));
   [['Neues Angebot',()=>newAngebot(),'note'],['Neue Rechnung',()=>newRechnung(),'euro']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Anlegen',x[0],'',x[1],x[2]));
   if(ql){[...angebote().map(a=>({...a,_t:'angebot'})),...rechnungen().map(r=>({...r,_t:'rechnung'}))].filter(x=>[x.nr,x.titel,clubName(x.clubId)].join(' ').toLowerCase().includes(ql)).slice(0,6).forEach(x=>add('Belege',(x.nr||'Entwurf')+' · '+clubName(x.clubId),x._t==='angebot'?'Angebot':'Rechnung',()=>go('#'+x._t+'-'+x.id),x._t==='angebot'?'note':'euro'))}
   [['Ziele ändern',editGoals,'target']].filter(x=>ql&&'ziele ändern umsatz'.includes(ql)).forEach(x=>add('Einstellungen',x[0],'',x[1],x[2]));
   [['Dunkelmodus',()=>setTheme('dark'),'moon'],['Hellmodus',()=>setTheme('light'),'sun'],['Darstellung wie System',()=>setTheme('system'),'monitor']].filter(x=>ql&&(x[0].toLowerCase().includes(ql)||'dunkel hell modus theme darstellung'.includes(ql))).forEach(x=>add('Darstellung',x[0],'',x[1],x[2]));
   [['Club anlegen',newClub],['Projekt anlegen',newProj]].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Anlegen',x[0],'',x[1],'plus'));
-  if(ql){clubs().filter(c=>[c.name,c.ort,c.kontakt].join(' ').toLowerCase().includes(ql)).slice(0,8).forEach(c=>add('Clubs',c.name,phO(c.phase).l,()=>go('#club-'+encodeURIComponent(c.id)),'clubs'));
-    projs().filter(p=>p.name.toLowerCase().includes(ql)).forEach(p=>add('Projekte',p.name,p.status||'',()=>go('#projekt-'+encodeURIComponent(p.id)),'proj'));
-    tasks().filter(t=>tStat(t)!=='erledigt'&&(t.titel||'').toLowerCase().includes(ql)).slice(0,6).forEach(t=>add('Aufgaben',t.titel,fRel(t.faellig),()=>openPane('task',t.id),'tasks'))}
+  if(ql){clubs().filter(c=>mt(c.name,c.ort,c.kontakt,c.website)).slice(0,8).forEach(c=>add('Clubs',c.name,phO(c.phase).l,()=>go('#club-'+encodeURIComponent(c.id)),'clubs'));
+    clubs().flatMap(c=>personsOf(c).map(pp=>({...pp,c}))).filter(pp=>mt(pp.name,pp.rolle,pp.mail,pp.tel)).slice(0,5).forEach(pp=>add('Personen',pp.name,(pp.rolle?pp.rolle+' · ':'')+short(pp.c.name),()=>go('#club-'+encodeURIComponent(pp.c.id)),'user'));
+    projs().filter(p=>mt(p.name,p.untertitel,clubName(p.clubId))).forEach(p=>add('Projekte',p.name,p.status||'',()=>go('#projekt-'+encodeURIComponent(p.id)),'proj'));
+    tasks().filter(t=>tStat(t)!=='erledigt'&&mt(t.titel,t.notiz,t.clubId?clubName(t.clubId):'')).slice(0,6).forEach(t=>add('Aufgaben',t.titel,fRel(t.faellig),()=>openPane('task',t.id),'tasks'))}
+  if(ql.length>=3){const hits=[];clubs().forEach(c=>{(c.verlauf||[]).forEach(e=>{if(e.text&&mt(e.text))hits.push({c,e})});if(c.notizen&&mt(c.notizen))hits.push({c,e:{text:c.notizen,t:c.letzte||''}})});
+    hits.sort((a,b)=>String(b.e.t).localeCompare(String(a.e.t))).slice(0,5).forEach(({c,e})=>{const i=e.text.toLowerCase().indexOf(words[0]);const sn=(i>30?'… ':'')+e.text.slice(Math.max(0,i-30),i+60);add('Notizen und Verlauf',sn,short(c.name),()=>{UI.clubTab='verlauf';go('#club-'+encodeURIComponent(c.id))},'note')})}
+  (remote.mails||[]).forEach(t=>add('E-Mails',t.subject||'(ohne Betreff)',Object.values(t.from||{})[0]||'',()=>go('#mail-'+t.id),'mail'));
+  (remote.files||[]).forEach(f=>add('Google Drive',f.name,'',()=>go((f.folder?'#dateien-':'#datei-')+encodeURIComponent(f.id)),f.folder?'folder':'doc'));
+  if(remote.q&&(remote.mails===null||remote.files===null))add('Suche läuft','E-Mails und Drive werden durchsucht …','',()=>{},'search');
   if(ql)add('Neu','Aufgabe anlegen: „'+q.trim()+'“','',()=>quickTask(q.trim(),{}),'plus');
   if(!ql)clubs().filter(c=>c.letzte).sort((a,b)=>(b.letzte||'').localeCompare(a.letzte||'')).slice(0,5).forEach(c=>add('Zuletzt bearbeitet',c.name,phO(c.phase).l,()=>go('#club-'+encodeURIComponent(c.id)),'clubs'));
   const run=i=>{const it=items[i];if(!it)return;close();it.run()};
