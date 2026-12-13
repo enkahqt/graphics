@@ -4,7 +4,7 @@
 declare(strict_types=1);
 if (!defined('HQ')) { http_response_code(403); exit; }
 
-const HQ_G_SCOPES = 'openid email https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/gmail.send';
+const HQ_G_SCOPES = 'openid email https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar';
 
 function hq_secret_get(string $k): ?string {
     $db = hq_db();
@@ -36,11 +36,18 @@ function hq_g_status(): array {
         'lastMirror' => hq_secret_get('g_last_mirror') ?? '',
         'lastMirrorError' => hq_secret_get('g_last_mirror_error') ?? '',
         'redirect' => hq_g_redirect(),
+        'missing' => function_exists('hq_gw_missing') && hq_secret_get('g_refresh') ? hq_gw_missing() : [],
     ];
 }
 
+// Nur für Tests: HQ_GOOGLE_MOCK=http://127.0.0.1:9xxx leitet alle Google-Aufrufe an eine lokale Attrappe um (auf dem Server nie gesetzt)
+function hq_g_url(string $url): string {
+    $m = getenv('HQ_GOOGLE_MOCK');
+    return $m ? (string)preg_replace('#^https://[a-z0-9.\-]*google(apis)?\.com#', rtrim($m, '/'), $url) : $url;
+}
+
 function hq_http(string $method, string $url, $body = null, array $headers = [], int $timeout = 40): array {
-    $ch = curl_init($url);
+    $ch = curl_init(hq_g_url($url));
     curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_HTTPHEADER => $headers, CURLOPT_FOLLOWLOCATION => false]);
     if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
     $res = curl_exec($ch);
@@ -62,6 +69,7 @@ function hq_g_token(): string {
         if (($j['error'] ?? '') === 'invalid_grant') hq_secret_set('g_refresh', null);
         throw new DomainException('Google-Anmeldung abgelaufen. Bitte unter Einstellungen erneut „Mit Google verbinden“.');
     }
+    if (!empty($j['scope'])) hq_secret_set('g_scope', (string)$j['scope']);
     hq_secret_set('g_access', json_encode(['t' => $j['access_token'], 'exp' => time() + (int)($j['expires_in'] ?? 3600)]));
     return (string)$j['access_token'];
 }

@@ -75,3 +75,15 @@ Pakete: `php-fpm php-sqlite3`. SSL: `certbot --nginx -d hq.f18studio.de`. Der Or
 - **Exporte:** Finanzen → Archiv: Rechnungsausgangsbuch (CSV) und Archiv-Export (TAR mit PDFs, XMLs, Index, Protokoll) für Steuerberater und Aufbewahrung.
 - **Bibliotheken:** `dompdf/dompdf` (PDF) und `horstoeko/zugferd` (E-Rechnung) werden per Composer installiert (`composer install --no-dev`); auf dem VPS erledigt das der Dienst `deps` in `deploy/docker-compose.yml`.
 - **Verfahrensdokumentation:** Entwurf in `VERFAHRENSDOKUMENTATION.md`.
+
+## Arbeitsplatz: Posteingang, Kalender, Dateien (Google)
+
+Das HQ bindet das unter Einstellungen verbundene Google-Konto direkt ein (Code: `gwork.php` auf dem Server, `assets/gwork.js` in der Oberfläche, angedockt über `window.HQX` in `app.html`).
+
+- **Posteingang** (`#mail`): Gmail lesen, antworten (im selben Verlauf), neue E-Mails, archivieren, Papierkorb, ungelesen. Mails werden über Absenderadresse oder Domain automatisch dem Club zugeordnet; „Club zuordnen“ merkt sich weitere Adressen am Club (`mailAdressen`). Aus einer Mail entsteht per Klick eine Aufgabe; Anhänge lassen sich in den Drive-Ordner des Clubs ablegen. HTML-Mails laufen in einem abgeschotteten Rahmen ohne Skripte, externe Bilder erst nach Klick. Tastatur: `j`/`k` blättern, `Enter` öffnen, `e` archivieren, `r` antworten, `a` allen antworten, `c` neue Mail, `/` suchen, `#` Papierkorb.
+- **Kalender** (`#kalender`): Termine aller sichtbaren Google-Kalender, Termin anlegen (optional mit Club und Gästen; der Club wird im Termin verlinkt und im Club-Verlauf notiert).
+- **Dateien** (`#dateien`): Drive-Ordner ab dem Hauptordner, Suche (Name und Inhalt), zuletzt bearbeitet, neue Google Docs/Tabellen/Präsentationen/Formulare, Hochladen per Klick oder Ziehen (direkt vom Browser zu Google). Google-Dateien öffnen sich im HQ (`#datei-…`); dafür muss der Browser bei Google angemeldet sein, sonst „In Google öffnen“.
+- **Club-Seite**: Karten „E-Mails“ und „Termine“, Drive-Dateien öffnen sich im HQ.
+
+Nach dem Update braucht das HQ zusätzliche Google-Berechtigungen (`gmail.modify`, `calendar`): einmal unter Einstellungen → Google Workspace **Neu verbinden**. Alle angemeldeten HQ-Nutzer sehen das verbundene Postfach.
+Lokale Tests: `HQ_GOOGLE_MOCK=http://127.0.0.1:PORT` leitet alle Google-Aufrufe an eine Attrappe um (auf dem Server nie setzen).

@@ -4,6 +4,7 @@ declare(strict_types=1);
 define('HQ', 1);
 require __DIR__ . '/lib.php';
 require __DIR__ . '/gapi.php';
+require __DIR__ . '/gwork.php';
 
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
@@ -25,6 +26,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
     $j = json_decode($res, true) ?: [];
     if ($code !== 200 || empty($j['refresh_token'])) { error_log('F18 HQ Google: ' . substr($res, 0, 300)); $back('fehler'); }
     hq_secret_set('g_refresh', (string)$j['refresh_token']);
+    hq_secret_set('g_scope', (string)($j['scope'] ?? ''));
     hq_secret_set('g_access', json_encode(['t' => $j['access_token'], 'exp' => time() + (int)($j['expires_in'] ?? 3600)]));
     $email = '';
     if (!empty($j['id_token'])) { $p = explode('.', (string)$j['id_token']); $claims = json_decode((string)base64_decode(strtr($p[1] ?? '', '-_', '+/')), true) ?: []; $email = (string)($claims['email'] ?? ''); }

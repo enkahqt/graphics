@@ -789,18 +789,18 @@ function Check({done,onClick}){return html`<button type="button" className=${'ch
 function Batt({counts,total}){return html`<div className="batt">${TS.map(s=>counts[s.k]?html`<i key=${s.k} style=${{width:(counts[s.k]/total*100)+'%',background:s.c}} title=${s.l+': '+counts[s.k]}/>`:null)}</div>`}
 
 /* ---------- App-Rahmen (Aufbau nach Bereichen, zwei Ansichten nebeneinander) ---------- */
-function parseR(h){const m=String(h||'').match(/^(club|projekt|angebot|rechnung|einstellungen)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2]),h}:{v:h||'start',h:h||'start'}}
+function parseR(h){const m=String(h||'').match(/^(club|projekt|angebot|rechnung|einstellungen|datei|dateien|mail)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2]),h}:{v:h||'start',h:h||'start'}}
 function routes(){const raw=(location.hash||'#start').slice(1);const [a,b]=raw.split('|');return {r:parseR(a||'start'),r2:b?parseR(b):null}}
 function route(){return routes().r}
-const MODS=[{k:'home',l:'Home',i:'home',h:'#start',v:['start']},{k:'mail',l:'Mail',i:'mail',h:'#mail',v:['mail']},{k:'aufgaben',l:'Aufgaben',i:'tasks',h:'#aufgaben',v:['aufgaben','projekte','projekt']},{k:'kalender',l:'Kalender',i:'cal',h:'#kalender',v:['kalender']},{k:'docs',l:'Docs',i:'doc',h:'#docs',v:['docs']},{k:'crm',l:'CRM',i:'clubs',h:'#clubs',v:['clubs','club','deals']},{k:'finanzen',l:'Finanzen',i:'euro',h:'#finanzen',v:['finanzen','angebot','rechnung']}];
+const MODS=[{k:'home',l:'Home',i:'home',h:'#start',v:['start']},{k:'mail',l:'Mail',i:'mail',h:'#mail',v:['mail']},{k:'aufgaben',l:'Aufgaben',i:'tasks',h:'#aufgaben',v:['aufgaben','projekte','projekt']},{k:'kalender',l:'Kalender',i:'cal',h:'#kalender',v:['kalender']},{k:'docs',l:'Docs',i:'doc',h:'#docs',v:['docs','dateien','datei']},{k:'crm',l:'CRM',i:'clubs',h:'#clubs',v:['clubs','club','deals']},{k:'finanzen',l:'Finanzen',i:'euro',h:'#finanzen',v:['finanzen','angebot','rechnung']}];
 const modOf=v=>(MODS.find(m=>m.v.includes(v))||{k:'studio'}).k;
 let SHIFT=false;
-const SPLITTABLE=/^(club|projekt|angebot|rechnung)-|^(clubs|deals|aufgaben|projekte|finanzen|docs|mail|kalender|start)$/;
+const SPLITTABLE=/^(club|projekt|angebot|rechnung|datei|dateien|mail)-|^(clubs|deals|aufgaben|projekte|finanzen|docs|dateien|mail|kalender|start)$/;
 function openSplit(h){h=String(h).replace(/^#/,'');const {r}=routes();if(r.h===h)return;location.hash=r.h+'|'+h}
 function closeSplit(){location.hash=routes().r.h}
 function swapSplit(){const {r,r2}=routes();if(r2)location.hash=r2.h+'|'+r.h}
 const go=h=>{const t=String(h).replace(/^#/,'');if(SHIFT&&SPLITTABLE.test(t)){SHIFT=false;openSplit(t);return}SHIFT=false;const {r2}=routes();location.hash=r2&&r2.h!==t&&SPLITTABLE.test(t)?t+'|'+r2.h:t};
-const VMAP=()=>({start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team,einstellungen:Einstellungen,finanzen:Finanzen,angebot:DocView,rechnung:DocView,mail:MailSoon,kalender:Kalender,docs:DocsSoon});
+const VMAP=()=>({start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team,einstellungen:Einstellungen,finanzen:Finanzen,angebot:DocView,rechnung:DocView,mail:MailSoon,kalender:Kalender,docs:DocsSoon,...(window.HQX_VIEWS||{}),kalender:window.HQX_VIEWS&&window.HQX_VIEWS.kalender?KalCombo:Kalender});
 const titleOf=r=>{if(r.v==='club'){const c=S.clubs.get(r.id);return c?short(c.name):'Club'}if(r.v==='projekt'){const p=S.projects.get(r.id);return p?p.name:'Projekt'}if(r.v==='angebot'||r.v==='rechnung'){const d=(r.v==='angebot'?S.angebote:S.rechnungen).get(r.id);return (r.v==='angebot'?'Angebot ':'Rechnung ')+((d&&d.nr)||'Entwurf')}const m=MODS.find(m=>m.v[0]===r.v);return m?m.l:({deals:'Pipeline',projekte:'Projekte',team:'Team'}[r.v]||r.v)};
 let GKEY=null,GT=0;
 function onKeys(e){
@@ -812,8 +812,9 @@ function onKeys(e){
   const now=Date.now();const pre=now-GT<1200?GKEY:null;
   if(pre==='g'){GKEY=null;const t={h:'#start',m:'#mail',a:'#aufgaben',p:'#projekte',k:'#kalender',d:'#docs',c:'#clubs',l:'#deals',f:'#finanzen'}[k];if(t){e.preventDefault();go(t)}return}
   if(pre==='c'){GKEY=null;const f={t:()=>newTask({faellig:today()}),c:newClub,p:newProj,a:()=>newAngebot(),r:()=>newRechnung()}[k];if(f){e.preventDefault();f()}return}
-  if(k==='g'||k==='c'){GKEY=k;GT=now;return}
-  if(k==='/'){e.preventDefault();U.pal=true;notify();return}
+  const own=routes().r.v==='mail';
+  if(k==='g'||(k==='c'&&!own)){GKEY=k;GT=now;return}
+  if(k==='/'&&!own){e.preventDefault();U.pal=true;notify();return}
   if(k==='?'){e.preventDefault();showKeys();return}
   if(k==='\\'){const {r2}=routes();if(r2){e.preventDefault();closeSplit()}}
 }
@@ -874,9 +875,9 @@ function Side({r}){
       ${sg('Personen')}<div className="sx">Kontakte als eigene Einträge folgen mit dem CRM-Umbau.</div>`}
   else if(mod==='finanzen'){const T=[['uebersicht','Übersicht','overview'],['angebote','Angebote','note'],['rechnungen','Rechnungen','euro'],['abos','Abos','clock'],['archiv','Archiv','status']];const ueber=rechnungen().filter(x=>x.status==='gestellt'&&x.faellig&&x.faellig<t0).length;
     body=html`${T.map(([k,l,ic])=>bt(k,l,ic,k==='rechnungen'?ueber:0,r.v==='finanzen'&&(UI.finTab||'uebersicht')===k,()=>{setUI('finTab',k,true);go('#finanzen')}))}${sg('Einrichtung')}${[['layout','Belegvorlage','overview'],['firma','Firmendaten','folder']].map(([k,l,ic])=>bt(k,l,ic,0,r.v==='finanzen'&&UI.finTab===k,()=>{setUI('finTab',k,true);go('#finanzen')}))}`}
-  else if(mod==='mail'){body=html`${['Eingang','Wichtig','Gesendet','Entwürfe'].map(l=>html`<span key=${l} className="ni dis"><span className="nd"></span><span className="nt">${l}</span></span>`)}<div className="sx">Der Gmail-Eingang kommt in Stufe 5.</div>`}
-  else if(mod==='docs'){body=html`${lk('d','#docs','Alle Docs','doc',0,true)}<div className="sx">Docs kommen in Stufe 2.</div>`}
-  else if(mod==='kalender'){body=html`${lk('k','#kalender','Fälligkeiten','cal',0,true)}<div className="sx">Termine und Shootings folgen.</div>`}
+  else if(mod==='mail'){body=html`${lk('i','#mail','Posteingang','mail',S.mailUnread||0,true)}<div className="sx">Ordner, Clubs und Suche stehen oben im Posteingang. Mit c schreibst du eine neue Mail, mit e archivierst du.</div>`}
+  else if(mod==='docs'){body=html`${lk('d','#docs','Alle Docs','doc',0,r.v==='docs')}${sg('Google Drive')}${lk('f','#dateien','Dateien','folder',0,r.v==='dateien'||r.v==='datei')}<div className="sx">Eigene Docs mit Editor kommen in Stufe 2.</div>`}
+  else if(mod==='kalender'){body=html`${lk('k','#kalender','Kalender','cal',0,true)}<div className="sx">Termine aus Google Kalender, dazu Aufgaben und Meilensteine.</div>`}
   else{body=html`${lk('t','#team','Team','user',USERS.filter(u=>u.active!==false).length,r.v==='team')}${IS_ADMIN?lk('e','#einstellungen','Einstellungen','status',0,r.v==='einstellungen'):''}${S.google&&S.google.root?html`<a className="ni" href=${driveUrl(S.google.root)} target="_blank" rel="noopener"><${I} n="folder"/><span className="nt">Google Drive ↗</span></a>`:''}`}
   const m=MODS.find(x=>x.k===mod);
   return html`<aside className=${'side'+(U.side?' open':'')} aria-label="Bereichsnavigation">
@@ -889,10 +890,11 @@ function Side({r}){
 function Soon({t,s,items}){return html`<div className="soon"><h1>${t}</h1><p className="muted">${s}</p>${items&&html`<ul>${items.map(x=>html`<li key=${x}>${x}</li>`)}</ul>`}</div>`}
 function MailSoon(){return html`<${Soon} t="Mail" s="Hier entsteht der Gmail-Eingang (Stufe 5)." items=${['Antworten der Clubs landen automatisch beim richtigen Club','Aufteilung in Wichtig und Rest','Aus einer Mail mit einem Klick eine Aufgabe machen','Club daneben öffnen, während du antwortest']}/>`}
 function DocsSoon(){return html`<${Soon} t="Docs" s="Hier entstehen die Docs (Stufe 2)." items=${['Editor wie in Notion: / für Blöcke, Markdown beim Tippen','@ verknüpft Club, Person, Aufgabe oder Doc','Checkboxen werden zu echten Aufgaben','Vorlagen, Kommentare, Versionen, Ablage im Drive']}/>`}
-function Kalender(){const t0=today();const days=[...Array(14)].map((_,i)=>addDays(t0,i));const ts=tasks().filter(t=>tStat(t)!=='erledigt'&&t.faellig);
+function KalCombo(){const G=window.HQX_VIEWS.kalender;return html`<div><${G}/><div style=${{marginTop:32}}><${Kalender} sub=${true}/></div></div>`}
+function Kalender({sub}){const t0=today();const days=[...Array(14)].map((_,i)=>addDays(t0,i));const ts=tasks().filter(t=>tStat(t)!=='erledigt'&&t.faellig);
   const ms=[];projs().forEach(p=>(p.meilensteine||[]).forEach(m=>{if(!m.erledigt&&m.datum)ms.push({...m,p})}));
   const late=ts.filter(t=>t.faellig<t0);
-  return html`<div className="kal"><div className="ph"><div><h1>Kalender</h1><div className="muted sm">Die nächsten 14 Tage aus Aufgaben und Meilensteinen. Termine aus Google Kalender folgen.</div></div></div>
+  return html`<div className="kal">${sub?html`<h2 style=${{fontFamily:'var(--serif)',fontWeight:400,fontSize:21,margin:'0 0 8px'}}>Aufgaben und Meilensteine</h2>`:html`<div className="ph"><div><h1>Kalender</h1><div className="muted sm">Die nächsten 14 Tage aus Aufgaben und Meilensteinen. Für Termine Google unter Einstellungen verbinden.</div></div></div>`}
     ${late.length?html`<div className="kd"><div className="kdh late">Überfällig</div>${late.map(t=>html`<button key=${t.id} type="button" className="ke" onClick=${e=>openPane('task',t.id)}>${t.titel||'Ohne Titel'}<span className="faint"> · ${fRel(t.faellig)}</span></button>`)}</div>`:''}
     ${days.map(d=>{const xs=ts.filter(t=>t.faellig===d);const mm=ms.filter(m=>m.datum===d);const dd=pD(d);
       return html`<div key=${d} className=${'kd'+(d===t0?' now':'')}><div className="kdh">${WD[dd.getDay()]}, ${dd.getDate()}. ${MONL[dd.getMonth()]}</div>${!xs.length&&!mm.length?html`<div className="faint sm">–</div>`:''}${xs.map(t=>html`<button key=${t.id} type="button" className="ke" onClick=${()=>openPane('task',t.id)}>${t.zeit?html`<span className="kz">${t.zeit}</span>`:''}${t.titel||'Ohne Titel'}${t.clubId&&S.clubs.get(t.clubId)?html`<span className="faint"> · ${short(S.clubs.get(t.clubId).name)}</span>`:''}</button>`)}${mm.map((m,i)=>html`<a key=${'m'+i} className="ke ms" href=${'#projekt-'+encodeURIComponent(m.p.id)}>◆ ${m.titel}<span className="faint"> · ${m.p.name}</span></a>`)}</div>`})}
@@ -1160,6 +1162,7 @@ function ClubRec({r}){
         ${cp.length?html`<div className="card"><div className="ch"><h3>Projekte</h3></div>${cp.map(p=>html`<a className="lrow" key=${p.id} href=${'#projekt-'+encodeURIComponent(p.id)}><span className="pico" style=${{background:p.farbe}}>${p.name[0]}</span><span className="t sm">${p.name}</span></a>`)}</div>`:''}
         <${ClubFinance} id=${id}/>
         <${DriveCard} col="clubs" id=${id} doc=${c} name=${c.name}/>
+        ${window.HQX_CLUB&&html`<${window.HQX_CLUB} id=${id} c=${c}/>`}
         <${ClubDocs} id=${id} c=${c}/>
       </div>
     </div></div>`;
@@ -1650,12 +1653,12 @@ function DriveCard({col,id,doc,name}){
   useEffect(()=>{setList(null);setErr('');if(fid&&g.connected)api('drive_list&folder='+encodeURIComponent(fid)).then(j=>setList(j.files||[]),e=>setErr(e.message))},[fid,g.connected]);
   const link=()=>{U.modal={title:'Drive-Ordner verknüpfen',info:'Öffne den Ordner in Google Drive und kopiere den Link aus der Adresszeile.',fields:[{k:'url',l:'Link zum Ordner',v:fid?driveUrl(fid):''}],onOk:o=>{const x=driveIdOf(o.url);if(o.url&&!x){toast('Das ist kein Link zu einem Drive-Ordner.');return}upd(col,id,{driveFolder:x||null});toast(x?'Ordner verknüpft':'Verknüpfung entfernt')}};notify()};
   const create=async()=>{setBusy(true);try{await api('drive_folder_create',{col,id,name});toast('Ordner in Google Drive angelegt')}catch(e){showErr(e)}setBusy(false)};
-  return html`<div className="card"><div className="ch"><h3>Google Drive</h3><div className="act">${fid&&html`<a className="btn g sm" href=${driveUrl(fid)} target="_blank" rel="noopener">In Drive öffnen ↗</a>`}<button className="btn g sm" type="button" onClick=${link}>${fid?'Ändern':'Verknüpfen'}</button></div></div>
+  return html`<div className="card"><div className="ch"><h3>Google Drive</h3><div className="act">${fid&&g.connected&&window.HQX_newFile&&html`<button className="btn g sm" type="button" onClick=${e=>window.HQX_newFile(fid,e.currentTarget,()=>{setList(null);api('drive_list&folder='+encodeURIComponent(fid)).then(j=>setList(j.files||[]),e=>setErr(e.message))})}>+ Neu</button>`}${fid&&html`<a className="btn g sm" href=${'#dateien-'+encodeURIComponent(fid)} title="Ordner im HQ öffnen" aria-label="Ordner öffnen"><${I} n="folder" s=${15}/></a>`}<button className="btn g sm" type="button" onClick=${link}>${fid?'Ändern':'Verknüpfen'}</button></div></div>
     ${!fid?html`<div className="cb sm muted">Noch kein Ordner verknüpft.${g.connected&&g.root?html` <button type="button" className="btn sm" style=${{marginLeft:6}} disabled=${busy} onClick=${create}>Ordner anlegen</button>`:''}</div>`
     :!g.connected?html`<div className="cb sm muted">Ordner verknüpft. Für die Dateiliste im HQ unter Einstellungen Google verbinden.</div>`
     :err?html`<div className="cb sm" style=${{color:'var(--red)'}}>${err}</div>`
     :list===null?html`<div className="empty">Dateien werden geladen …</div>`
-    :html`<div>${list.slice(0,12).map(f=>html`<a className="lrow" key=${f.id} href=${f.link} target="_blank" rel="noopener">${f.icon?html`<img src=${f.icon} alt="" width="16" height="16"/>`:html`<${I} n=${f.folder?'folder':'note'} s=${16}/>`}<span className="t sm">${f.name}</span><span className="xs faint">${f.modified?fD(f.modified.slice(0,10)):''}</span></a>`)}${list.length>12&&html`<a className="lrow" href=${driveUrl(fid)} target="_blank" rel="noopener"><span className="t sm faint">+ ${list.length-12} weitere in Drive</span></a>`}${!list.length&&html`<div className="empty">Der Ordner ist leer.</div>`}</div>`}
+    :html`<div>${list.slice(0,12).map(f=>html`<a className="lrow" key=${f.id} href=${f.folder?'#dateien-'+encodeURIComponent(f.id):'#datei-'+encodeURIComponent(f.id)}>${f.icon?html`<img src=${f.icon} alt="" width="16" height="16"/>`:html`<${I} n=${f.folder?'folder':'note'} s=${16}/>`}<span className="t sm">${f.name}</span><span className="xs faint">${f.modified?fD(f.modified.slice(0,10)):''}</span></a>`)}${list.length>12&&html`<a className="lrow" href=${driveUrl(fid)} target="_blank" rel="noopener"><span className="t sm faint">+ ${list.length-12} weitere in Drive</span></a>`}${!list.length&&html`<div className="empty">Der Ordner ist leer.</div>`}</div>`}
   </div>`}
 const MAILTPL={
   angebot:{b:'Angebot {nr} – {titel}',t:'Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unser Angebot {nr}{titelsatz}. Es gilt bis zum {gueltig}.\n\nBei Fragen melden Sie sich jederzeit gern.\n\nMit freundlichen Grüßen\n{kontakt}\nF18 Studio\n{telefon}\n{web}'},
@@ -1715,8 +1718,8 @@ function editMs(pid,i){const p=S.projects.get(pid);const arr=[...(p.meilensteine
 
 /* ---------- Befehlspalette ---------- */
 function Palette(){const [q,setQ]=useState('');const [sel,setSel]=useState(0);const close=()=>{U.pal=false;notify()};
-  const ql=q.trim().toLowerCase();const items=[];const add=(s,l,r,run,ic)=>items.push({s,l,r,run,ic});
-  [['Home','#start','home'],['Mail','#mail','mail'],['Aufgaben','#aufgaben','tasks'],['Projekte','#projekte','proj'],['Kalender','#kalender','cal'],['Docs','#docs','doc'],['Clubs','#clubs','clubs'],['Pipeline','#deals','deals'],['Finanzen','#finanzen','euro']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Gehe zu',x[0],'',()=>go(x[1]),x[2]));
+  const ql=q.trim().toLowerCase();const items=[];const add=(s,l,r,run,ic)=>items.push({s,l,r,run,ic});window.HQX_PAL&&window.HQX_PAL(add,ql);
+  [['Home','#start','home'],['Mail','#mail','mail'],['Aufgaben','#aufgaben','tasks'],['Projekte','#projekte','proj'],['Kalender','#kalender','cal'],['Docs','#docs','doc'],['Dateien','#dateien','folder'],['Clubs','#clubs','clubs'],['Pipeline','#deals','deals'],['Finanzen','#finanzen','euro']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Gehe zu',x[0],'',()=>go(x[1]),x[2]));
   [['Neues Angebot',()=>newAngebot(),'note'],['Neue Rechnung',()=>newRechnung(),'euro']].filter(x=>!ql||x[0].toLowerCase().includes(ql)).forEach(x=>add('Anlegen',x[0],'',x[1],x[2]));
   if(ql){[...angebote().map(a=>({...a,_t:'angebot'})),...rechnungen().map(r=>({...r,_t:'rechnung'}))].filter(x=>[x.nr,x.titel,clubName(x.clubId)].join(' ').toLowerCase().includes(ql)).slice(0,6).forEach(x=>add('Belege',(x.nr||'Entwurf')+' · '+clubName(x.clubId),x._t==='angebot'?'Angebot':'Rechnung',()=>go('#'+x._t+'-'+x.id),x._t==='angebot'?'note':'euro'))}
   [['Ziele ändern',editGoals,'target']].filter(x=>ql&&'ziele ändern umsatz'.includes(ql)).forEach(x=>add('Einstellungen',x[0],'',x[1],x[2]));
@@ -1735,10 +1738,13 @@ function Palette(){const [q,setQ]=useState('');const [sel,setSel]=useState(0);co
     <div className="res">${items.map((it,i)=>{const h=it.s!==last?html`<div className="s" key=${'s'+i}>${it.s}</div>`:null;last=it.s;return [h,html`<div key=${i} className=${'it'+(i===sel?' on':'')} onMouseEnter=${()=>setSel(i)} onClick=${e=>{SHIFT=e.shiftKey;run(i)}}><span style=${{color:'var(--text3)',display:'flex'}}><${I} n=${it.ic} s=${16}/></span>${it.l}<span className="r">${it.r}</span></div>`]})}${!items.length&&html`<div className="empty">Nichts gefunden.</div>`}</div>
     <div className="ft"><span>↑ ↓ wählen</span><span>Enter öffnen</span><span>Shift + Enter daneben</span><span>Esc schließen</span></div></div></div>`}
 
+// Andockpunkt für Zusatzmodule (assets/gwork.js: Posteingang, Kalender, Dateien)
+window.HQX={html,I,P,api,S,U,UI,setUI,LS,notify,useStore,toast,showErr,go,openPane,newTask,logEv,upd,put,clubs,tasks,projs,short,clubName,initials,hashC,fD,fDY,fDT,fRel,ago,today,addDays,iso,pad,uid,usePop,Choice,Modal,PEOPLE,ME,IS_ADMIN,safeUrl,driveUrl,Av};
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
 boot();
 })();
 </script>
+<script src="assets/gwork.js?v=1"></script>
 
 </body>
 </html>
