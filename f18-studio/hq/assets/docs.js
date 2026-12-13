@@ -311,6 +311,7 @@ const prevPal=window.HQX_PAL;window.HQX_PAL=(add,ql)=>{prevPal&&prevPal(add,ql);
   if(!ql||'neues doc notiz anlegen'.includes(ql))add('Anlegen','Neues Doc','',()=>openTpl({}),'doc');
   if(ql)docsAll().filter(d=>(docTitle(d)+' '+(d.text||'')).toLowerCase().includes(ql)).sort((a,b)=>(b.geaendert||'').localeCompare(a.geaendert||'')).slice(0,6).forEach(d=>add('Docs',docTitle(d),ago(d.geaendert),()=>go('#doc-'+d.id),'doc'))};
 window.HQX_newDoc=(ctx)=>openTpl(ctx||{});
+window.HQX_createDoc=(ctx,v)=>newDoc(ctx||{},v||"leer");
 window.HQX_docTitle=id=>docTitle(S.docs&&S.docs.get(id));
 window.HQX_LAYER=(window.HQX_LAYER||[]).concat([TplModal,VersModal]);
 if(location.hash.startsWith('#doc-'))loadEditor().catch(()=>{});

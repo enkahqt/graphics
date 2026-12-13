@@ -697,7 +697,7 @@ function ThemeBtn(){const [a,open,close]=usePop();const cur=THEMES.find(t=>t.v==
   return html`<button type="button" className="ib themeb" title=${'Darstellung: '+cur.l} aria-label="Darstellung wählen" onClick=${open}><${I} n=${cur.i}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${THEME} onPick=${setTheme} items=${THEMES.map(t=>({v:t.v,l:t.l}))}/>`}`}
 
 /* ---------- Speicher ---------- */
-const S={zeiten:new Map(),docs:new Map(),clubs:new Map(),projects:new Map(),tasks:new Map(),angebote:new Map(),rechnungen:new Map(),abos:new Map(),firma:null,settings:{jahresziel:90800,kontakteZiel:15},loaded:false,dbs:'wait',pend:0};
+const S={shootings:new Map(),zeiten:new Map(),docs:new Map(),clubs:new Map(),projects:new Map(),tasks:new Map(),angebote:new Map(),rechnungen:new Map(),abos:new Map(),firma:null,settings:{jahresziel:90800,kontakteZiel:15},loaded:false,dbs:'wait',pend:0};
 const U={pane:null,pal:false,modal:null,toast:null,side:false,recent:new Set()};
 let VER=0;const subs=new Set();const notify=()=>{VER++;subs.forEach(f=>f())};
 const useStore=()=>useSyncExternalStore(f=>{subs.add(f);return()=>subs.delete(f)},()=>VER);
@@ -732,7 +732,7 @@ async function boot(){
   if(!db){S.dbs='off';S.loaded=true;notify();return}
   S.dbs='ok';notify();
   let n=0;
-  for(const col of ['clubs','projects','tasks','angebote','rechnungen','abos','docs','zeiten'])db.collection(col).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));S[col]=m;if(col==='clubs')S.loaded=true;notify()},e=>{if(e&&e.code==='revoked'){S.dbs='off';notify()}});
+  for(const col of ['clubs','projects','tasks','angebote','rechnungen','abos','docs','zeiten','shootings'])db.collection(col).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,d.data()));S[col]=m;if(col==='clubs')S.loaded=true;notify()},e=>{if(e&&e.code==='revoked'){S.dbs='off';notify()}});
   window.addEventListener('hq-online',e=>{S.dbs=e.detail?'ok':'off';notify()});
   loadGoogle();
   db.doc('settings/layout').onSnapshot(s=>{S.layout=s.exists?s.data():null;notify()},()=>{});
@@ -835,19 +835,19 @@ function Check({done,onClick}){return html`<button type="button" className=${'ch
 function Batt({counts,total}){return html`<div className="batt">${TS.map(s=>counts[s.k]?html`<i key=${s.k} style=${{width:(counts[s.k]/total*100)+'%',background:s.c}} title=${s.l+': '+counts[s.k]}/>`:null)}</div>`}
 
 /* ---------- App-Rahmen (Aufbau nach Bereichen, zwei Ansichten nebeneinander) ---------- */
-function parseR(h){const m=String(h||'').match(/^(club|projekt|angebot|rechnung|einstellungen|datei|dateien|mail|doc)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2]),h}:{v:h||'start',h:h||'start'}}
+function parseR(h){const m=String(h||'').match(/^(club|projekt|angebot|rechnung|einstellungen|datei|dateien|mail|doc|shooting)-(.+)$/);return m?{v:m[1],id:decodeURIComponent(m[2]),h}:{v:h||'start',h:h||'start'}}
 function routes(){const raw=(location.hash||'#start').slice(1);const [a,b]=raw.split('|');return {r:parseR(a||'start'),r2:b?parseR(b):null}}
 function route(){return routes().r}
-const MODS=[{k:'home',l:'Home',i:'home',h:'#start',v:['start']},{k:'mail',l:'Mail',i:'mail',h:'#mail',v:['mail']},{k:'aufgaben',l:'Aufgaben',i:'tasks',h:'#aufgaben',v:['aufgaben','projekte','projekt','zeiten']},{k:'kalender',l:'Kalender',i:'cal',h:'#kalender',v:['kalender']},{k:'docs',l:'Docs',i:'doc',h:'#docs',v:['docs','doc','dateien','datei']},{k:'crm',l:'CRM',i:'clubs',h:'#clubs',v:['clubs','club','deals','personen']},{k:'finanzen',l:'Finanzen',i:'euro',h:'#finanzen',v:['finanzen','angebot','rechnung']}];
+const MODS=[{k:'home',l:'Home',i:'home',h:'#start',v:['start']},{k:'mail',l:'Mail',i:'mail',h:'#mail',v:['mail']},{k:'aufgaben',l:'Aufgaben',i:'tasks',h:'#aufgaben',v:['aufgaben','projekte','projekt','zeiten']},{k:'kalender',l:'Kalender',i:'cal',h:'#kalender',v:['kalender','shootings','shooting']},{k:'docs',l:'Docs',i:'doc',h:'#docs',v:['docs','doc','dateien','datei']},{k:'crm',l:'CRM',i:'clubs',h:'#clubs',v:['clubs','club','deals','personen']},{k:'finanzen',l:'Finanzen',i:'euro',h:'#finanzen',v:['finanzen','angebot','rechnung']}];
 const modOf=v=>(MODS.find(m=>m.v.includes(v))||{k:'studio'}).k;
 let SHIFT=false;
-const SPLITTABLE=/^(club|projekt|angebot|rechnung|datei|dateien|mail|doc)-|^(zeiten|clubs|deals|personen|aufgaben|projekte|finanzen|docs|dateien|mail|kalender|start)$/;
+const SPLITTABLE=/^(club|projekt|angebot|rechnung|datei|dateien|mail|doc|shooting)-|^(shootings|zeiten|clubs|deals|personen|aufgaben|projekte|finanzen|docs|dateien|mail|kalender|start)$/;
 function openSplit(h){h=String(h).replace(/^#/,'');const {r}=routes();if(r.h===h)return;location.hash=r.h+'|'+h}
 function closeSplit(){location.hash=routes().r.h}
 function swapSplit(){const {r,r2}=routes();if(r2)location.hash=r2.h+'|'+r.h}
 const go=h=>{const t=String(h).replace(/^#/,'');if(SHIFT&&SPLITTABLE.test(t)){SHIFT=false;openSplit(t);return}SHIFT=false;const {r2}=routes();location.hash=r2&&r2.h!==t&&SPLITTABLE.test(t)?t+'|'+r2.h:t};
 const VMAP=()=>({personen:Personen,start:Start,aufgaben:Aufgaben,clubs:Clubs,club:ClubRec,deals:Deals,projekte:Projekte,projekt:Projekt,team:Team,einstellungen:Einstellungen,finanzen:Finanzen,angebot:DocView,rechnung:DocView,mail:MailSoon,kalender:Kalender,docs:DocsSoon,...(window.HQX_VIEWS||{}),kalender:window.HQX_VIEWS&&window.HQX_VIEWS.kalender?KalCombo:Kalender});
-const titleOf=r=>{if(r.v==='doc'){const d=S.docs.get(r.id);return (d&&String(d.titel||'').trim())||'Ohne Titel'}if(r.v==='club'){const c=S.clubs.get(r.id);return c?short(c.name):'Club'}if(r.v==='projekt'){const p=S.projects.get(r.id);return p?p.name:'Projekt'}if(r.v==='angebot'||r.v==='rechnung'){const d=(r.v==='angebot'?S.angebote:S.rechnungen).get(r.id);return (r.v==='angebot'?'Angebot ':'Rechnung ')+((d&&d.nr)||'Entwurf')}const m=MODS.find(m=>m.v[0]===r.v);return m?m.l:({deals:'Pipeline',projekte:'Projekte',team:'Team',personen:'Ansprechpartner',zeiten:'Zeiten'}[r.v]||r.v)};
+const titleOf=r=>{if(r.v==='shooting'){const d=S.shootings.get(r.id);return 'Shooting '+(d&&d.clubId?short(clubName(d.clubId)):'')}if(r.v==='doc'){const d=S.docs.get(r.id);return (d&&String(d.titel||'').trim())||'Ohne Titel'}if(r.v==='club'){const c=S.clubs.get(r.id);return c?short(c.name):'Club'}if(r.v==='projekt'){const p=S.projects.get(r.id);return p?p.name:'Projekt'}if(r.v==='angebot'||r.v==='rechnung'){const d=(r.v==='angebot'?S.angebote:S.rechnungen).get(r.id);return (r.v==='angebot'?'Angebot ':'Rechnung ')+((d&&d.nr)||'Entwurf')}const m=MODS.find(m=>m.v[0]===r.v);return m?m.l:({deals:'Pipeline',projekte:'Projekte',team:'Team',personen:'Ansprechpartner',zeiten:'Zeiten',shootings:'Shootings'}[r.v]||r.v)};
 let GKEY=null,GT=0;
 function onKeys(e){
   const k=e.key;const typing=e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]');
@@ -925,7 +925,7 @@ function Side({r}){
     body=html`${T.map(([k,l,ic])=>bt(k,l,ic,k==='rechnungen'?ueber:0,r.v==='finanzen'&&(UI.finTab||'uebersicht')===k,()=>{setUI('finTab',k,true);go('#finanzen')}))}${sg('Einrichtung')}${[['layout','Belegvorlage','overview'],['firma','Firmendaten','folder']].map(([k,l,ic])=>bt(k,l,ic,0,r.v==='finanzen'&&UI.finTab===k,()=>{setUI('finTab',k,true);go('#finanzen')}))}`}
   else if(mod==='mail'){body=html`${lk('i','#mail','Posteingang','mail',S.mailUnread||0,true)}<div className="sx">Ordner, Clubs und Suche stehen oben im Posteingang. Mit c schreibst du eine neue Mail, mit e archivierst du.</div>`}
   else if(mod==='docs'){const rec=[...S.docs.entries()].sort((a,b)=>String(b[1].geaendert||'').localeCompare(String(a[1].geaendert||''))).slice(0,8);const tg={};S.docs.forEach(d=>(d.tags||[]).forEach(t=>tg[t]=(tg[t]||0)+1));const tgs=Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,8);const dv=(k)=>()=>{UI.docTag=null;setUI('docsF',k,true);go('#docs')};body=html`${bt('d','Alle Docs','doc',S.docs.size||0,r.v==='docs'&&(UI.docsF||'alle')==='alle'&&!UI.docTag,dv('alle'))}${bt('dm','Meine Docs','user',0,r.v==='docs'&&UI.docsF==='meine'&&!UI.docTag,dv('meine'))}${bt('dc','Zu Clubs','clubs',0,r.v==='docs'&&UI.docsF==='clubs'&&!UI.docTag,dv('clubs'))}${rec.length?html`${sg('Zuletzt')}${rec.map(([id,d])=>lk('x'+id,'#doc-'+id,(String(d.titel||'').trim()||'Ohne Titel'),'note',0,r.v==='doc'&&r.id===id))}`:''}${tgs.length?html`${sg('Tags')}${tgs.map(([t,n])=>bt('t'+t,'#'+t,null,n,r.v==='docs'&&UI.docTag===t,()=>{setUI('docTag',t);go('#docs')}))}`:''}${sg('Google Drive')}${lk('f','#dateien','Dateien','folder',0,r.v==='dateien'||r.v==='datei')}`}
-  else if(mod==='kalender'){body=html`${lk('k','#kalender','Kalender','cal',0,true)}<div className="sx">Termine aus Google Kalender, dazu Aufgaben und Meilensteine.</div>`}
+  else if(mod==='kalender'){const sh=[...S.shootings.entries()].filter(([k,x])=>x.datum&&x.datum>=t0&&x.status!=='abgesagt').sort((a,b)=>a[1].datum.localeCompare(b[1].datum)).slice(0,6);body=html`${lk('k','#kalender','Kalender','cal',0,r.v==='kalender')}${lk('sh','#shootings','Shootings','camera',sh.length,r.v==='shootings')}${sh.length?html`${sg('Nächste Shootings')}${sh.map(([k,x])=>lk('s'+k,'#shooting-'+k,(x.clubId?short(clubName(x.clubId)):'Shooting')+' · '+fD(x.datum),null,0,r.v==='shooting'&&r.id===k))}`:''}`}
   else{body=html`${lk('t','#team','Team','user',USERS.filter(u=>u.active!==false).length,r.v==='team')}${IS_ADMIN?lk('e','#einstellungen','Einstellungen','status',0,r.v==='einstellungen'):''}${S.google&&S.google.root?html`<a className="ni" href=${driveUrl(S.google.root)} target="_blank" rel="noopener"><${I} n="folder"/><span className="nt">Google Drive ↗</span></a>`:''}`}
   const m=MODS.find(x=>x.k===mod);
   return html`<aside className=${'side'+(U.side?' open':'')} aria-label="Bereichsnavigation">
@@ -1240,6 +1240,7 @@ function ClubOverview({id,c,ct}){const open=ct.filter(t=>tStat(t)!=='erledigt');
   const ds=[...(S.docs||new Map()).entries()].map(([k,d])=>({id:k,...d})).filter(d=>d.clubId===id||(d.refs||[]).includes(id)).sort((a,b)=>(b.geaendert||'').localeCompare(a.geaendert||'')).slice(0,4);
   const notes=String(c.notizen||'').trim();
   return html`<div className="cstack">
+    ${(window.HQX_CLUBOV||[]).map((C,i)=>html`<${C} key=${i} id=${id} c=${c}/>`)}
     <div className="card"><div className="ch"><h3>Offene Aufgaben</h3><span className="xs faint">${open.length||''}</span><div className="act"><button className="btn g sm" type="button" onClick=${()=>newTask({clubId:id,faellig:today()})}>+ Neu</button></div></div>
       ${open.length?html`<div><${TaskRows} list=${open.slice(0,5)}/>${open.length>5&&html`<button type="button" className="lrow more" onClick=${()=>setUI('clubTab','aufgaben')}>Alle ${open.length} anzeigen</button>`}</div>`:html`<div className="empty" style=${{padding:16}}>Nichts offen.</div>`}</div>
     <div className="card"><div className="ch"><h3>Letzte Aktivitäten</h3><div className="act"><button className="btn g sm" type="button" onClick=${()=>setUI('clubTab','verlauf')}>Verlauf</button></div></div>
@@ -1874,8 +1875,9 @@ boot();
 })();
 </script>
 <script src="assets/gwork.js?v=3"></script>
-<script src="assets/docs.js?v=3"></script>
+<script src="assets/docs.js?v=4"></script>
 <script src="assets/zeit.js?v=1"></script>
+<script src="assets/shooting.js?v=1"></script>
 
 </body>
 </html>
