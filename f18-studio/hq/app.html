@@ -610,6 +610,20 @@ h1{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
 @media (max-width:1100px){.cgrid{grid-template-columns:minmax(0,1fr)}.cprops{position:static;order:-1}}
 @container sp (max-width:1100px){.cgrid{grid-template-columns:minmax(0,1fr)}.cprops{position:static;order:0}}
 @media (max-width:860px){.person .hm{display:none}.prow{grid-template-columns:30px minmax(0,1fr) 72px}.cnext{flex-direction:column;align-items:stretch}.cnext .b{justify-content:flex-start}.chead h1{font-size:20px}}
+
+/* Home: Heute links, Lage rechts */
+.home2{max-width:1180px;margin:0 auto}
+.hgrid2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.hrow .hic{width:22px;height:22px;border-radius:6px;background:var(--hover);display:flex;align-items:center;justify-content:center;flex:none;color:var(--text2)}
+.hrow .hact{display:flex;gap:4px;opacity:0;transition:opacity .12s}.hrow:hover .hact,.hrow:focus-within .hact{opacity:1}
+.kstack{display:flex;flex-direction:column}
+.krow{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 10px;padding:12px 16px;border-top:1px solid var(--border2)}.krow:first-child{border-top:0}
+.krow>span{font-size:12.5px;color:var(--text3)}.krow b{font-size:16px;font-weight:650}.krow b small{font-size:12px;color:var(--text3);font-weight:500}.krow>small{grid-column:1/-1;font-size:12px;color:var(--text3)}
+.krow .prog{grid-column:1/-1;margin-top:6px}.krow .prog i{background:var(--text)}
+a.krow:hover{background:var(--hover2)}
+@media (max-width:1100px){.hgrid2{grid-template-columns:minmax(0,1fr)}}
+@container sp (max-width:900px){.hgrid2{grid-template-columns:minmax(0,1fr)}}
+@media (hover:none){.hrow .hact{opacity:1}}
 </style>
 
 </head>
@@ -940,43 +954,55 @@ function nextUp(){const t=today();
   const due=dueClubs().sort((a,b)=>(b.score||0)-(a.score||0))[0];if(due)return {k:'wv',c:due};
   const a=clubs().filter(c=>c.prio==='A'&&(c.phase||'offen')==='offen').sort((x,y)=>(x.km||999)-(y.km||999))[0];if(a)return {k:'lead',c:a};return null}
 function Start(){
-  const d=new Date(),h=d.getHours();const cs=clubs();const ts=tasks();
+  useStore();const d=new Date(),h=d.getHours();const cs=clubs();const t0=today();
   const open=cs.filter(c=>['kontaktiert','termin','angebot'].includes(c.phase));
   const weighted=open.reduce((s,c)=>s+(Number(c.wert)||0)*phO(c.phase).p,0);
   const zY=d.getMonth()===11?d.getFullYear()+1:d.getFullYear();const zFrom=(zY-1)+'-12-01',zTo=zY+'-12-01';
-  const won=cs.filter(c=>c.phase==='auftrag'&&(c.auftragAm||today())>=zFrom&&(c.auftragAm||today())<zTo).reduce((s,c)=>s+(Number(c.wert)||0),0);
+  const won=cs.filter(c=>c.phase==='auftrag'&&(c.auftragAm||t0)>=zFrom&&(c.auftragAm||t0)<zTo).reduce((s,c)=>s+(Number(c.wert)||0),0);
   const ziel=Number(S.settings.jahresziel)||1;const wc=weekContacts(),wz=Number(S.settings.kontakteZiel)||15;
-  const hist=[5,4,3,2,1,0].map(o=>weekContacts(o));const hmax=Math.max(wz,...hist);
-  const dueT=ts.filter(t=>mine(t)&&tStat(t)!=='erledigt'&&t.faellig&&t.faellig<=today());
-  const n=nextUp();
-  return html`<div className="home">
-    <div className="ph"><div><div className="muted sm">${WD[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} · KW ${kw(d)}</div><h1>${h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'}, ${MEN}</h1></div></div>
-    <div className="kpis">
-      <a className="card kpi" href="#deals"><label><${I} n="deals" s=${15}/>Pipeline gewichtet</label><div className="v">${eur(Math.round(weighted))}</div><div className="xs faint">${open.length} offene Deals · ${eur(open.reduce((s,c)=>s+(Number(c.wert)||0),0))} gesamt</div></a>
-      <div className="card kpi"><label><${I} n="target" s=${15}/>Umsatzziel ${zY}<button type="button" className="linkb xs" style=${{marginLeft:'auto'}} onClick=${editGoals}>Ziele ändern</button></label><div className="v">${eur(won)} <small>/ ${eur(ziel)}</small></div><div className="prog"><i style=${{width:Math.min(100,won/ziel*100)+'%',background:'var(--green)'}}/></div></div>
-      <div className="card kpi"><label><${I} n="phone" s=${15}/>Kontakte diese Woche</label><div style=${{display:'flex',alignItems:'flex-end',gap:12}}><div className="v">${wc} <small>/ ${wz}</small></div><div style=${{display:'flex',gap:3,alignItems:'flex-end',height:34,marginBottom:10}}>${hist.map((v,i)=>html`<i key=${i} title=${v+' Kontakte'} style=${{width:8,height:Math.max(3,v/hmax*34),borderRadius:2,background:i===5?'var(--link)':'var(--border)'}}/>`)}</div></div><div className="prog"><i style=${{width:Math.min(100,wc/wz*100)+'%',background:'var(--blue)'}}/></div></div>
-      <a className="card kpi" href="#aufgaben"><label><${I} n="tasks" s=${15}/>Heute fällig</label><div className="v">${dueT.length}</div><div className="xs faint">${dueT.filter(t=>t.faellig<today()).length} überfällig · ${dueClubs().length} Wiedervorlagen</div></a>
-    </div>
-    <div className="hgrid">
-      <div style=${{display:'flex',flexDirection:'column',gap:16}}>
-        ${n?html`<${NextCard} n=${n}/>`:html`<div className="next"><div className="k">Als Nächstes</div><div className="t">Alles erledigt.</div></div>`}
-        <${MyTasksWidget}/>
+  const n=nextUp();const items=heuteItems();const nOpen=items.filter(x=>!x.done).length;
+  const week=tasks().filter(t=>mine(t)&&tStat(t)!=='erledigt'&&t.faellig>t0&&t.faellig<=addDays(t0,7)).sort((a,b)=>a.faellig.localeCompare(b.faellig));
+  const HE=window.HQX_HOMEEV;
+  return html`<div className="home2">
+    <div className="ph"><div><div className="muted sm">${WD[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} · KW ${kw(d)}</div><h1>${h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'}, ${MEN}</h1>
+      <div className="muted sm" style=${{marginTop:4}}>${nOpen?nOpen===1?'Heute ist eine Sache dran.':'Heute sind '+nOpen+' Sachen dran.':'Für heute ist alles erledigt.'}${S.mailUnread?html` · <a href="#mail" className="linkb">${S.mailUnread} ungelesene ${S.mailUnread===1?'Mail':'Mails'}</a>`:''}</div></div></div>
+    <div className="hgrid2">
+      <div className="cstack">
+        <div className="card"><div className="ch"><h3>Heute</h3><span className="xs faint">${nOpen||''}</span><div className="act"><button className="btn g sm" type="button" onClick=${()=>newTask({faellig:t0})}>+ Aufgabe</button></div></div>
+          <${QuickAdd}/>
+          ${items.length?html`<div>${items.map(x=>html`<${HeuteRow} key=${x.k} x=${x}/>`)}</div>`:html`<div className="empty">Nichts fällig. Zeit für Akquise oder ein Projekt.</div>`}</div>
+        ${HE&&html`<${HE}/>`}
+        <div className="card"><div className="ch"><h3>Nächste 7 Tage</h3><span className="xs faint">${week.length||''}</span><div className="act"><a className="btn g sm" href="#aufgaben">Alle Aufgaben</a></div></div>
+          ${week.length?html`<div><${TaskRows} list=${week.slice(0,8)}/></div>`:html`<div className="empty" style=${{padding:16}}>Diese Woche ist noch nichts geplant.</div>`}</div>
       </div>
-      <div style=${{display:'flex',flexDirection:'column',gap:16}}>
-        <div className="card"><div className="ch"><h3>Pipeline</h3><div className="act"><a className="btn g sm" href="#deals">Board öffnen</a></div></div><div className="cb funnel">
-          ${PH.slice(0,5).map(p=>{const xs=p.k==='offen'?cs.filter(c=>c.prio==='A'&&(c.phase||'offen')==='offen'):cs.filter(c=>c.phase===p.k);const mx=Math.max(1,cs.filter(c=>c.prio==='A').length);const sum=xs.reduce((s,c)=>s+(Number(c.wert)||0),0);
-            return html`<div className="r" key=${p.k}><span className="sm">${p.l}${p.k==='offen'?html` <span className="faint xs">Prio A</span>`:''}</span><div><div className="b" style=${{width:Math.max(8,xs.length/mx*100)+'%',background:p.c}}>${xs.length}</div></div><span className="v xs">${sum?eur(sum):''}</span></div>`})}
-        </div></div>
-        <div className="card"><div className="ch"><h3>Wiedervorlagen</h3><span className="xs faint">${dueClubs().length}</span></div>
-          ${dueClubs().slice(0,6).map(c=>html`<div tabIndex="0" className="lrow" key=${c.id} onClick=${()=>go('#club-'+encodeURIComponent(c.id))}><span className="cav" style=${{background:hashC(c.name),width:26,height:26,fontSize:11}}>${initials(c.name)}</span><span className="t">${short(c.name)}</span><span className="pill" style=${{background:phO(c.phase).c}}>${phO(c.phase).l}</span><span className="xs" style=${{color:c.wiedervorlage<today()?'var(--red)':'var(--text2)',width:60,textAlign:'right'}}>${fRel(c.wiedervorlage)}</span></div>`)}
-          ${!dueClubs().length&&html`<div className="empty">Keine Wiedervorlagen fällig.</div>`}</div>
+      <div className="cstack">
+        ${n?html`<${NextCard} n=${n}/>`:''}
+        <div className="card kstack">
+          <a className="krow" href="#deals"><span>Pipeline gewichtet</span><b>${eur(Math.round(weighted))}</b><small>${open.length} offene Deals</small></a>
+          <div className="krow"><span>Umsatzziel ${zY}<button type="button" className="linkb xs" style=${{marginLeft:8}} onClick=${editGoals}>ändern</button></span><b>${eur(won)} <small>/ ${eur(ziel)}</small></b><div className="prog"><i style=${{width:Math.min(100,won/ziel*100)+'%'}}/></div></div>
+          <div className="krow"><span>Kontakte diese Woche</span><b>${wc} <small>/ ${wz}</small></b><div className="prog"><i style=${{width:Math.min(100,wc/wz*100)+'%'}}/></div></div>
+        </div>
         <div className="card"><div className="ch"><h3>Projekte</h3><div className="act"><a className="btn g sm" href="#projekte">Alle</a></div></div>
-          ${projs().map(p=>{const pt=ts.filter(t=>t.projektId===p.id);const c={};pt.forEach(t=>c[tStat(t)]=(c[tStat(t)]||0)+1);
-            return html`<div tabIndex="0" className="lrow" key=${p.id} onClick=${()=>go('#projekt-'+encodeURIComponent(p.id))}><span className="pico" style=${{background:p.farbe,width:26,height:26,fontSize:12}}>${p.name[0]}</span><span className="t"><b style=${{fontWeight:600}}>${p.name}</b><div className="xs faint">${p.untertitel||''}</div></span><div style=${{width:110}}>${pt.length?html`<${Batt} counts=${c} total=${pt.length}/>`:html`<span className="xs faint">keine Aufgaben</span>`}</div></div>`})}
+          ${projs().length?projs().filter(p=>p.status!=='Abgeschlossen').slice(0,6).map(p=>{const pt=tasks().filter(t=>t.projektId===p.id);const c={};pt.forEach(t=>c[tStat(t)]=(c[tStat(t)]||0)+1);
+            return html`<div tabIndex="0" className="lrow" key=${p.id} onClick=${()=>go('#projekt-'+encodeURIComponent(p.id))}><span className="pico" style=${{background:p.farbe,width:24,height:24,fontSize:11}}>${p.name[0]}</span><span className="t sm">${p.name}</span><div style=${{width:90}}>${pt.length?html`<${Batt} counts=${c} total=${pt.length}/>`:''}</div></div>`}):html`<div className="empty" style=${{padding:16}}>Noch keine Projekte.</div>`}
         </div>
       </div>
     </div></div>`;
 }
+/* Alles, was heute dran ist: Aufgaben, Wiedervorlagen, ablaufende Angebote, überfällige Rechnungen */
+function heuteItems(){const t0=today();const out=[];
+  tasks().filter(t=>mine(t)&&t.faellig&&t.faellig<=t0&&(tStat(t)!=='erledigt'||U.recent.has(t.id))).forEach(t=>out.push({k:'t'+t.id,typ:'task',d:t.faellig,t,done:tStat(t)==='erledigt'}));
+  dueClubs().filter(c=>!c.owner||c.owner===ME).forEach(c=>out.push({k:'w'+c.id,typ:'wv',d:c.wiedervorlage,c}));
+  angebote().filter(a=>!['entwurf','angenommen','abgelehnt'].includes(a.status||'entwurf')&&a.gueltigBis&&a.gueltigBis<=addDays(t0,3)).forEach(a=>out.push({k:'a'+a.id,typ:'ang',d:a.gueltigBis,a,c:a.clubId&&S.clubs.get(a.clubId)}));
+  rechnungen().filter(r=>r.status==='gestellt'&&r.faellig&&r.faellig<t0).forEach(r=>out.push({k:'r'+r.id,typ:'rech',d:r.faellig,r,c:r.clubId&&S.clubs.get(r.clubId)}));
+  return out.sort((a,b)=>(a.done?1:0)-(b.done?1:0)||String(a.d).localeCompare(String(b.d)))}
+function HeuteRow({x}){const late=x.d<today();const when=html`<span className="xs" style=${{color:late?'var(--red)':'var(--text3)',whiteSpace:'nowrap'}}>${fRel(x.d)}</span>`;
+  if(x.typ==='task'){const t=x.t;const c=t.clubId&&S.clubs.get(t.clubId);return html`<div tabIndex="0" className=${'lrow hrow'+(x.done?' done':'')} onClick=${()=>openPane('task',t.id)}><${Check} done=${x.done} onClick=${()=>toggleT(t.id)}/><span className="t sm">${t.titel||'Ohne Titel'}${c?html`<span className="faint"> · ${short(c.name)}</span>`:''}</span>${when}</div>`}
+  if(x.typ==='wv'){const c=x.c;return html`<div tabIndex="0" className="lrow hrow" onClick=${()=>go('#club-'+encodeURIComponent(c.id))}><span className="hic"><${I} n="phone" s=${14}/></span><span className="t sm">${short(c.name)} nachfassen<span className="faint"> · ${phO(c.phase).l}${c.letzte?', zuletzt '+ago(c.letzte):''}</span></span>
+    <span className="hact">${c.telefon&&html`<button type="button" className="btn sm" onClick=${e=>{e.stopPropagation();callClub(c.id)}}>Anruf</button>`}<button type="button" className="btn g sm" title="Auf in 3 Tagen verschieben" onClick=${e=>{e.stopPropagation();const old=c.wiedervorlage;upd('clubs',c.id,{wiedervorlage:addDays(today(),3)});toast('Auf '+fRel(addDays(today(),3))+' verschoben',{l:'Rückgängig',f:()=>upd('clubs',c.id,{wiedervorlage:old})})}}>+3 Tage</button></span>${when}</div>`}
+  if(x.typ==='ang'){const a=x.a;return html`<div tabIndex="0" className="lrow hrow" onClick=${()=>go('#angebot-'+encodeURIComponent(a.id))}><span className="hic"><${I} n="note" s=${14}/></span><span className="t sm">Angebot ${a.nr||''} ${x.d<today()?'ist abgelaufen':'läuft ab'}<span className="faint"> · ${x.c?short(x.c.name):''}</span></span>${when}</div>`}
+  const r=x.r;return html`<div tabIndex="0" className="lrow hrow" onClick=${()=>go('#rechnung-'+encodeURIComponent(r.id))}><span className="hic"><${I} n="euro" s=${14}/></span><span className="t sm">Rechnung ${r.nr||''} ist überfällig<span className="faint"> · ${x.c?short(x.c.name):''}</span></span>${when}</div>`}
+function QuickAdd(){const [q,setQ]=useState('');return html`<div className="cb" style=${{paddingBottom:4}}><input className="inp" style=${{width:'100%'}} placeholder="Schnell notieren: „Musterhain anrufen morgen 10 Uhr“ und Enter" value=${q} onInput=${e=>setQ(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter'&&q.trim()){quickTask(q,{faellig:today()});setQ('')}}}/></div>`}
 function NextCard({n}){const c=n.c;
   const t=n.k==='angebot'?'Angebot nachfassen bei '+short(c.name):n.k==='termin'?'Termin vorbereiten: '+short(c.name):n.k==='wv'?short(c.name)+' wieder anrufen':'Erster Anruf bei '+short(c.name);
   return html`<div className="next"><div className="k">Als Nächstes</div><div className="t">${t}</div>
@@ -1834,7 +1860,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
 boot();
 })();
 </script>
-<script src="assets/gwork.js?v=2"></script>
+<script src="assets/gwork.js?v=3"></script>
 <script src="assets/docs.js?v=3"></script>
 
 </body>

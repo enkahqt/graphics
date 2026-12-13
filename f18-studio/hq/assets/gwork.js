@@ -424,6 +424,12 @@ function ClubGoogle({id,c}){
 
 /* ---------- Andocken ---------- */
 window.HQX_VIEWS={dateien:Dateien,datei:Datei,mail:Mail,kalender:Kalender};
+/* Termine von heute für Home */
+function HomeEvents(){useStore();const ok=g().connected&&!missing('kalender');const [ev,setEv]=useState(null);
+  useEffect(()=>{if(ok)gget('gw_cal_events',{from:today(),to:addDays(today(),1)}).then(j=>setEv((j.events||[]).filter(e=>evDate(e)===today())),()=>setEv([]))},[ok,U.gwCalVer]);
+  if(!ok||!ev||!ev.length)return null;
+  return html`<div className="card"><div className="ch"><h3>Termine heute</h3><div className="act"><a className="btn g sm" href="#kalender">Kalender</a></div></div><div className="cb" style=${{paddingTop:6}}>${ev.map(e=>html`<${EvRow} key=${e.id} e=${e}/>`)}</div></div>`}
+window.HQX_HOMEEV=HomeEvents;
 window.HQX_CLUB=ClubGoogle;
 window.HQX_compose=composeModal;window.HQX_newEvent=newEvent;
 window.HQX_PAL=(add,ql)=>{
