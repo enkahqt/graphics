@@ -4,7 +4,7 @@
 (()=>{
 'use strict';
 const X=window.HQX;if(!X)return;
-const {html,I,P,api,S,U,UI,setUI,notify,useStore,toast,showErr,go,openPane,newTask,put,del,clubs,projs,short,fRel,fDT,ago,today,uid,usePop,Choice,PEOPLE,ME,Av,openSplit,setTStat,tStat,routes,LS}=X;
+const {html,I,P,api,S,U,UI,setUI,notify,useStore,toast,showErr,go,openPane,newTask,put,del,clubs,projs,short,fRel,fDT,ago,today,uid,usePop,Choice,PEOPLE,ME,Av,openSplit,setTStat,tStat,routes,LS,safeUrl}=X;
 const {useState,useEffect,useRef,useMemo}=React;
 
 Object.assign(P,{
@@ -95,7 +95,7 @@ const TPL=[
   {k:'abnahme',l:'Abnahmeprotokoll',d:'Übergabe der Website',t:'Abnahme',h:()=>`<p><strong>Datum:</strong> ${fmtDate()} · <strong>Anwesend:</strong> </p><h2>Geprüft</h2><ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Alle Seiten auf Handy, Tablet und Computer</p></li><li data-type="taskItem" data-checked="false"><p>Buchung und Platzstatus</p></li><li data-type="taskItem" data-checked="false"><p>Impressum und Datenschutz</p></li><li data-type="taskItem" data-checked="false"><p>Weiterleitungen alter Adressen</p></li></ul><h2>Offene Punkte</h2><ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p></p></li></ul><h2>Abnahme</h2><p>Die Website wurde am ${fmtDate()} abgenommen.</p>`},
 ];
 function newDoc(ctx={},vorlage='leer'){const t=TPL.find(x=>x.k===vorlage)||TPL[0];const id='d-'+uid();const c=ctx.clubId&&S.clubs.get(ctx.clubId);
-  put('docs',id,{titel:t.t?(t.t+(c?' · '+short(c.name):'')):'',inhalt:null,start:typeof t.h==='function'?t.h():t.h,clubId:ctx.clubId||null,projektId:ctx.projektId||null,tags:[],refs:ctx.clubId?[ctx.clubId]:[],von:ME,angelegt:new Date().toISOString(),geaendert:new Date().toISOString(),geaendertVon:ME});
+  put('docs',id,{vorlage:t.k,titel:t.t?(t.t+(c?' · '+short(c.name):'')):'',inhalt:null,start:typeof t.h==='function'?t.h():t.h,clubId:ctx.clubId||null,projektId:ctx.projektId||null,tags:[],refs:ctx.clubId?[ctx.clubId]:[],von:ME,angelegt:new Date().toISOString(),geaendert:new Date().toISOString(),geaendertVon:ME});
   const h='doc-'+id;if(ctx.split)openSplit(h);else go('#'+h);return id}
 function TplModal(){useStore();if(!U.tplOpen)return null;const ctx=U.tplOpen;const close=()=>{U.tplOpen=null;notify()};
   return html`<div className="ov" onMouseDown=${e=>{if(e.target===e.currentTarget)close()}}><div className="modal" role="dialog" aria-modal="true" aria-label="Neues Doc" style=${{width:'min(680px,100%)',padding:20}}>
@@ -214,8 +214,13 @@ function DocPage({r}){useStore();const id=r.id;const d=S.docs&&S.docs.get(id);
   const save=(ed)=>{clearTimeout(saveT.current);setSaving('…');saveT.current=setTimeout(()=>{const cur=S.docs.get(id);if(!cur||!ed||ed.isDestroyed)return;const json=ed.getJSON();const s=JSON.stringify(json);if(s===lastSaved.current){setSaving('');return}
     lastSaved.current=s;const inf=infoOf(json);const now=new Date().toISOString();dirtySnap.current=true;
     const autoClub=!cur.clubId&&inf.refs.find(x=>S.clubs.has(x));
-    put('docs',id,{...cur,...(autoClub?{clubId:autoClub}:{}),inhalt:json,start:null,text:inf.text,refs:[...new Set([...(cur.clubId?[cur.clubId]:[]),...inf.refs])],tags:inf.tags,geaendert:now,geaendertVon:ME});setSaving('Gespeichert');
+    put('docs',id,{...cur,...(autoClub?{clubId:autoClub}:{}),inhalt:json,start:null,text:inf.text,refs:[...new Set([...(cur.clubId?[cur.clubId]:[]),...inf.refs])],tags:inf.tags,geaendert:now,geaendertVon:ME});setSaving('Gespeichert');driveDirty.current=true;
     if(Date.now()-snapAt.current>10*60e3)snap()},900)};
+  const driveDirty=useRef(!(d&&d.driveFile)),driveT=useRef(0);const [dstat,setDstat]=useState('');
+  const driveSync=(final,force)=>{const ed=edRef.current;const cur=S.docs.get(id);if(!ed||ed.isDestroyed||!cur||!cur.clubId||DRIVE_OFF)return;if(!force&&!driveDirty.current)return;
+    driveDirty.current=false;driveT.current=Date.now();const h=ed.getHTML();setDstat('…');
+    api('doc_drive',{id,html:h,final:!!final}).then(j=>{if(j.skip==='google'){DRIVE_OFF=true;setDstat('aus')}else setDstat(j.pdf?'pdf':'ok');if(force)toast(j.skip?'Google ist nicht verbunden':j.pdf?'Im Drive aktualisiert, Abnahme-PDF abgelegt':'Im Drive aktualisiert')},e=>{driveDirty.current=true;setDstat('err');if(force)showErr(e)})};
+  useEffect(()=>{const t=setInterval(()=>{if(Date.now()-driveT.current>3*60e3)driveSync(false)},30e3);return()=>clearInterval(t)},[id]);
   const snap=()=>{if(!dirtySnap.current)return;dirtySnap.current=false;snapAt.current=Date.now();api('doc_snap',{id}).catch(()=>{})};
   const outline=ed=>{const h=[];ed.state.doc.descendants((n,pos)=>{if(n.type.name==='heading')h.push({l:n.attrs.level,t:n.textContent,pos});return n.type.name!=='heading'});setHeads(h.length>=3?h:[])};
   const syncTasks=(ed,fromUser)=>{const cur=S.docs.get(id)||{};const tr=ed.state.tr;let changed=false;const {from}=ed.state.selection;
@@ -232,11 +237,11 @@ function DocPage({r}){useStore();const id=r.id;const d=S.docs&&S.docs.get(id);
       ed=buildEditor(T,host.current,{content:cur.inhalt||cur.start||'',docId:id,
         onUpdate:e=>{if(e.view.state&&e.__sync){return}lastEdit.current=Date.now();outline(e);syncTasks(e,true);save(e)},
         onClickMention:(kind,mid,e)=>{if(kind==='task'){openPane('task',mid);return}if(kind==='person')return;const k=KIND[kind];if(!k||!k.h)return;if(e.metaKey||e.ctrlKey)go('#'+k.h(mid));else openSplit(k.h(mid))}});
-      edRef.current=ed;lastSaved.current=JSON.stringify(ed.getJSON());outline(ed);setReady(true);
+      edRef.current=ed;lastSaved.current=JSON.stringify(ed.getJSON());outline(ed);setReady(true);if(driveDirty.current)setTimeout(()=>driveSync(false),1500);
       if(!cur.inhalt&&cur.start){save(ed)}
       if(!String(cur.titel||'').trim()&&titleRef.current)titleRef.current.focus();else ed.commands.focus('start');
     },e=>setErr(e.message));
-    return()=>{dead=true;clearTimeout(saveT.current);if(ed&&!ed.isDestroyed){const s=JSON.stringify(ed.getJSON());if(s!==lastSaved.current){const cur=S.docs.get(id);if(cur){const inf=infoOf(ed.getJSON());put('docs',id,{...cur,inhalt:ed.getJSON(),start:null,text:inf.text,refs:[...new Set([...(cur.clubId?[cur.clubId]:[]),...inf.refs])],tags:inf.tags,geaendert:new Date().toISOString(),geaendertVon:ME});dirtySnap.current=true}}snap();ed.destroy()}edRef.current=null}},[id,!!d]);
+    return()=>{dead=true;clearTimeout(saveT.current);if(ed&&!ed.isDestroyed){const s=JSON.stringify(ed.getJSON());if(s!==lastSaved.current){const cur=S.docs.get(id);if(cur){const inf=infoOf(ed.getJSON());put('docs',id,{...cur,inhalt:ed.getJSON(),start:null,text:inf.text,refs:[...new Set([...(cur.clubId?[cur.clubId]:[]),...inf.refs])],tags:inf.tags,geaendert:new Date().toISOString(),geaendertVon:ME});dirtySnap.current=true}}snap();driveSync(true,false);ed.destroy()}edRef.current=null}},[id,!!d]);
   // Änderungen von außen (andere Person, Aufgabenstatus)
   useEffect(()=>{const ed=edRef.current;if(!ed||!d)return;
     if(d.inhalt){const s=JSON.stringify(d.inhalt);if(s!==lastSaved.current&&d.geaendertVon&&(d.geaendertVon!==ME||Date.now()-lastEdit.current>5000)&&Date.now()-lastEdit.current>2500){
@@ -247,17 +252,18 @@ function DocPage({r}){useStore();const id=r.id;const d=S.docs&&S.docs.get(id);
   if(!d)return html`<div className="empty">Dieses Doc gibt es nicht (mehr). <a className="linkb" href="#docs">Zu den Docs</a></div>`;
   const c=d.clubId&&S.clubs.get(d.clubId);const p=d.projektId&&S.projects.get(d.projektId);
   const setTitle=v=>{setTitel(v);clearTimeout(titleT.current);titleT.current=setTimeout(()=>{const cur=S.docs.get(id);if(cur)put('docs',id,{...cur,titel:v,geaendert:new Date().toISOString(),geaendertVon:ME})},600)};
-  const setProp=o=>{const cur=S.docs.get(id);if(!cur)return;const n={...cur,...o};if('clubId' in o){const refs=new Set(n.refs||[]);if(cur.clubId)refs.delete(cur.clubId);if(o.clubId)refs.add(o.clubId);n.refs=[...refs]}put('docs',id,n)};
-  const pdf=async(drive)=>{const ed=edRef.current;if(!ed)return;setSaving('PDF wird erstellt …');try{const j=await api('doc_pdf',{id,html:ed.getHTML(),drive});dlB64(j.pdf,j.name,'application/pdf');toast(j.drive?'PDF erstellt und im Drive-Ordner des Clubs abgelegt':'PDF erstellt')}catch(e){showErr(e)}setSaving('')};
+  const setProp=o=>{const cur=S.docs.get(id);if(!cur)return;const n={...cur,...o};if('clubId' in o){const refs=new Set(n.refs||[]);if(cur.clubId)refs.delete(cur.clubId);if(o.clubId)refs.add(o.clubId);n.refs=[...refs]}put('docs',id,n);if('clubId' in o||'driveSub' in o){driveDirty.current=true;setTimeout(()=>driveSync(false,true),400)}};
+  const pdf=async(drive)=>{const ed=edRef.current;if(!ed)return;setSaving('PDF wird erstellt …');try{const j=await api('doc_pdf',{id,html:ed.getHTML(),drive:false});dlB64(j.pdf,j.name,'application/pdf');toast('PDF erstellt')}catch(e){showErr(e)}setSaving('')};
   return html`<div className="doc-wrap">
     <div className="doc-bar"><div className="crumb"><a href="#docs">Docs</a>${c?html`<span>/</span><a href=${'#club-'+encodeURIComponent(d.clubId)} onClick=${e=>{e.preventDefault();openSplit('club-'+d.clubId)}}>${short(c.name)}</a>`:''}<span>·</span><span>${saving||('Bearbeitet '+ago(d.geaendert)+(d.geaendertVon&&PEOPLE[d.geaendertVon]?' von '+PEOPLE[d.geaendertVon].n.split(' ')[0]:''))}</span></div>
-      <button type="button" className="btn g sm" onClick=${()=>pdf(!!d.clubId)} title=${d.clubId?'PDF herunterladen und im Drive-Ordner des Clubs ablegen':'PDF herunterladen'}><${I} n="dl" s=${15}/>PDF</button>
+      <button type="button" className="btn g sm" onClick=${()=>pdf(false)} title="PDF herunterladen"><${I} n="dl" s=${15}/>PDF</button>
       <${DocMenu} id=${id} d=${d} ed=${edRef} pdf=${pdf}/></div>
     ${heads.length?html`<nav className="doc-out" aria-label="Gliederung">${heads.map((h,i)=>html`<button key=${i} type="button" className=${'l'+h.l} onClick=${()=>{const ed=edRef.current;if(!ed)return;ed.commands.setTextSelection(h.pos+1);const dom=ed.view.nodeDOM(h.pos);dom&&dom.scrollIntoView&&dom.scrollIntoView({behavior:'smooth',block:'start'})}}>${h.t||'…'}</button>`)}</nav>`:''}
     <textarea ref=${titleRef} className="doc-title" rows="1" placeholder="Ohne Titel" value=${titel} onInput=${e=>setTitle(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter'||(e.key==='ArrowDown')){e.preventDefault();edRef.current&&edRef.current.commands.focus('start')}}} aria-label="Titel"></textarea>
     <div className="doc-props">
       <${PropPick} icon="clubs" label=${c?short(c.name):'Club'} set=${!!c} items=${[{v:'',l:'– kein Club –'},...clubs().sort((a,b)=>String(a.name).localeCompare(String(b.name),'de')).map(x=>({v:x.id,l:x.name}))]} value=${d.clubId||''} onPick=${v=>setProp({clubId:v||null})} search=${true}/>
       <${PropPick} icon="proj" label=${p?p.name:'Projekt'} set=${!!p} items=${[{v:'',l:'– kein Projekt –'},...projs().map(x=>({v:x.id,l:x.name}))]} value=${d.projektId||''} onPick=${v=>setProp({projektId:v||null})}/>
+      ${c&&html`<${DrivePill} d=${d} c=${c} st=${dstat} sync=${()=>driveSync(false,true)} setSub=${v=>setProp({driveSub:v})}/>`}
       ${(d.tags||[]).map(t=>html`<button key=${t} type="button" className="doc-prop set" onClick=${()=>{setUI('docTag',t);go('#docs')}}>#${t}</button>`)}
       <span className="doc-prop" style=${{cursor:'default',border:0,background:'none',paddingLeft:4}}><${Av} who=${d.von} size=${18}/>${PEOPLE[d.von]?PEOPLE[d.von].n.split(' ')[0]:''} · ${d.angelegt?fDT(d.angelegt):''}</span>
     </div>
@@ -265,10 +271,18 @@ function DocPage({r}){useStore();const id=r.id;const d=S.docs&&S.docs.get(id);
     ${err?html`<div className="banner">${err}</div>`:!ready?html`<div className="faint sm">Editor wird geladen …</div>`:''}
     <div className="doc-ed" ref=${host}></div>
   </div>`}
+let DRIVE_OFF=false;
+const DSUBS=['01 Angebot & Vertrag','02 Inhalte vom Kunden','03 Design & Entwürfe','04 Fotos','05 Abnahme & Übergabe'];
+const isKunde=c=>['angebot','auftrag'].includes(c.phase)||!!c.kunde;
+function DrivePill({d,c,st,sync,setSub}){const [a,open,close]=usePop();
+  const off=DRIVE_OFF||st==='aus';const lab=off?'Drive nicht verbunden':st==='…'?'Drive: wird abgelegt …':st==='err'?'Drive: Fehler, erneut versuchen':d.driveFile?('Drive · '+(d.driveOrdner||short(c.name))):'Drive: wird gleich abgelegt';
+  const items=[...(d.driveLink?[{v:'open',l:'Im Drive öffnen'}]:[]),{v:'sync',l:'Jetzt aktualisieren'},...(isKunde(c)?DSUBS.map(x=>({v:'sub:'+x,l:'Ablegen in „'+x+'“'+((d.driveOrdner||'')===x?' ✓':'')})):[])];
+  const pick=v=>{close();if(v==='open')window.open(safeUrl(d.driveLink),'_blank','noopener');else if(v==='sync')sync();else if(v.startsWith('sub:'))setSub(v.slice(4))};
+  return html`<button type="button" className=${'doc-prop'+(d.driveFile&&!off?' set':'')} onClick=${open} title=${off?'Google ist im HQ nicht verbunden (Einstellungen).':'Kopie als Google Doc im Club-Ordner. Bearbeitet wird im HQ.'}><${I} n="folder"/>${lab}</button>${a&&html`<${Choice} anchor=${a} onClose=${close} items=${items} onPick=${pick}/>`}`}
 function PropPick({icon,label,set,items,value,onPick,search}){const [a,open,close]=usePop();
   return html`<button type="button" className=${'doc-prop'+(set?' set':'')} onClick=${open}><${I} n=${icon}/>${label}</button>${a&&html`<${Choice} anchor=${a} onClose=${close} items=${items} value=${value} onPick=${v=>{onPick(v);close()}} search=${search} placeholder="Suchen …"/>`}`}
 function DocMenu({id,d,ed,pdf}){const [a,open,close]=usePop();
-  const items=[{v:'vers',l:'Versionen'},{v:'md',l:'Als Markdown kopieren'},{v:'mdd',l:'Als Markdown herunterladen'},{v:'pdf',l:'Nur PDF herunterladen'},{v:'dup',l:'Duplizieren'},{v:'del',l:'Löschen'}];
+  const items=[{v:'vers',l:'Versionen'},{v:'md',l:'Als Markdown kopieren'},{v:'mdd',l:'Als Markdown herunterladen'},{v:'dup',l:'Duplizieren'},{v:'del',l:'Löschen'}];
   const run=v=>{const e=ed.current;close();
     if(v==='md'||v==='mdd'){if(!e)return;const md='# '+docTitle(d)+'\n\n'+toMd(e.getJSON());if(v==='md'){try{navigator.clipboard.writeText(md).then(()=>toast('Markdown kopiert'),()=>toast('Kopieren nicht möglich'))}catch(x){}}else{const u=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));const l=document.createElement('a');l.href=u;l.download=docTitle(d).replace(/[\\/:*?"<>|]/g,'')+'.md';l.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}}
     else if(v==='pdf')pdf(false);
