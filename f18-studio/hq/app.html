@@ -709,7 +709,7 @@ const setUI=(k,v,persist)=>{UI[k]=v;if(persist)LS.set(k,v);notify()};
 async function write(col,id,data,mode){
   const m=S[col] instanceof Map?S[col]:null;
   if(m){if(mode==='del')m.delete(id);else if(mode==='push'){const cur=m.get(id)||{};m.set(id,{...cur,[data.field]:[...(cur[data.field]||[]),data.item].slice(-300),...(data.also||{})})}else{const cur=m.get(id)||{};m.set(id,mode==='set'?{...data}:{...cur,...data})}}
-  if(col==='settings'&&id==='main')Object.assign(S.settings,data);if(col==='settings'&&id==='firma')S.firma={...(S.firma||{}),...data};if(col==='settings'&&id==='layout')S.layout={...data};
+  if(col==='settings'&&id==='main')Object.assign(S.settings,data);if(col==='settings'&&id==='firma')S.firma={...(S.firma||{}),...data};if(col==='settings'&&id==='layout')S.layout={...data};if(col==='settings'&&id==='datev')S.datev={...(S.datev||{}),...data};
   notify();
   if(!db){toast('Nicht gespeichert: keine Verbindung zum Server.');return}
   S.pend++;notify();
@@ -736,6 +736,7 @@ async function boot(){
   window.addEventListener('hq-online',e=>{S.dbs=e.detail?'ok':'off';notify()});
   loadGoogle();
   db.doc('settings/layout').onSnapshot(s=>{S.layout=s.exists?s.data():null;notify()},()=>{});
+  db.doc('settings/datev').onSnapshot(s=>{S.datev=s.exists?s.data():null;notify()},()=>{});
   db.doc('settings/firma').onSnapshot(s=>{S.firma=s.exists?s.data():null;notify()},()=>{});
   db.doc('settings/main').onSnapshot(s=>{if(s.exists)Object.assign(S.settings,s.data());notify()},()=>{});
 }
@@ -1283,7 +1284,7 @@ function ClubProps({id,c,narrow}){const [openP,setOpenP]=useState(!narrow);const
         ${!ps.length&&html`<button type="button" className="linkb sm" style=${{margin:'2px 16px 6px'}} onClick=${()=>editPerson(id,null)}>+ Ansprechpartner hinzufügen</button>`}
         <${Prop} c=${c} id=${id} k="persoenlich" l="Kennt jemanden"/></div>
       ${G('Kontakt',html`<${Prop} c=${c} id=${id} k="telefon" l="Telefon (Sekretariat)"/><${Prop} c=${c} id=${id} k="email" l="E-Mail"/><${Prop} c=${c} id=${id} k="website" l="Website"/>`)}
-      ${G('Adresse und Rechnung',html`<${Prop} c=${c} id=${id} k="strasse" l="Straße"/><${Prop} c=${c} id=${id} k="plz" l="PLZ"/><${Prop} c=${c} id=${id} k="ort" l="Ort"/><${Prop} c=${c} id=${id} k="rechnungEmail" l="E-Mail für Rechnungen"/><${Prop} c=${c} id=${id} k="km" l="Entfernung (km)"/>`)}
+      ${G('Adresse und Rechnung',html`<${Prop} c=${c} id=${id} k="strasse" l="Straße"/><${Prop} c=${c} id=${id} k="plz" l="PLZ"/><${Prop} c=${c} id=${id} k="ort" l="Ort"/><${Prop} c=${c} id=${id} k="rechnungEmail" l="E-Mail für Rechnungen"/><${Prop} c=${c} id=${id} k="km" l="Entfernung (km)"/><${Prop} c=${c} id=${id} k="debitorNr" l="Debitor-Nr. (DATEV)"/>`)}
       ${G('Wichtig zu wissen',html`<div style=${{padding:'0 12px 8px'}}><${Area} minH=${90} value=${c.notizen} placeholder="Eigenheiten, Wünsche, wer entscheidet …" onSave=${v=>upd('clubs',id,{notizen:v})}/></div>`)}
     </div>`}</aside>`}
 /* ---------- Akquise-Unterlagen am Club (Werkstatt auf dem Server) ---------- */
@@ -1678,12 +1679,25 @@ function Protokoll({col,id}){const [list,setList]=useState(null);
   if(list===null)return html`<button type="button" className="btn g sm" style=${{paddingLeft:0}} onClick=${()=>api('protokoll&col='+col+'&id='+encodeURIComponent(id)).then(j=>setList(j.protokoll||[]),showErr)}>Änderungsprotokoll anzeigen</button>`;
   const ML={set:'gespeichert',update:'geändert',push:'Eintrag ergänzt',delete:'gelöscht'};
   return html`<div style=${{width:'100%'}}><div className="xs" style=${{fontWeight:600,marginBottom:4}}>Änderungsprotokoll (unveränderbar)</div>${list.map(p=>html`<div key=${p.id} className="xs" style=${{padding:'3px 0',borderTop:'1px solid var(--border2)'}}>${fDT(p.t)} · ${(PEOPLE[p.user]||{n:p.user||'System'}).n.split(' ')[0]} · ${ML[p.mode]||p.mode}</div>`)}${!list.length&&html`<div className="xs faint">Keine Einträge.</div>`}</div>`}
+function datevModal(){const c={berater:'',mandant:'',skr:'03',debitor:'10000',...(S.datev||{})};const n=new Date();const y=n.getFullYear(),m=n.getMonth();
+  const lm=new Date(y,m-1,1);const last=d=>iso(new Date(d.getFullYear(),d.getMonth()+1,0));const q=Math.floor(m/3);const lq=q===0?[y-1,3]:[y,q-1];
+  const P={vm:[iso(lm),last(lm)],dm:[iso(new Date(y,m,1)),today()],vq:[iso(new Date(lq[0],lq[1]*3,1)),last(new Date(lq[0],lq[1]*3+2,1))],vj:[(y-1)+'-01-01',(y-1)+'-12-31'],dj:[y+'-01-01',today()]};
+  U.modal={title:'DATEV-Export',info:'Erzeugt eine ZIP-Datei für den Steuerberater: alle gestellten Rechnungen im Zeitraum als DATEV-Buchungsstapel plus die Rechnungs-PDFs. Zahlungseingänge kommen nicht mit, die bucht der Steuerberater über die Bankdaten.',
+    fields:[{k:'zr',l:'Zeitraum',type:'select',v:'vm',options:[['vm','Letzter Monat'],['dm','Dieser Monat bis heute'],['vq','Letztes Quartal'],['vj','Letztes Jahr'],['dj','Dieses Jahr bis heute'],['frei','Frei wählen']]},
+      {k:'von',l:'Von (bei „Frei wählen“)',type:'date',v:''},{k:'bis',l:'Bis',type:'date',v:''},
+      {k:'berater',l:'Beraternummer (vom Steuerberater)',v:c.berater},{k:'mandant',l:'Mandantennummer',v:c.mandant},
+      {k:'skr',l:'Kontenrahmen',type:'select',v:c.skr,options:[['03','SKR 03'],['04','SKR 04']]},{k:'debitor',l:'Sammel-Debitor (wenn am Club keine Debitor-Nr. steht)',v:c.debitor}],
+    ok:'Herunterladen',onOk:o=>{const [von,bis]=o.zr==='frei'?[o.von,o.bis]:P[o.zr];
+      if(!von||!bis||bis<von||von.slice(0,4)!==bis.slice(0,4)){toast('Bitte einen Zeitraum innerhalb eines Jahres wählen');return false}
+      let p=null;if((o.berater||'')!==(c.berater||'')||(o.mandant||'')!==(c.mandant||'')||o.skr!==c.skr||(o.debitor||'')!==(c.debitor||''))p=put('settings','datev',{...(S.datev||{}),berater:(o.berater||'').trim(),mandant:(o.mandant||'').trim(),skr:o.skr,debitor:(o.debitor||'').trim()||'10000'});
+      Promise.resolve(p).catch(()=>{}).then(()=>{location.href='api.php?a=datev&von='+von+'&bis='+bis})}};notify()}
 function ArchivList(){const [list,setList]=useState(null);
   useEffect(()=>{api('archiv').then(j=>setList(j.archiv||[]),e=>{showErr(e);setList([])})},[]);
   const AL={rechnung:'Rechnung',storno:'Stornorechnung',angebot:'Angebot',mahnung:'Zahlungserinnerung'};
   return html`<div>
     <div className="card" style=${{marginBottom:16}}><div className="cb" style=${{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
       <div style=${{flex:'1 1 320px',minWidth:0}} className="sm muted">Jeder gestellte, gesendete oder angemahnte Beleg liegt hier unveränderbar als PDF (Rechnungen mit eingebetteter E-Rechnung) mit SHA-256-Prüfsumme. Einträge können nicht geändert oder gelöscht werden. Aufbewahrung: Rechnungen 8 Jahre, Angebote/Schreiben 6 Jahre.</div>
+      <button className="btn" type="button" onClick=${datevModal}><${I} n="euro" s=${16}/>DATEV-Export</button>
       <a className="btn" href="api.php?a=ausgangsbuch"><${I} n="table" s=${16}/>Rechnungsausgangsbuch (CSV)</a>
       ${IS_ADMIN&&html`<a className="btn" href="api.php?a=archiv_export"><${I} n="folder" s=${16}/>Archiv exportieren</a>`}
     </div></div>

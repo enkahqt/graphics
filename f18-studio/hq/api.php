@@ -331,6 +331,54 @@ try {
         $s->execute([$col, $docid]);
         out(['protokoll' => $s->fetchAll()]);
     }
+    if ($a === 'datev') {
+        // DATEV-Buchungsstapel (EXTF 700, Kategorie 21) für Ausgangsrechnungen + Rechnungs-PDFs aus dem Archiv, als ZIP
+        $von = (string)($_GET['von'] ?? ''); $bis = (string)($_GET['bis'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $von) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $bis) || $bis < $von || substr($von, 0, 4) !== substr($bis, 0, 4)) out(['error' => 'Bitte einen Zeitraum innerhalb eines Jahres wählen.'], 400);
+        $cfg = array_merge(['berater' => '', 'mandant' => '', 'skr' => '03', 'sachlaenge' => 4, 'debitor' => '10000', 'wjBeginn' => '01-01'], hq_doc('settings', 'datev') ?: []);
+        $skr4 = (string)$cfg['skr'] === '04';
+        $def = $skr4 ? ['k19' => '4400', 'k7' => '4300', 'k0' => '4200', 'klein' => '4185'] : ['k19' => '8400', 'k7' => '8300', 'k0' => '8200', 'klein' => '8195'];
+        foreach ($def as $k => $v) if (empty($cfg[$k])) $cfg[$k] = $v;
+        $txt = fn($s, $n) => '"' . str_replace('"', '""', mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$s)), 0, $n)) . '"';
+        $rows = []; $pdfs = []; $fehlt = [];
+        foreach (hq_db()->query("SELECT id, data FROM docs WHERE col = 'rechnungen' AND deleted = 0") as $r) {
+            $d = json_decode((string)$r['data'], true) ?: [];
+            if (($d['status'] ?? 'entwurf') === 'entwurf') continue;
+            $dt = substr((string)($d['datum'] ?? ''), 0, 10);
+            if ($dt < $von || $dt > $bis) continue;
+            $f = is_array($d['firma'] ?? null) ? $d['firma'] : hq_firma();
+            $sm = $d['summen'] ?? hq_summen($d, $f);
+            $konto = !empty($sm['klein']) ? $cfg['klein'] : ((float)$sm['satz'] >= 18 ? $cfg['k19'] : ((float)$sm['satz'] >= 6 ? $cfg['k7'] : $cfg['k0']));
+            $club = !empty($d['clubId']) ? hq_doc('clubs', (string)$d['clubId']) : null;
+            $deb = preg_replace('/\D/', '', (string)($club['debitorNr'] ?? '')) ?: preg_replace('/\D/', '', (string)$cfg['debitor']);
+            $br = round((float)$sm['brutto'], 2);
+            $e = hq_empf($d);
+            $rows[] = [number_format(abs($br), 2, ',', ''), $br < 0 ? '"H"' : '"S"', '"EUR"', '', '', '', $deb, $konto, '', substr($dt, 8, 2) . substr($dt, 5, 2),
+                $txt($d['nr'] ?? '', 36), '', '', $txt((($d['art'] ?? '') === 'storno' ? 'Storno ' : '') . ($d['nr'] ?? '') . ' ' . $e['name'], 60)];
+            if (!empty($d['archivId']) && ($ar = hq_archive_row((int)$d['archivId'])) && is_file(hq_data_dir() . '/' . $ar['datei'])) $pdfs[] = [hq_data_dir() . '/' . $ar['datei'], preg_replace('/[^A-Za-z0-9_\-.]/', '_', (string)($d['nr'] ?? $r['id'])) . '.pdf'];
+            else $fehlt[] = (string)($d['nr'] ?? $r['id']);
+        }
+        $wj = substr($von, 0, 4) . str_replace('-', '', preg_match('/^\d{2}-\d{2}$/', (string)$cfg['wjBeginn']) ? (string)$cfg['wjBeginn'] : '01-01');
+        $head = ['"EXTF"', 700, 21, '"Buchungsstapel"', 13, gmdate('YmdHis') . '000', '', '"RE"', '""', '""', (int)$cfg['berater'] ?: '', (int)$cfg['mandant'] ?: '', $wj, (int)$cfg['sachlaenge'] ?: 4,
+            str_replace('-', '', $von), str_replace('-', '', $bis), $txt('F18 RA ' . substr(hq_dt($von), 0, 6) . '-' . hq_dt($bis), 30), '""', 1, 0, 0, '"EUR"', '', '""', '', '', '"' . ($skr4 ? '04' : '03') . '"', '', '', '', '""'];
+        $cols = ['Umsatz (ohne Soll/Haben-Kz)', 'Soll/Haben-Kennzeichen', 'WKZ Umsatz', 'Kurs', 'Basis-Umsatz', 'WKZ Basis-Umsatz', 'Konto', 'Gegenkonto (ohne BU-Schlüssel)', 'BU-Schlüssel', 'Belegdatum', 'Belegfeld 1', 'Belegfeld 2', 'Skonto', 'Buchungstext'];
+        $csv = implode(';', $head) . "\r\n" . implode(';', $cols) . "\r\n";
+        foreach ($rows as $row) $csv .= implode(';', $row) . "\r\n";
+        $csv = mb_convert_encoding($csv, 'Windows-1252', 'UTF-8');
+        $name = 'EXTF_Buchungsstapel_' . str_replace('-', '', $von) . '_' . str_replace('-', '', $bis);
+        if (!empty($_GET['nurcsv'])) { header('Content-Type: text/csv; charset=windows-1252'); header('Content-Disposition: attachment; filename="' . $name . '.csv"'); echo $csv; exit; }
+        $tmp = sys_get_temp_dir() . '/f18-datev-' . bin2hex(random_bytes(4)) . '.zip';
+        $zip = new ZipArchive();
+        if ($zip->open($tmp, ZipArchive::CREATE) !== true) out(['error' => 'ZIP konnte nicht erstellt werden.'], 500);
+        $zip->addFromString($name . '.csv', $csv);
+        foreach ($pdfs as [$src, $dst]) $zip->addFile($src, 'Belege/' . $dst);
+        $zip->addFromString('LIESMICH.txt', mb_convert_encoding("F18 HQ – DATEV-Export " . hq_dt($von) . " bis " . hq_dt($bis) . "\r\n\r\n" . count($rows) . " Ausgangsrechnungen als DATEV-Buchungsstapel (EXTF). Debitor Soll an Erlöskonto Haben, Bruttobetrag; die Umsatzsteuer ergibt sich aus dem Erlöskonto (Automatikkonto).\r\nKontenrahmen SKR " . ($skr4 ? '04' : '03') . ", Erlöse 19 %: " . $cfg['k19'] . ", 7 %: " . $cfg['k7'] . ", ohne USt: " . $cfg['k0'] . ", Kleinunternehmer: " . $cfg['klein'] . ".\r\nZahlungseingänge sind nicht enthalten (die kommen über die Bankdaten).\r\nIm Ordner Belege liegen die festgeschriebenen Rechnungen (PDF mit eingebetteter E-Rechnung)." . ($fehlt ? "\r\nOhne archiviertes PDF: " . implode(', ', $fehlt) : '') . "\r\n", 'Windows-1252', 'UTF-8'));
+        $zip->close();
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="F18-DATEV-' . $von . '_' . $bis . '.zip"');
+        header('Content-Length: ' . filesize($tmp));
+        readfile($tmp); @unlink($tmp); exit;
+    }
     if ($a === 'ausgangsbuch' || $a === 'archiv_export') {
         $csv = function (array $rows): string { $o = "\xEF\xBB\xBF"; foreach ($rows as $r) $o .= implode(';', array_map(fn($v) => '"' . str_replace('"', '""', (string)$v) . '"', $r)) . "\r\n"; return $o; };
         $buch = [['Nummer', 'Art', 'Datum', 'Leistung', 'Kunde', 'Netto', 'USt-Satz', 'USt', 'Brutto', 'Status', 'Bezahlt am', 'Bezug', 'Archiv-ID']];
