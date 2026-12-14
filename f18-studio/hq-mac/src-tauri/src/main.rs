@@ -7,7 +7,7 @@ use tauri::{
     image::Image,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
-    webview::DownloadEvent,
+    webview::{DownloadEvent, NewWindowResponse},
     AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -102,6 +102,55 @@ fn open_window(app: AppHandle, url: String, title: Option<String>) -> Result<(),
     Ok(())
 }
 
+fn is_google(u: &url::Url) -> bool {
+    u.scheme() == "https" && matches!(u.host_str(), Some("docs.google.com") | Some("drive.google.com"))
+}
+
+/// Öffnet eine Google-Datei (Docs, Tabellen, Präsentationen) in einem eigenen App-Fenster.
+/// Dort ist Google die Hauptseite statt einer Einbettung – so greift die Google-Anmeldung (einmal im Fenster anmelden, bleibt gespeichert).
+/// Dieselbe Datei holt ihr vorhandenes Fenster nach vorn. Schließen meldet dem HQ, die Ansicht neu zu laden.
+#[tauri::command]
+fn open_google(app: AppHandle, url: String, title: Option<String>) -> Result<(), String> {
+    let u = url::Url::parse(&url).map_err(|e| e.to_string())?;
+    if !is_google(&u) {
+        return Err("Nur Google-Dateien".into());
+    }
+    let key: String = u.path().chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().chars().rev().take(40).collect::<String>().chars().rev().collect();
+    let label = format!("google-{}", key);
+    if let Some(w) = app.get_webview_window(&label) {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return Ok(());
+    }
+    let ext = app.clone();
+    let nav = app.clone();
+    let name: String = title.unwrap_or_else(|| "Google".into()).chars().take(120).collect();
+    WebviewWindowBuilder::new(&app, label, WebviewUrl::External(u))
+        .title(name)
+        .inner_size(1280.0, 900.0)
+        .min_inner_size(700.0, 500.0)
+        .user_agent(SAFARI_UA)
+        .on_download(on_download)
+        .on_navigation(move |u| {
+            if u.scheme() == "mailto" || u.scheme() == "tel" {
+                let _ = nav.opener().open_url(u.as_str(), None::<&str>);
+                return false;
+            }
+            true
+        })
+        // Links aus dem Dokument (target=_blank) im Standardbrowser öffnen
+        .on_new_window(move |u, _f| {
+            if u.scheme() == "https" || u.scheme() == "http" || u.scheme() == "mailto" {
+                let _ = ext.opener().open_url(u.as_str(), None::<&str>);
+            }
+            NewWindowResponse::Deny
+        })
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 fn on_download(webview: tauri::Webview, event: DownloadEvent) -> bool {
     match event {
         DownloadEvent::Requested { destination, .. } => {
@@ -154,7 +203,7 @@ fn main() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![set_badge, set_tray, notify, open_external, open_window])
+        .invoke_handler(tauri::generate_handler![set_badge, set_tray, notify, open_external, open_window, open_google])
         .manage(StopItem(Mutex::new(None)))
         .setup(|app| {
             let handle = app.handle().clone();
@@ -215,6 +264,14 @@ fn main() {
                 if w.label() == "main" {
                     api.prevent_close();
                     let _ = w.hide();
+                }
+            }
+            // Google-Fenster zu: im HQ die Ansicht der Datei neu laden
+            if let WindowEvent::Destroyed = e {
+                if w.label().starts_with("google-") {
+                    if let Some(m) = main_window(w.app_handle()) {
+                        let _ = m.eval("window.HQX_desktop&&window.HQX_desktop('google-closed')");
+                    }
                 }
             }
         })

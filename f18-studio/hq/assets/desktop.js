@@ -46,7 +46,9 @@ document.addEventListener('keydown',e=>{if(e.metaKey&&!e.shiftKey&&!e.altKey&&(e
 function quick(){U.modal={title:'Neue Aufgabe',fields:[{k:'titel',l:'Was ist zu tun?',v:'',req:true},{k:'faellig',l:'Fällig',type:'date',v:today()}],ok:'Anlegen',
   onOk:o=>{if(!String(o.titel||'').trim())return false;newTask({titel:o.titel.trim(),faellig:o.faellig||null},false);toast('Aufgabe angelegt')}};notify();
   setTimeout(()=>{const i=document.querySelector('.modal input');if(i)i.focus()},60)}
-window.HQX_desktop=a=>{if(a==='quick')quick();else if(a==='stop'){if(window.HQX_stopTimer)window.HQX_stopTimer();else location.hash='zeiten'}};
+// Google-Datei im eigenen App-Fenster; ältere App-Versionen ohne diesen Befehl öffnen den Browser
+window.HQX_openGoogle=(url,title)=>{try{return T.invoke('open_google',{url,title:title||null}).catch(()=>inv('open_external',{url}))}catch(e){return inv('open_external',{url})}};
+window.HQX_desktop=a=>{if(a==='google-closed'){dispatchEvent(new Event('hq-google-closed'));return}if(a==='quick')quick();else if(a==='stop'){if(window.HQX_stopTimer)window.HQX_stopTimer();else location.hash='zeiten'}};
 
 /* Menüleiste: laufende Stoppuhr */
 let lastTray='';
