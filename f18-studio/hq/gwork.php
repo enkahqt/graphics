@@ -314,6 +314,37 @@ function hq_gw_cal_create(array $in): array {
 
 /* ---------------- Schnittstelle (aus api.php) ---------------- */
 
+/** Datei-Inhalt über das verbundene Konto ausliefern (PDF, Bilder, Video, Audio) – unabhängig von der Google-Anmeldung im Browser */
+function hq_gw_raw(string $id, bool $download): void {
+    if (!preg_match('/^[A-Za-z0-9_\-]{10,}$/', $id)) out(['error' => 'Ungültige Datei'], 400);
+    $f = hq_gapi('GET', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($id) . '?supportsAllDrives=true&fields=id,name,mimeType,size');
+    $mime = (string)($f['mimeType'] ?? '');
+    if (!preg_match('#^(application/pdf|image/(png|jpeg|gif|webp|heic|avif)|video/(mp4|quicktime|webm)|audio/(mpeg|mp4|wav|x-wav|aac))$#', $mime)) out(['error' => 'Diese Datei kann nur in Google geöffnet werden.'], 415);
+    if ((int)($f['size'] ?? 0) > 200 * 1024 * 1024) out(['error' => 'Datei zu groß für die Vorschau – bitte in Google öffnen.'], 413);
+    $name = preg_replace('/[\r\n"\\\\]+/', '_', (string)($f['name'] ?? 'Datei')) ?: 'Datei';
+    $ch = curl_init(hq_g_url('https://www.googleapis.com/drive/v3/files/' . rawurlencode($id) . '?alt=media&supportsAllDrives=true'));
+    $started = false;
+    curl_setopt_array($ch, [CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . hq_g_token()], CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 600,
+        CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$started, $mime, $name, $download, $f) {
+            if (!$started) {
+                if ((int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE) >= 400) return 0;
+                $started = true;
+                header('Content-Type: ' . $mime);
+                if (!empty($f['size'])) header('Content-Length: ' . (int)$f['size']);
+                header('Content-Disposition: ' . ($download ? 'attachment' : 'inline') . "; filename=\"" . $name . "\"; filename*=UTF-8''" . rawurlencode((string)($f['name'] ?? 'Datei')));
+                header('X-Content-Type-Options: nosniff');
+                header('Cache-Control: private, max-age=300');
+            }
+            echo $chunk; flush();
+            return strlen($chunk);
+        }]);
+    curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    if (!$started) out(['error' => 'Google hat die Datei nicht geliefert (' . $code . ').'], 502);
+    exit;
+}
+
 function hq_gw_api(string $a, string $user): void {
     if (!str_starts_with($a, 'gw_')) return;
     $post = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -327,6 +358,7 @@ function hq_gw_api(string $a, string $user): void {
             case 'gw_status': out(['missing' => $miss, 'email' => hq_secret_get('g_email') ?? '', 'root' => hq_secret_get('g_root') ?? '']);
             case 'gw_files': out(hq_gw_files($in));
             case 'gw_file': out(hq_gw_file((string)($in['id'] ?? '')));
+            case 'gw_raw': hq_gw_raw((string)($in['id'] ?? ''), !empty($in['download']));
             case 'gw_create': if ($post) out(hq_gw_create($in)); break;
             case 'gw_upload': if ($post) out(hq_gw_upload_start($in)); break;
             case 'gw_rename': if ($post) out(hq_gw_rename($in)); break;

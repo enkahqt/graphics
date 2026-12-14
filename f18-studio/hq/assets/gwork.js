@@ -114,6 +114,8 @@ const KIND={'application/vnd.google-apps.document':['doc','Dokument','#4285F4','
   'application/vnd.google-apps.presentation':['slide','Präsentation','#F4B400','presentation'],'application/vnd.google-apps.form':['form','Formular','#7248B9','forms'],
   'application/vnd.google-apps.drawing':['draw','Zeichnung','#DB4437','drawings'],'application/vnd.google-apps.folder':['folder','Ordner','#8B9592',''],'application/pdf':['pdf','PDF','#D93025','']};
 const kindOf=m=>KIND[m]||(String(m).startsWith('image/')?['img','Bild','#A25DDC','']:String(m).startsWith('video/')?['vid','Video','#E2445C','']:['file','Datei','#6B747C','']);
+const RAWOK=m=>/^(application\/pdf|image\/(png|jpeg|gif|webp|heic|avif)|video\/(mp4|quicktime|webm)|audio\/(mpeg|mp4|wav|x-wav|aac))$/.test(String(m));
+const rawUrl=f=>'api.php?a=gw_raw&id='+encodeURIComponent(f.id);
 const embedUrl=f=>{const k=kindOf(f.mime);return k[3]?'https://docs.google.com/'+k[3]+'/d/'+encodeURIComponent(f.id)+'/edit':'https://drive.google.com/file/d/'+encodeURIComponent(f.id)+'/preview'};
 const NEWT=[['doc','Google Dokument','Unbenanntes Dokument'],['sheet','Google Tabelle','Unbenannte Tabelle'],['slide','Google Präsentation','Unbenannte Präsentation'],['form','Google Formular','Unbenanntes Formular'],['folder','Ordner','Neuer Ordner']];
 function FIcon({f,s=20}){if(f.icon)return html`<img src=${f.icon} alt="" width=${s} height=${s} style=${{display:'block'}}/>`;const k=kindOf(f.mime);return html`<span style=${{color:k[2],display:'flex'}}><${I} n=${k[0]==='folder'?'folder':'note'} s=${s}/></span>`}
@@ -193,9 +195,11 @@ function Datei({r}){
       ${f&&html`<${FIcon} f=${f} s=${22}/><h1 style=${{fontSize:18,margin:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',maxWidth:'50vw'}} title=${f.name}>${f.name}</h1>`}
       ${club&&html`<a className="gw-chip" href=${'#club-'+encodeURIComponent(club.id)}>${short(club.name)}</a>`}
       <div className="r">${parent&&html`<a className="btn g sm" href=${'#dateien-'+encodeURIComponent(parent)}><${I} n="folder" s=${15}/>Ordner</a>`}
+        ${f&&RAWOK(f.mime)&&html`<a className="btn g sm" href=${rawUrl(f)+'&download=1'} download><${I} n="note" s=${15}/>Herunterladen</a>`}
         ${f&&html`<a className="btn sm" href=${f.link||embedUrl(f)} target="_blank" rel="noopener"><${I} n="ext" s=${15}/>In Google öffnen</a>`}</div></div>
     <${GBanner} err=${err}/>
-    ${f&&html`<div className="gw-viewer"><iframe key=${f.id} src=${embedUrl(f)} title=${f.name} allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    ${f&&RAWOK(f.mime)&&html`<div className="gw-viewer">${String(f.mime).startsWith('image/')?html`<div style=${{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',overflow:'auto',background:'var(--bg2,#f4f4f5)'}}><img src=${rawUrl(f)} alt=${f.name} style=${{maxWidth:'100%',maxHeight:'100%',objectFit:'contain'}}/></div>`:String(f.mime).startsWith('video/')?html`<video src=${rawUrl(f)} controls style=${{width:'100%',height:'100%',background:'#000'}}></video>`:String(f.mime).startsWith('audio/')?html`<div style=${{padding:40}}><audio src=${rawUrl(f)} controls style=${{width:'100%'}}></audio></div>`:html`<iframe key=${f.id} src=${rawUrl(f)} title=${f.name}></iframe>`}</div>`}
+    ${f&&!RAWOK(f.mime)&&html`<div className="gw-viewer"><iframe key=${f.id} src=${embedUrl(f)} title=${f.name} allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
       ${hint&&html`<div className="xs faint" style=${{marginTop:6}}>Bleibt die Fläche leer oder erscheint eine Google-Anmeldung? Dann ist dieser Browser nicht bei Google angemeldet oder blockiert eingebettete Google-Seiten (z. B. Safari). Mit „In Google öffnen“ geht es immer.</div>`}`}
     ${!f&&!err&&html`<div className="empty">Lädt …</div>`}
   </div>`}
