@@ -394,6 +394,27 @@ function hq_gw_office(string $id): void {
     exit;
 }
 
+/** Google Docs, Tabellen, Präsentationen, Zeichnungen als PDF anzeigen – funktioniert auch, wenn der Browser Google-Einbettungen blockiert */
+function hq_gw_export(string $id): void {
+    $f = hq_gw_meta($id);
+    $mime = (string)($f['mimeType'] ?? '');
+    if (!in_array($mime, ['application/vnd.google-apps.document', 'application/vnd.google-apps.spreadsheet', 'application/vnd.google-apps.presentation', 'application/vnd.google-apps.drawing'], true)) out(['error' => 'Für diese Google-Datei gibt es keine Vorschau.'], 415);
+    $dir = hq_data_dir() . '/vorschau'; if (!is_dir($dir)) @mkdir($dir, 0700, true);
+    $cache = $dir . '/' . sha1('g|' . $id . '|' . ($f['modifiedTime'] ?? '')) . '.pdf';
+    if (!is_file($cache)) {
+        [$code, $pdf] = hq_http('GET', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($id) . '/export?mimeType=application%2Fpdf', null, ['Authorization: Bearer ' . hq_g_token()], 120);
+        if ($code >= 400 || !str_starts_with($pdf, '%PDF')) out(['error' => $code === 403 ? 'Die Datei ist zu groß für die Vorschau – bitte in Google öffnen.' : 'Google konnte keine Vorschau erzeugen (' . $code . ').'], 502);
+        file_put_contents($cache, $pdf);
+        foreach (glob($dir . '/*.pdf') ?: [] as $old) if (filemtime($old) < time() - 14 * 86400) @unlink($old);
+    }
+    header('Content-Type: application/pdf');
+    header('Content-Length: ' . filesize($cache));
+    header('Content-Disposition: inline; filename="Vorschau.pdf"');
+    header('Cache-Control: private, no-cache');
+    readfile($cache);
+    exit;
+}
+
 /** Vorschaubild, das Google für fast jede Datei erzeugt (PSD, AI, ZIP-Inhalte nicht, aber viele Bild- und Layoutformate) */
 function hq_gw_thumb(string $id): void {
     $f = hq_gw_meta($id, 'id,thumbnailLink,hasThumbnail');
@@ -458,6 +479,7 @@ function hq_gw_api(string $a, string $user): void {
             case 'gw_text': out(hq_gw_text((string)($in['id'] ?? '')));
             case 'gw_text_save': if ($post) out(hq_gw_text_save($in)); break;
             case 'gw_office': hq_gw_office((string)($in['id'] ?? ''));
+            case 'gw_export': hq_gw_export((string)($in['id'] ?? ''));
             case 'gw_thumb': hq_gw_thumb((string)($in['id'] ?? ''));
             case 'gw_raw': hq_gw_raw((string)($in['id'] ?? ''), !empty($in['download']));
             case 'gw_create': if ($post) out(hq_gw_create($in)); break;

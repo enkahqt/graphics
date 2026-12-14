@@ -189,12 +189,27 @@ function Dateien({r}){
       <div className="gw-bar" style=${{borderTop:'1px solid var(--border2)',borderBottom:0}}><span className="xs faint">Dateien in die Liste ziehen zum Hochladen. Google-Dateien öffnen sich direkt hier im HQ.</span></div>
     </div></div>`}
 
+function GoogleFile({f}){const LSK='f18hq-gview';let init='pdf';try{init=localStorage.getItem(LSK)||'pdf'}catch(e){}
+  const [m,setM]=useState(init);const [rev,setRev]=useState(0);const [hint,setHint]=useState(false);
+  const pick=k=>{setM(k);try{localStorage.setItem(LSK,k)}catch(e){}};
+  useEffect(()=>{if(m!=='edit')return;setHint(false);const t=setTimeout(()=>setHint(true),5000);return()=>clearTimeout(t)},[m]);
+  const what=kindOf(f.mime)[1];
+  return html`<div style=${{display:'flex',flexDirection:'column',flex:1,minHeight:0}}>
+    <div style=${{display:'flex',alignItems:'center',gap:10,marginBottom:8,flexWrap:'wrap'}}>
+      <div className="seg">${[['pdf','Ansicht'],['edit','Google-Editor']].map(([k,l])=>html`<button key=${k} type="button" className=${m===k?'on':''} onClick=${()=>pick(k)}>${l}</button>`)}</div>
+      ${m==='pdf'?html`<span className="xs muted">${what} als Ansicht · zum Bearbeiten „In Google öffnen“</span><button className="btn g sm" type="button" onClick=${()=>setRev(rev+1)}>Aktualisieren</button>`
+        :html`<span className="xs muted">Bearbeiten direkt hier – klappt nur, wenn dieser Browser Google-Einbettungen erlaubt</span>`}</div>
+    <div className="gw-viewer">${m==='pdf'?html`<iframe key=${'p'+rev} src=${'api.php?a=gw_export&id='+encodeURIComponent(f.id)+'&r='+rev} title=${f.name}></iframe>`
+      :html`<iframe key="e" src=${embedUrl(f)} title=${f.name} allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}</div>
+    ${m==='edit'&&hint&&html`<div className="xs faint" style=${{marginTop:6}}>Fehler 400, leere Fläche oder Google-Anmeldung? Dann blockiert dieser Browser bzw. die Mac-App eingebettete Google-Seiten. Nimm „Ansicht“ oder „In Google öffnen“.</div>`}
+  </div>`}
+
 function FileCard({f}){const [th,setTh]=useState(true);
   return html`<div className="gw-viewer" style=${{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:14,padding:24,background:'var(--surface)'}}>
     ${th?html`<img src=${'api.php?a=gw_thumb&id='+encodeURIComponent(f.id)} alt="" onError=${()=>setTh(false)} style=${{maxWidth:'min(100%,900px)',maxHeight:'70%',objectFit:'contain',borderRadius:8,boxShadow:'0 1px 3px rgba(0,0,0,.12)'}}/>`:html`<${FIcon} f=${f} s=${56}/>`}
     <div style=${{textAlign:'center'}}><div style=${{fontWeight:600}}>${f.name}</div><div className="xs muted">${[fSize(f.size),f.mime].filter(Boolean).join(' · ')}</div></div>
-    <div style=${{display:'flex',gap:8}}><a className="btn p sm" href=${rawUrl(f)+'&download=1'} download><${I} n="note" s=${15}/>Herunterladen</a>${f.link&&html`<a className="btn sm" href=${f.link} target="_blank" rel="noopener"><${I} n="ext" s=${15}/>In Google öffnen</a>`}</div>
-    ${!th&&html`<div className="xs faint">Für dieses Format gibt es keine Vorschau. Herunterladen öffnet die Datei mit dem passenden Programm.</div>`}
+    <div style=${{display:'flex',gap:8}}>${!kindOf(f.mime)[3]&&html`<a className="btn p sm" href=${rawUrl(f)+'&download=1'} download><${I} n="note" s=${15}/>Herunterladen</a>`}${f.link&&html`<a className="btn sm" href=${f.link} target="_blank" rel="noopener"><${I} n="ext" s=${15}/>In Google öffnen</a>`}</div>
+    ${!th&&!kindOf(f.mime)[3]&&html`<div className="xs faint">Für dieses Format gibt es keine Vorschau. Herunterladen öffnet die Datei mit dem passenden Programm.</div>`}
   </div>`}
 
 function TextFile({f}){const md=isMd(f);
@@ -242,8 +257,8 @@ function Datei({r}){
       <div className="xs faint" style=${{marginTop:6}}>Vorschau als PDF (wird beim ersten Öffnen kurz umgewandelt). Bearbeiten: „In Google öffnen“ oder herunterladen.</div>`}
     ${f&&!isText(f)&&!OFFICE.test(f.mime)&&!RAWOK(f.mime)&&!kindOf(f.mime)[3]&&html`<${FileCard} key=${f.id} f=${f}/>`}
     ${f&&RAWOK(f.mime)&&html`<div className="gw-viewer">${String(f.mime).startsWith('image/')?html`<div style=${{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',overflow:'auto',background:'var(--bg2,#f4f4f5)'}}><img src=${rawUrl(f)} alt=${f.name} style=${{maxWidth:'100%',maxHeight:'100%',objectFit:'contain'}}/></div>`:String(f.mime).startsWith('video/')?html`<video src=${rawUrl(f)} controls style=${{width:'100%',height:'100%',background:'#000'}}></video>`:String(f.mime).startsWith('audio/')?html`<div style=${{padding:40}}><audio src=${rawUrl(f)} controls style=${{width:'100%'}}></audio></div>`:html`<iframe key=${f.id} src=${rawUrl(f)} title=${f.name}></iframe>`}</div>`}
-    ${f&&kindOf(f.mime)[3]&&html`<div className="gw-viewer"><iframe key=${f.id} src=${embedUrl(f)} title=${f.name} allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-      ${hint&&html`<div className="xs faint" style=${{marginTop:6}}>Bleibt die Fläche leer oder erscheint eine Google-Anmeldung? Dann ist dieser Browser nicht bei Google angemeldet oder blockiert eingebettete Google-Seiten (z. B. Safari). Mit „In Google öffnen“ geht es immer.</div>`}`}
+    ${f&&kindOf(f.mime)[3]&&kindOf(f.mime)[0]!=='form'&&html`<${GoogleFile} key=${f.id} f=${f}/>`}
+    ${f&&kindOf(f.mime)[0]==='form'&&html`<${FileCard} key=${f.id} f=${f}/>`}
     ${!f&&!err&&html`<div className="empty">Lädt …</div>`}
   </div>`}
 
