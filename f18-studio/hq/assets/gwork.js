@@ -189,16 +189,16 @@ function Dateien({r}){
       <div className="gw-bar" style=${{borderTop:'1px solid var(--border2)',borderBottom:0}}><span className="xs faint">Dateien in die Liste ziehen zum Hochladen. Google-Dateien öffnen sich direkt hier im HQ.</span></div>
     </div></div>`}
 
-function GoogleFile({f}){const LSK='f18hq-gview';let init='pdf';try{init=localStorage.getItem(LSK)||'pdf'}catch(e){}
+function GoogleFile({f}){const LSK='f18hq-gview';const desk=!!window.__TAURI_INTERNALS__;let init='pdf';try{init=desk?'pdf':(localStorage.getItem(LSK)||'pdf')}catch(e){}
   const [m,setM]=useState(init);const [rev,setRev]=useState(0);const [hint,setHint]=useState(false);
   const pick=k=>{setM(k);try{localStorage.setItem(LSK,k)}catch(e){}};
   useEffect(()=>{if(m!=='edit')return;setHint(false);const t=setTimeout(()=>setHint(true),5000);return()=>clearTimeout(t)},[m]);
   const what=kindOf(f.mime)[1];
   return html`<div style=${{display:'flex',flexDirection:'column',flex:1,minHeight:0}}>
     <div style=${{display:'flex',alignItems:'center',gap:10,marginBottom:8,flexWrap:'wrap'}}>
-      <div className="seg">${[['pdf','Ansicht'],['edit','Google-Editor']].map(([k,l])=>html`<button key=${k} type="button" className=${m===k?'on':''} onClick=${()=>pick(k)}>${l}</button>`)}</div>
+      ${desk?html`<a className="btn p sm" href=${f.link||embedUrl(f)} target="_blank" rel="noopener"><${I} n="ext" s=${15}/>Bearbeiten in Google</a><span className="xs muted">öffnet im Browser · danach hier „Aktualisieren“</span><button className="btn g sm" type="button" onClick=${()=>setRev(rev+1)}>Aktualisieren</button>`:html`<div className="seg">${[['pdf','Ansicht'],['edit','Google-Editor']].map(([k,l])=>html`<button key=${k} type="button" className=${m===k?'on':''} onClick=${()=>pick(k)}>${l}</button>`)}</div>
       ${m==='pdf'?html`<span className="xs muted">${what} als Ansicht · zum Bearbeiten „In Google öffnen“</span><button className="btn g sm" type="button" onClick=${()=>setRev(rev+1)}>Aktualisieren</button>`
-        :html`<span className="xs muted">Bearbeiten direkt hier – klappt nur, wenn dieser Browser Google-Einbettungen erlaubt</span>`}</div>
+        :html`<span className="xs muted">Bearbeiten direkt hier – klappt nur, wenn dieser Browser Google-Einbettungen erlaubt</span>`}`}</div>
     <div className="gw-viewer">${m==='pdf'?html`<iframe key=${'p'+rev} src=${'api.php?a=gw_export&id='+encodeURIComponent(f.id)+'&r='+rev} title=${f.name}></iframe>`
       :html`<iframe key="e" src=${embedUrl(f)} title=${f.name} allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}</div>
     ${m==='edit'&&hint&&html`<div className="xs faint" style=${{marginTop:6}}>Fehler 400, leere Fläche oder Google-Anmeldung? Dann blockiert dieser Browser bzw. die Mac-App eingebettete Google-Seiten. Nimm „Ansicht“ oder „In Google öffnen“.</div>`}
