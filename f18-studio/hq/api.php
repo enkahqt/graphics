@@ -130,7 +130,7 @@ try {
                 $d['archivId'] = hq_archive_put($db, 'angebot', 'angebote', $id, (string)$d['nr'], $d, $pdf, null, $user, $written);
                 $log($d, 'Als gesendet markiert und archiviert');
                 hq_put_tx($db, 'angebote', $id, $d, 'set', $user, true);
-                $res += ['archivId' => $d['archivId'], 'netto' => $d['summen']['netto']];
+                $res += ['nr' => (string)$d['nr'], 'archivId' => $d['archivId'], 'netto' => $d['summen']['netto']];
             }
             if ($a === 'mahnung') {
                 if (($d['status'] ?? '') !== 'gestellt') $fail('Eine Zahlungserinnerung geht nur für offene Rechnungen.');
