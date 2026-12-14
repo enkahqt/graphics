@@ -51,6 +51,12 @@ fn is_hq(u: &url::Url) -> bool {
     u.scheme() == "https" && u.host_str() == Some(HOST)
 }
 
+/// Bau-Nummer der App (aus GitHub Actions), damit das HQ erkennt, welche Version installiert ist
+#[tauri::command]
+fn app_info() -> serde_json::Value {
+    serde_json::json!({ "build": option_env!("GITHUB_RUN_NUMBER").unwrap_or("lokal"), "version": env!("CARGO_PKG_VERSION") })
+}
+
 #[tauri::command]
 fn set_badge(app: AppHandle, count: i64) {
     if let Some(w) = main_window(&app) {
@@ -146,7 +152,7 @@ fn open_google(app: AppHandle, url: String, title: Option<String>, ua: Option<St
             // Messwerte kommen als Fenstertitel „F18DIAG:…“ und gehen ans HQ weiter
             if let Some(data) = t.strip_prefix("F18DIAG:") {
                 if let Some(m) = main_window(&diag) {
-                    let _ = m.eval(&format!("window.HQX_desktop&&window.HQX_desktop('diag',{:?})", data.chars().take(20_000).collect::<String>()));
+                    let _ = m.eval(&format!("window.HQX_desktop&&window.HQX_desktop('diag',{})", serde_json::to_string(&data.chars().take(20_000).collect::<String>()).unwrap_or_default()));
                 }
                 let _ = w.set_title(&name);
             }
@@ -155,6 +161,14 @@ fn open_google(app: AppHandle, url: String, title: Option<String>, ua: Option<St
         .on_navigation(move |u| {
             if u.scheme() == "mailto" || u.scheme() == "tel" {
                 let _ = nav.opener().open_url(u.as_str(), None::<&str>);
+                return false;
+            }
+            // Messwerte aus dem Google-Fenster (unsichtbarer Rahmen auf f18diag.invalid) ans HQ weitergeben – die Adresse wird nie geladen
+            if u.host_str() == Some("f18diag.invalid") {
+                let d: String = u.query_pairs().find(|(k, _)| k == "d").map(|(_, v)| v.into_owned()).unwrap_or_default();
+                if let Some(m) = main_window(&nav) {
+                    let _ = m.eval(&format!("window.HQX_desktop&&window.HQX_desktop('diag',{})", serde_json::to_string(&d.chars().take(20_000).collect::<String>()).unwrap_or_default()));
+                }
                 return false;
             }
             true
@@ -223,7 +237,7 @@ fn main() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![set_badge, set_tray, notify, open_external, open_window, open_google])
+        .invoke_handler(tauri::generate_handler![set_badge, set_tray, notify, open_external, open_window, open_google, app_info])
         .manage(StopItem(Mutex::new(None)))
         .setup(|app| {
             let handle = app.handle().clone();

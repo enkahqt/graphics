@@ -897,6 +897,7 @@ dependencies = [
 name = "f18-hq"
 version = "1.0.0"
 dependencies = [
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-global-shortcut",

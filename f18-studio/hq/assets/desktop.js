@@ -48,6 +48,8 @@ function quick(){U.modal={title:'Neue Aufgabe',fields:[{k:'titel',l:'Was ist zu 
   setTimeout(()=>{const i=document.querySelector('.modal input');if(i)i.focus()},60)}
 // Google-Datei im eigenen App-Fenster; ältere App-Versionen ohne diesen Befehl öffnen den Browser
 window.HQX_openGoogle=(url,title,o)=>{o=o||{};try{return T.invoke('open_google',{url,title:title||null,ua:o.ua||null,script:o.script||null}).catch(()=>inv('open_external',{url}))}catch(e){return inv('open_external',{url})}};
+// Welche App-Version läuft? (einmal pro Start ins Server-Log; ältere Versionen kennen den Befehl nicht)
+setTimeout(()=>{let done=false;try{T.invoke('app_info',{}).then(v=>{done=true;window.HQX_APP=v;X.api('desk_diag',{data:'start '+JSON.stringify(v)}).catch(()=>{})},()=>{X.api('desk_diag',{data:'start alt (ohne app_info)'}).catch(()=>{})})}catch(e){}},3000);
 window.HQX_desktop=(a,d)=>{if(a==='diag'){X.api('desk_diag',{data:String(d||'')}).catch(()=>{});return}if(a==='google-closed'){dispatchEvent(new Event('hq-google-closed'));return}if(a==='quick')quick();else if(a==='stop'){if(window.HQX_stopTimer)window.HQX_stopTimer();else location.hash='zeiten'}};
 
 /* Menüleiste: laufende Stoppuhr */

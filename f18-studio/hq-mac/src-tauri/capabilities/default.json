@@ -11,6 +11,7 @@
     "allow-open-external",
     "allow-open-window",
     "allow-open-google",
+    "allow-app-info",
     "core:window:allow-start-dragging"
   ]
 }
