@@ -13,9 +13,9 @@ const css=document.createElement('style');css.textContent=`
 .fgpt input.t{font-weight:600;font-size:15px;border:0;background:none;padding:2px 0;width:100%;color:var(--text)}.fgpt input.t:focus{outline:none;box-shadow:inset 0 -1.5px 0 var(--text)}
 .fgpt .f{display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px 10px;align-items:center;grid-column:1/-1;font-size:13px;color:var(--text3)}
 .fgpt .f input,.fgpt .f textarea{height:30px;font-size:13px}.fgpt .f textarea{height:auto;min-height:56px}
-.fgpt .fgside{display:flex;gap:2px;align-items:flex-start}.fgpt .fb{grid-column:1/-1;border-left:2px solid var(--text);padding:4px 10px;font-size:13px;color:var(--text2);white-space:pre-wrap}
+.fgpt .fgside{display:flex;gap:2px;align-items:flex-start}.fgpt .fb{grid-column:1/-1;border-left:2px solid var(--s-amber,#B86E00);padding:4px 10px;font-size:13px;color:var(--text2);white-space:pre-wrap}
 .fgpt img{max-height:90px;max-width:160px;border-radius:6px;border:1px solid var(--border);grid-column:1/-1}
-.fgst{display:inline-flex;height:22px;align-items:center;padding:0 9px;border-radius:999px;font-size:12px;background:var(--hover);color:var(--text2);white-space:nowrap}.fgst.ok{background:var(--text);color:var(--bg)}.fgst.ae{box-shadow:inset 0 0 0 1.5px var(--text);background:none;color:var(--text)}
+.fgst{display:inline-flex;height:22px;align-items:center;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--hover);color:var(--text2);white-space:nowrap}.fgst.wait{background:var(--s-blue,#3B6FD4);color:#fff}.fgst.ok{background:var(--s-green,#2E8B57);color:#fff}.fgst.ae{background:var(--s-amber,#B86E00);color:#fff}.fgst.zu{background:var(--s-dark,#52525B);color:#fff}
 .fglink{display:flex;gap:6px;padding:4px 16px 14px}.fglink input{flex:1;font-size:12.5px;color:var(--text2)}
 .fgrow{display:grid;grid-template-columns:minmax(0,1fr) 160px 130px 90px;gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--border2);cursor:pointer}.fgrow:first-child{border-top:0}.fgrow:hover{background:var(--hover2)}
 .fgdot{width:7px;height:7px;border-radius:50%;background:var(--text);display:inline-block;margin-right:7px;vertical-align:middle}
@@ -25,7 +25,7 @@ const css=document.createElement('style');css.textContent=`
 `;document.head.appendChild(css);
 
 const ST={entwurf:'Entwurf',offen:'Wartet auf Club',aenderungen:'Änderungen gewünscht',freigegeben:'Freigegeben',geschlossen:'Abgeschlossen'};
-const stCls=s=>s==='freigegeben'?'fgst ok':s==='aenderungen'?'fgst ae':'fgst';
+const stCls=s=>s==='freigegeben'?'fgst ok':s==='aenderungen'?'fgst ae':s==='offen'?'fgst wait':s==='geschlossen'?'fgst zu':'fgst';
 const PST={offen:'Offen',ok:'Freigegeben',aenderung:'Änderung gewünscht'};
 const list=()=>[...(S.freigaben||new Map()).entries()].map(([id,x])=>({id,...x}));
 const tok=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');

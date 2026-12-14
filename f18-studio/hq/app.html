@@ -510,6 +510,10 @@ h1{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
 .seg{background:var(--hover);border-radius:9px;padding:3px}
 .seg button{border-radius:7px}.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .chipf{border-radius:999px}.chipf.on{background:var(--sel);border-color:var(--border-h);color:var(--text)}
+/* Statusfarben: gedämpft, mit fester Bedeutung. Grau = offen, Blau = läuft, Violett = Termin, Bernstein = wartet, Grün = erledigt, Rot = Verzug */
+:root{--s-soft:#ECECEF;--s-softx:#52525B;--s-grey:#A1A1AA;--s-dark:#52525B;--s-blue:#3B6FD4;--s-violet:#7C5CC4;--s-amber:#B86E00;--s-green:#2E8B57;--s-red:#D14343;--s-teal:#0F8282}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s-soft:#2A2A2F;--s-softx:#C4C4CA;--s-grey:#62626B;--s-dark:#4A4A52;--s-blue:#4A7BDB;--s-violet:#8768CF;--s-amber:#B8790F;--s-green:#2F8F5B;--s-red:#CC4B4B;--s-teal:#178686}}
+:root[data-theme="dark"]{--s-soft:#2A2A2F;--s-softx:#C4C4CA;--s-grey:#62626B;--s-dark:#4A4A52;--s-blue:#4A7BDB;--s-violet:#8768CF;--s-amber:#B8790F;--s-green:#2F8F5B;--s-red:#CC4B4B;--s-teal:#178686}
 .pill,.phchip,.tl,.rtag{border-radius:999px}
 .scell{border-radius:6px;margin:3px;min-height:31px;width:calc(100% - 6px);height:calc(100% - 6px)}
 .chk{border-radius:5px}.chk.on,.chk:hover{border-color:var(--text)}.chk.on{background:var(--text)}.chk:hover svg{stroke:var(--text)}.chk.on svg{stroke:var(--paper)}
@@ -519,7 +523,7 @@ h1{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
 .dcell.today{color:var(--text)}
 .next .btn.w{background:var(--paper);color:var(--ink);border-color:var(--paper)}
 .next{background:var(--ink)}
-.av,.bigav,.pico,.ic{filter:grayscale(1)}
+.av,.bigav,.pico{filter:grayscale(1)}
 .save i{background:#A1A1AA}.save.busy i{background:#71717A}.save.off i{background:var(--red)}
 
 /* Rahmen */
@@ -666,11 +670,11 @@ const AVC=['#52525B','#3F3F46','#636369','#71717A','#52525B','#18181B','#71717A'
 const hashC=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return AVC[Math.abs(h)%AVC.length]};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
 
-const PH=[{k:'offen',l:'Offen',c:'var(--st-grey)',p:0},{k:'kontaktiert',l:'Kontaktiert',c:'#52525B',p:.1},{k:'termin',l:'Termin',c:'#3F3F46',p:.3},{k:'angebot',l:'Angebot',c:'#5A5A60',p:.6},{k:'auftrag',l:'Auftrag',c:'#18181B',p:1},{k:'verloren',l:'Kein Interesse',c:'#52525B',p:0}];
+const PH=[{k:'offen',l:'Offen',c:'var(--s-soft)',tc:'var(--s-softx)',p:0},{k:'kontaktiert',l:'Kontaktiert',c:'var(--s-blue)',p:.1},{k:'termin',l:'Termin',c:'var(--s-violet)',p:.3},{k:'angebot',l:'Angebot',c:'var(--s-amber)',p:.6},{k:'auftrag',l:'Auftrag',c:'var(--s-green)',p:1},{k:'verloren',l:'Kein Interesse',c:'var(--s-dark)',p:0}];
 const phO=k=>PH.find(p=>p.k===(k||'offen'))||PH[0];
-const TS=[{k:'offen',l:'Offen',c:'var(--st-grey)'},{k:'arbeit',l:'In Arbeit',c:'#5A5A60'},{k:'wartet',l:'Wartet',c:'#52525B'},{k:'erledigt',l:'Erledigt',c:'#18181B'}];
-const PRIO=[{k:'A',l:'A · hoch',c:'#18181B'},{k:'B',l:'B · mittel',c:'#52525B'},{k:'C',l:'C · niedrig',c:'#A1A1AA'},{k:'',l:'–',c:'var(--st-empty)',tc:'var(--text2)'}];
-const PST=[{k:'Im Plan',l:'Im Plan',c:'#18181B'},{k:'Entwurf',l:'Entwurf',c:'#A1A1AA'},{k:'Gefährdet',l:'Gefährdet',c:'#5A5A60'},{k:'Verzug',l:'Verzug',c:'#52525B'},{k:'Läuft',l:'Läuft',c:'#52525B'},{k:'Abgeschlossen',l:'Abgeschlossen',c:'#18181B'}];
+const TS=[{k:'offen',l:'Offen',c:'var(--s-soft)',tc:'var(--s-softx)'},{k:'arbeit',l:'In Arbeit',c:'var(--s-blue)'},{k:'wartet',l:'Wartet',c:'var(--s-amber)'},{k:'erledigt',l:'Erledigt',c:'var(--s-green)'}];
+const PRIO=[{k:'A',l:'A · hoch',c:'var(--s-red)'},{k:'B',l:'B · mittel',c:'var(--s-amber)'},{k:'C',l:'C · niedrig',c:'var(--s-grey)'},{k:'',l:'–',c:'var(--st-empty)',tc:'var(--text2)'}];
+const PST=[{k:'Im Plan',l:'Im Plan',c:'var(--s-green)'},{k:'Entwurf',l:'Entwurf',c:'var(--s-soft)',tc:'var(--s-softx)'},{k:'Gefährdet',l:'Gefährdet',c:'var(--s-amber)'},{k:'Verzug',l:'Verzug',c:'var(--s-red)'},{k:'Läuft',l:'Läuft',c:'var(--s-blue)'},{k:'Abgeschlossen',l:'Abgeschlossen',c:'var(--s-dark)'}];
 const initialsOf=n=>String(n||'?').trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
 let USERS=Array.isArray(window.HQ_USERS)&&window.HQ_USERS.length?window.HQ_USERS:[{id:'nico',name:'Nico Koch',color:'#18181B',active:true,role:'admin'}];
 const PEOPLE={};
@@ -680,7 +684,7 @@ const ME=(window.HQ_USER&&PEOPLE[window.HQ_USER])?window.HQ_USER:USERS[0].id;let
 const IS_ADMIN=(window.HQ_ROLE||PEOPLE[ME].role)==='admin';
 const personItems=()=>[...USERS.filter(u=>u.active!==false).map(u=>({v:u.id,l:u.name,av:u.id})),{v:'',l:'Niemand',av:'x'}];
 async function api(action,body){const r=await fetch('api.php?a='+action,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json','X-HQ-Token':window.HQ_TOKEN||''}:{},body:body?JSON.stringify(body):undefined});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error&&j.error.length>20?j.error:'Das hat nicht geklappt'+(j.error?' ('+j.error+')':'')+'.');if(j.users){setUsers(j.users);notify()}return j}
-const ATYP={notiz:{l:'Notiz',c:'#A1A1AA',i:'note'},anruf:{l:'Anruf',c:'#52525B',i:'phone'},mail:{l:'E-Mail',c:'#636369',i:'mail'},post:{l:'Post',c:'#71717A',i:'send'},termin:{l:'Termin',c:'#3F3F46',i:'cal'},status:{l:'Status',c:'#71717A',i:'flag'},freigabe:{l:'Freigabe',c:'#18181B',i:'check'}};
+const ATYP={notiz:{l:'Notiz',c:'var(--s-grey)',i:'note'},anruf:{l:'Anruf',c:'var(--s-green)',i:'phone'},mail:{l:'E-Mail',c:'var(--s-blue)',i:'mail'},post:{l:'Post',c:'var(--s-amber)',i:'send'},termin:{l:'Termin',c:'var(--s-violet)',i:'cal'},status:{l:'Status',c:'var(--s-dark)',i:'flag'},freigabe:{l:'Freigabe',c:'var(--s-teal)',i:'check'}};
 const PROJC=['#27272A','#52525B','#71717A','#3F3F46','#52525B','#636369'];
 const PAKETE=['A · Club (6.900 €)','B · Club + Saison (7.900 €)','Pflege (149 €/Monat)','Pflege Plus (299 €/Monat)','Individuell'];
 const DEFG=[{id:'g1',name:'Zu erledigen',farbe:'#52525B'},{id:'g2',name:'Später',farbe:'#3F3F46'}];
@@ -786,7 +790,7 @@ function useTrap(ref){useEffect(()=>{const el=ref.current;if(!el)return;const pr
   el.addEventListener('keydown',k);return()=>{el.removeEventListener('keydown',k);if(prev&&prev.focus&&document.contains(prev))prev.focus()}},[])}
 const telHref=n=>'tel:'+String(n||'').replace(/[^0-9+]/g,'');
 function PhaseChip({c}){const [a,open,close]=usePop();const o=phO(c.phase);
-  return html`<button type="button" className="phchip" style=${{background:o.c}} onClick=${open} aria-label="Phase ändern">${o.l}<${I} n="chev" s=${12}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${c.phase||'offen'} onPick=${v=>v==='angebot'&&!c.wert?editDeal(c.id):setPhase(c.id,v)} items=${PH.map(p=>({v:p.k,l:p.l,dot:p.c}))}/>`}`}
+  return html`<button type="button" className="phchip" style=${{background:o.c,color:o.tc||'#fff'}} onClick=${open} aria-label="Phase ändern">${o.l}<${I} n="chev" s=${12}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${c.phase||'offen'} onPick=${v=>v==='angebot'&&!c.wert?editDeal(c.id):setPhase(c.id,v)} items=${PH.map(p=>({v:p.k,l:p.l,dot:p.c}))}/>`}`}
 function Pop({anchor,onClose,children}){
   const ref=useRef();const [pos,setPos]=useState({top:anchor.bottom+4,left:anchor.left,visibility:'hidden'});
   useLayoutEffect(()=>{const r=ref.current.getBoundingClientRect();let top=anchor.bottom+4,left=anchor.left+(anchor.width>r.width?(anchor.width-r.width)/2:0);if(left+r.width>innerWidth-8)left=Math.max(8,innerWidth-8-r.width);if(top+r.height>innerHeight-8)top=Math.max(8,anchor.top-4-r.height);setPos({top,left})},[]);
@@ -799,7 +803,7 @@ const usePop=()=>{const [a,setA]=useState(null);return [a,e=>{e.stopPropagation(
 function StatusCell({opts,value,onChange,label}){
   const [a,open,close]=usePop();const o=opts.find(x=>x.k===(value??''))||opts[0];
   return html`<button type="button" className="scell" style=${{background:o.c,color:o.tc||'#fff'}} onClick=${open} aria-label=${label||'Status'}>${o.l}</button>
-   ${a&&html`<${Pop} anchor=${a} onClose=${close}><div className="sgrid">${opts.map(x=>html`<button type="button" key=${x.k} className=${'sopt'+(x.k===o.k?' on':'')} style=${{background:x.c}} onClick=${()=>{close();onChange(x.k)}}>${x.l}</button>`)}</div><//>`}`;
+   ${a&&html`<${Pop} anchor=${a} onClose=${close}><div className="sgrid">${opts.map(x=>html`<button type="button" key=${x.k} className=${'sopt'+(x.k===o.k?' on':'')} style=${{background:x.c,color:x.tc||'#fff'}} onClick=${()=>{close();onChange(x.k)}}>${x.l}</button>`)}</div><//>`}`;
 }
 function Choice({anchor,onClose,items,value,onPick,search,placeholder}){
   const [q,setQ]=useState('');const ql=q.toLowerCase();const list=items.filter(i=>!ql||i.l.toLowerCase().includes(ql)).slice(0,80);
@@ -1068,11 +1072,11 @@ function Aufgaben(){
   </div>`;
 }
 function TaskStatusChip({t}){const [a,open,close]=usePop();const o=TS.find(x=>x.k===tStat(t))||TS[0];
-  return html`<button type="button" className="phchip" style=${{background:o.c}} onClick=${open} aria-label="Status ändern">${o.l}<${I} n="chev" s=${12}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${o.k} onPick=${v=>setTStat(t.id,v)} items=${TS.map(x=>({v:x.k,l:x.l,dot:x.c}))}/>`}`}
+  return html`<button type="button" className="phchip" style=${{background:o.c,color:o.tc||'#fff'}} onClick=${open} aria-label="Status ändern">${o.l}<${I} n="chev" s=${12}/></button>${a&&html`<${Choice} anchor=${a} onClose=${close} value=${o.k} onPick=${v=>setTStat(t.id,v)} items=${TS.map(x=>({v:x.k,l:x.l,dot:x.c}))}/>`}`}
 function Kanban({items,addCtx}){const [over,setOver]=useState(null);const drag=useRef(null);
   return html`<div className="kb">${TS.map(s=>{const xs=items.filter(t=>tStat(t)===s.k);
     return html`<div key=${s.k} className=${'kcol'+(over===s.k?' over':'')} onDragOver=${e=>{if(drag.current){e.preventDefault();setOver(s.k)}}} onDragLeave=${()=>setOver(null)} onDrop=${e=>{e.preventDefault();setOver(null);if(drag.current)setTStat(drag.current,s.k);drag.current=null}}>
-      <div className="kh" style=${{background:s.c}}>${s.l}<span className="n">${xs.length}</span></div>
+      <div className="kh" style=${{background:s.c,color:s.tc||'#fff'}}>${s.l}<span className="n">${xs.length}</span></div>
       <div className="kbd">${xs.map(t=>{const c=t.clubId&&S.clubs.get(t.clubId);return html`<div key=${t.id} tabIndex="0" className="kc" draggable="true" onDragStart=${e=>{drag.current=t.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',t.id)}catch(_){}}} onDragEnd=${()=>{drag.current=null;setOver(null)}} onClick=${()=>openPane('task',t.id)}>
         <div style=${{fontWeight:500}}>${t.titel||'Ohne Titel'}</div><div className="m"><span onClick=${e=>e.stopPropagation()} style=${{display:'inline-flex'}}><${TaskStatusChip} t=${t}/></span><${Av} who=${t.zustaendig||''} size=${22}/>${t.faellig&&html`<span className="xs" style=${{color:t.faellig<today()&&s.k!=='erledigt'?'var(--red)':'var(--text2)'}}>${fRel(t.faellig)}</span>`}${c&&html`<span className="rtag">${short(c.name)}</span>`}</div></div>`})}
         <button type="button" className="more" onClick=${()=>newTask({...addCtx,status:s.k,erledigt:s.k==='erledigt'})}>+ Aufgabe</button></div></div>`})}</div>`}
@@ -1456,10 +1460,10 @@ const eur2=n=>(Number(n)||0).toLocaleString('de-DE',{minimumFractionDigits:2,max
 const sumNet=d=>Math.round((d.positionen||[]).reduce((s,p)=>s+(Number(p.menge)||0)*(Number(p.preis)||0),0)*100)/100;
 const taxOf=d=>firma().kleinunternehmer?0:Math.round(sumNet(d)*(d.mwst??19))/100;
 const gross=d=>Math.round((sumNet(d)+taxOf(d))*100)/100;
-const AST=[{k:'entwurf',l:'Entwurf',c:'#A1A1AA'},{k:'gesendet',l:'Gesendet',c:'#52525B'},{k:'angenommen',l:'Angenommen',c:'#18181B'},{k:'abgelehnt',l:'Abgelehnt',c:'#52525B'}];
-const RST=[{k:'entwurf',l:'Entwurf',c:'#A1A1AA'},{k:'gestellt',l:'Offen',c:'#52525B'},{k:'bezahlt',l:'Bezahlt',c:'#18181B'},{k:'storniert',l:'Storniert',c:'#9AA1A8'},{k:'storno',l:'Stornorechnung',c:'#3F3F46'}];
-const aStat=a=>a.status==='gesendet'&&a.gueltigBis&&a.gueltigBis<today()?{k:'abgelaufen',l:'Abgelaufen',c:'#5A5A60'}:(AST.find(x=>x.k===(a.status||'entwurf'))||AST[0]);
-const rStat=r=>r.status==='gestellt'&&r.faellig&&r.faellig<today()?{k:'ueberfaellig',l:'Überfällig',c:'#52525B'}:(RST.find(x=>x.k===(r.status||'entwurf'))||RST[0]);
+const AST=[{k:'entwurf',l:'Entwurf',c:'var(--s-soft)',tc:'var(--s-softx)'},{k:'gesendet',l:'Gesendet',c:'var(--s-blue)'},{k:'angenommen',l:'Angenommen',c:'var(--s-green)'},{k:'abgelehnt',l:'Abgelehnt',c:'var(--s-red)'}];
+const RST=[{k:'entwurf',l:'Entwurf',c:'var(--s-soft)',tc:'var(--s-softx)'},{k:'gestellt',l:'Offen',c:'var(--s-blue)'},{k:'bezahlt',l:'Bezahlt',c:'var(--s-green)'},{k:'storniert',l:'Storniert',c:'var(--s-grey)'},{k:'storno',l:'Stornorechnung',c:'var(--s-dark)'}];
+const aStat=a=>a.status==='gesendet'&&a.gueltigBis&&a.gueltigBis<today()?{k:'abgelaufen',l:'Abgelaufen',c:'var(--s-amber)'}:(AST.find(x=>x.k===(a.status||'entwurf'))||AST[0]);
+const rStat=r=>r.status==='gestellt'&&r.faellig&&r.faellig<today()?{k:'ueberfaellig',l:'Überfällig',c:'var(--s-red)'}:(RST.find(x=>x.k===(r.status||'entwurf'))||RST[0]);
 const VORLAGEN=[{titel:'Paket A · Club',text:'Neuer Auftritt mit allen Seiten wie im Entwurf, dazu ein halber Shooting-Tag',menge:1,einheit:'pauschal',preis:6900},{titel:'Paket B · Club + Saison',text:'Neuer Auftritt mit allen Seiten, ganzer Shooting-Tag und Luftbilder per Drohne',menge:1,einheit:'pauschal',preis:7900},{titel:'Pflege',text:'F18 Cockpit, Hosting, Sicherheit und Änderungen',menge:1,einheit:'Monat',preis:149},{titel:'Pflege Plus',text:'Wie Pflege, dazu 4 Grafiken pro Monat und Jahresgespräch',menge:1,einheit:'Monat',preis:299},{titel:'Zusatzwunsch',text:'',menge:1,einheit:'Std.',preis:95},{titel:'Freie Position',text:'',menge:1,einheit:'Stk.',preis:0}];
 const angebote=()=>[...S.angebote.entries()].map(([id,d])=>({id,...d}));
 const rechnungen=()=>[...S.rechnungen.entries()].map(([id,d])=>({id,...d}));
@@ -1482,7 +1486,7 @@ function editAbo(id,ctx={}){const a=id?S.abos.get(id):{titel:'Pflege',betrag:149
   U.modal={title:id?'Abo bearbeiten':'Neues Abo',fields:[{k:'clubId',l:'Club',type:'select',v:a.clubId||'',options:[['','– bitte wählen –'],...clubItems().map(c=>[c.v,c.l])]},{k:'titel',l:'Leistung',type:'select',v:a.titel,options:[['Pflege','Pflege (149 €)'],['Pflege Plus','Pflege Plus (299 €)'],['Hosting','Hosting'],['Sonstiges','Sonstiges']]},{k:'betrag',l:'Betrag pro Monat (netto, €)',type:'number',v:a.betrag},{k:'intervall',l:'Abrechnung',type:'select',v:a.intervall||'monat',options:Object.entries(IV).map(([k,x])=>[k,x.l])},{k:'start',l:'Beginn',type:'date',v:a.start},{k:'naechste',l:'Nächste Abrechnung ab',type:'date',v:a.naechste||a.start},{k:'status',l:'Status',type:'select',v:a.status||'aktiv',options:[['aktiv','Aktiv'],['pausiert','Pausiert'],['beendet','Beendet']]}],
     danger:id?'Löschen':null,onDanger:()=>{const d={...a};del('abos',id);toast('Abo gelöscht',{l:'Rückgängig',f:()=>put('abos',id,d)})},
     onOk:o=>{if(!o.clubId){toast('Bitte einen Club wählen.');return}if(!id&&o.titel==='Pflege Plus'&&Number(o.betrag)===149)o.betrag=299;const d={...o,betrag:Number(o.betrag)||0,naechste:o.naechste||o.start};if(id)upd('abos',id,d);else put('abos','ab-'+uid(),{...d,angelegt:new Date().toISOString()});toast('Abo gespeichert')}};notify()}
-const DocPill=({s})=>html`<span className="pill" style=${{background:s.c}}>${s.l}</span>`;
+const DocPill=({s})=>html`<span className="pill" style=${{background:s.c,color:s.tc||'#fff'}}>${s.l}</span>`;
 function DocRow({d,typ}){const s=typ==='a'?aStat(d):rStat(d);
   return html`<div tabIndex="0" className="mrow" style=${{alignItems:'center'}} onClick=${()=>go('#'+(typ==='a'?'angebot':'rechnung')+'-'+d.id)}>
     <span className="cav" style=${{background:typ==='a'?'#52525B':'#18181B'}}><${I} n=${typ==='a'?'note':'euro'} s=${16}/></span>
@@ -1894,8 +1898,8 @@ boot();
 <script src="assets/gwork.js?v=4"></script>
 <script src="assets/docs.js?v=4"></script>
 <script src="assets/zeit.js?v=2"></script>
-<script src="assets/shooting.js?v=1"></script>
-<script src="assets/freigabe.js?v=1"></script>
+<script src="assets/shooting.js?v=2"></script>
+<script src="assets/freigabe.js?v=2"></script>
 <script src="assets/vorlagen.js?v=1"></script>
 <script src="assets/desktop.js?v=1"></script>
 

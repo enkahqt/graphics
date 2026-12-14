@@ -18,7 +18,7 @@ const css=document.createElement('style');css.textContent=`
 .chkl .add{display:flex;gap:6px;padding:6px 8px}.chkl .add input{flex:1}
 .shrow{display:grid;grid-template-columns:72px minmax(0,1fr) 120px 110px;gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--border2);cursor:pointer}.shrow:hover{background:var(--hover2)}.shrow:first-child{border-top:0}
 .shdate{font-weight:650;font-variant-numeric:tabular-nums}.shdate small{display:block;font-weight:500;color:var(--text3);font-size:11.5px}
-.shst{display:inline-flex;height:22px;align-items:center;padding:0 9px;border-radius:999px;font-size:12px;background:var(--hover);color:var(--text2)}.shst.ok{background:var(--text);color:var(--bg)}
+.shst{display:inline-flex;height:22px;align-items:center;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--s-blue,#3B6FD4);color:#fff}.shst.ok{background:var(--s-green,#2E8B57)}.shst.done{background:var(--s-dark,#52525B)}.shst.off{background:var(--hover);color:var(--text3);font-weight:500}
 @media (max-width:1000px){.shgrid{grid-template-columns:minmax(0,1fr)}}
 @container sp (max-width:900px){.shgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:860px){.shp .chead{flex-wrap:wrap}.shp .chead .seg{order:3;width:100%;overflow-x:auto}.shp .chead .bigav{width:44px;height:44px}.shsun{grid-template-columns:1fr 1fr}.shrow{grid-template-columns:64px minmax(0,1fr) 90px}.shrow .hm{display:none}}
@@ -99,7 +99,7 @@ function Shootings(){useStore();const t0=today();const all=list().sort((a,b)=>St
   const up=all.filter(x=>(x.datum||'9')>=t0&&x.status!=='abgesagt'&&x.status!=='erledigt');const past=all.filter(x=>!up.includes(x)).reverse();
   const Row=({x})=>{const c=x.clubId&&S.clubs.get(x.clubId);const done=[...(x.motive||[]),...(x.drohne||[]),...(x.kit||[])];return html`<div className="shrow" tabIndex="0" role="link" onClick=${()=>go('#shooting-'+x.id)} onKeyDown=${e=>{if(e.key==='Enter')go('#shooting-'+x.id)}}>
     <div className="shdate">${x.datum?fD(x.datum):'–'}<small>${x.datum?inD(x.datum):''}</small></div><div style=${{minWidth:0}}><div style=${{fontWeight:550}}>${c?c.name:'Ohne Club'}</div><div className="xs faint">${x.treffpunkt||''}${x.zeit?' · '+x.zeit+' Uhr':''}</div></div>
-    <span className="xs faint hm">${done.length?'Vorbereitet '+done.filter(y=>y.ok).length+'/'+done.length:''}</span><span><span className=${'shst'+(x.status==='bestaetigt'?' ok':'')}>${(ST.find(s=>s[0]===(x.status||'geplant'))||ST[0])[1]}</span></span></div>`};
+    <span className="xs faint hm">${done.length?'Vorbereitet '+done.filter(y=>y.ok).length+'/'+done.length:''}</span><span><span className=${'shst'+(x.status==='bestaetigt'?' ok':x.status==='erledigt'?' done':x.status==='abgesagt'?' off':'')}>${(ST.find(s=>s[0]===(x.status||'geplant'))||ST[0])[1]}</span></span></div>`};
   return html`<div style=${{maxWidth:1000}}>
     <div className="ph"><div><h1>Shootings</h1><div className="muted sm" style=${{marginTop:2}}>${up.length} geplant</div></div><div className="r"><button className="btn p" type="button" onClick=${()=>pickClub(newShooting)}><${I} n="plus" s=${16}/>Neues Shooting</button></div></div>
     <div className="card">${up.length?up.map(x=>html`<${Row} key=${x.id} x=${x}/>`):html`<div className="empty">Kein Shooting geplant.</div>`}</div>
