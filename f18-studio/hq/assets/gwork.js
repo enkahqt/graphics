@@ -114,7 +114,11 @@ const KIND={'application/vnd.google-apps.document':['doc','Dokument','#4285F4','
   'application/vnd.google-apps.presentation':['slide','Präsentation','#F4B400','presentation'],'application/vnd.google-apps.form':['form','Formular','#7248B9','forms'],
   'application/vnd.google-apps.drawing':['draw','Zeichnung','#DB4437','drawings'],'application/vnd.google-apps.folder':['folder','Ordner','#8B9592',''],'application/pdf':['pdf','PDF','#D93025','']};
 const kindOf=m=>KIND[m]||(String(m).startsWith('image/')?['img','Bild','#A25DDC','']:String(m).startsWith('video/')?['vid','Video','#E2445C','']:['file','Datei','#6B747C','']);
-const RAWOK=m=>/^(application\/pdf|image\/(png|jpeg|gif|webp|heic|avif)|video\/(mp4|quicktime|webm)|audio\/(mpeg|mp4|wav|x-wav|aac))$/.test(String(m));
+const RAWOK=m=>/^(application\/pdf|image\/(png|jpeg|gif|webp|heic|avif|svg\+xml|bmp)|video\/(mp4|quicktime|webm)|audio\/(mpeg|mp4|wav|x-wav|aac|ogg))$/.test(String(m));
+const OFFICE=/^application\/(vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation)|msword|vnd\.ms-excel|vnd\.ms-powerpoint|vnd\.oasis\.opendocument\.(text|spreadsheet|presentation)|rtf)$|^text\/rtf$/;
+const TEXTEXT=/\.(md|markdown|mdx|txt|text|csv|tsv|json|jsonl|ya?ml|xml|html?|css|scss|js|mjs|cjs|ts|tsx|jsx|php|py|rb|sh|bash|zsh|ini|conf|cfg|log|env|sql|toml|vtt|srt|tex|bib|gitignore|htaccess)$/i;
+const isText=f=>!OFFICE.test(f.mime)&&!String(f.mime).startsWith('application/vnd.google-apps.')&&(String(f.mime).startsWith('text/')||/^application\/(json|xml|javascript|x-javascript|x-yaml|yaml|x-sh|sql|x-httpd-php|toml|ld\+json)$/.test(f.mime)||TEXTEXT.test(f.name||''));
+const isMd=f=>/\.(md|markdown|mdx)$/i.test(f.name||'')||f.mime==='text/markdown'||f.mime==='text/x-markdown';
 const rawUrl=f=>'api.php?a=gw_raw&id='+encodeURIComponent(f.id);
 const embedUrl=f=>{const k=kindOf(f.mime);return k[3]?'https://docs.google.com/'+k[3]+'/d/'+encodeURIComponent(f.id)+'/edit':'https://drive.google.com/file/d/'+encodeURIComponent(f.id)+'/preview'};
 const NEWT=[['doc','Google Dokument','Unbenanntes Dokument'],['sheet','Google Tabelle','Unbenannte Tabelle'],['slide','Google Präsentation','Unbenannte Präsentation'],['form','Google Formular','Unbenanntes Formular'],['folder','Ordner','Neuer Ordner']];
@@ -185,6 +189,41 @@ function Dateien({r}){
       <div className="gw-bar" style=${{borderTop:'1px solid var(--border2)',borderBottom:0}}><span className="xs faint">Dateien in die Liste ziehen zum Hochladen. Google-Dateien öffnen sich direkt hier im HQ.</span></div>
     </div></div>`}
 
+function FileCard({f}){const [th,setTh]=useState(true);
+  return html`<div className="gw-viewer" style=${{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:14,padding:24,background:'var(--surface)'}}>
+    ${th?html`<img src=${'api.php?a=gw_thumb&id='+encodeURIComponent(f.id)} alt="" onError=${()=>setTh(false)} style=${{maxWidth:'min(100%,900px)',maxHeight:'70%',objectFit:'contain',borderRadius:8,boxShadow:'0 1px 3px rgba(0,0,0,.12)'}}/>`:html`<${FIcon} f=${f} s=${56}/>`}
+    <div style=${{textAlign:'center'}}><div style=${{fontWeight:600}}>${f.name}</div><div className="xs muted">${[fSize(f.size),f.mime].filter(Boolean).join(' · ')}</div></div>
+    <div style=${{display:'flex',gap:8}}><a className="btn p sm" href=${rawUrl(f)+'&download=1'} download><${I} n="note" s=${15}/>Herunterladen</a>${f.link&&html`<a className="btn sm" href=${f.link} target="_blank" rel="noopener"><${I} n="ext" s=${15}/>In Google öffnen</a>`}</div>
+    ${!th&&html`<div className="xs faint">Für dieses Format gibt es keine Vorschau. Herunterladen öffnet die Datei mit dem passenden Programm.</div>`}
+  </div>`}
+
+function TextFile({f}){const md=isMd(f);
+  const [doc,setDoc]=useState(null);const [err,setErr]=useState('');const [mode,setMode]=useState(md?'rich':'raw');const [st,setSt]=useState('');const [konf,setKonf]=useState(false);
+  const txt=useRef('');const base=useRef('');const t=useRef(null);const host=useRef(null);const edRef=useRef(null);const busy=useRef(false);const again=useRef(false);const dirty=useRef(false);const meta=useRef({});
+  const load=()=>{setErr('');setDoc(null);gget('gw_text',{id:f.id}).then(d=>{txt.current=d.content;base.current=d.modified;meta.current=d;dirty.current=false;setDoc(d);setKonf(false);setSt('')},e=>setErr(e.message))};
+  useEffect(load,[f.id]);
+  const save=async(force)=>{clearTimeout(t.current);if(busy.current){again.current=true;return}busy.current=true;setSt('Speichert …');dirty.current=false;
+    try{const r=await gpost('gw_text_save',{id:f.id,content:txt.current,base:base.current,force:force?1:0,bom:meta.current.bom?1:0,enc:meta.current.enc});base.current=r.modified||base.current;setSt('Gespeichert');setKonf(false)}
+    catch(e){if(/inzwischen/.test(e.message)){setKonf(true);setSt('Nicht gespeichert')}else{setSt('Fehler beim Speichern');showErr(e)}dirty.current=true}
+    busy.current=false;if(again.current){again.current=false;save()}};
+  const changed=v=>{txt.current=v;dirty.current=true;setSt('Ungespeichert');clearTimeout(t.current);t.current=setTimeout(()=>save(),1200)};
+  useEffect(()=>()=>{if(dirty.current)save()},[]);
+  useEffect(()=>{if(!doc||mode!=='rich'||!host.current||!window.HQX_mdEditor)return;let ed=null,dead=false;
+    window.HQX_mdEditor(host.current,txt.current,changed).then(e=>{if(dead){e.destroy();return}ed=e;edRef.current=e},e=>setErr(e.message));
+    return()=>{dead=true;ed&&ed.destroy();edRef.current=null}},[doc,mode]);
+  useEffect(()=>{const k=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();save()}};addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[doc]);
+  if(err)return html`<div className="empty">${err}</div>`;
+  if(!doc)return html`<div className="empty">Lädt …</div>`;
+  return html`<div style=${{display:'flex',flexDirection:'column',flex:1,minHeight:0}}>
+    <div style=${{display:'flex',alignItems:'center',gap:10,marginBottom:8}}>
+      ${md&&html`<div className="seg">${[['rich','Editor'],['raw','Markdown']].map(([k,l])=>html`<button key=${k} type="button" className=${mode===k?'on':''} onClick=${()=>setMode(k)}>${l}</button>`)}</div>`}
+      <span className="xs muted">${st||'Änderungen werden automatisch in Drive gespeichert'}</span></div>
+    ${konf&&html`<div className="doc-note" style=${{display:'flex',alignItems:'center',gap:10,background:'var(--hover)',borderRadius:10,padding:'8px 12px',marginBottom:10,fontSize:13}}>Die Datei wurde inzwischen woanders geändert.
+      <button className="btn sm" type="button" onClick=${load}>Neu laden</button><button className="btn sm" type="button" onClick=${()=>save(true)}>Meine Fassung speichern</button></div>`}
+    ${mode==='rich'?html`<div className="gw-viewer" style=${{overflow:'auto',background:'var(--surface)',padding:'28px 32px'}}><div style=${{maxWidth:820,margin:'0 auto'}} ref=${host}></div></div>`
+      :html`<textarea className="gw-viewer" spellCheck=${md} defaultValue=${txt.current} onInput=${e=>changed(e.target.value)} style=${{resize:'none',padding:'18px 20px',font:'13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace',color:'var(--text)',background:'var(--surface)',outline:0,width:'100%'}}></textarea>`}
+  </div>`}
+
 function Datei({r}){
   useStore();const id=r.id;const [f,setF]=useState(null);const [err,setErr]=useState('');const [hint,setHint]=useState(false);
   useEffect(()=>{setF(null);setErr('');setHint(false);if(!id)return;gget('gw_file',{id}).then(setF,e=>setErr(e.message));const t=setTimeout(()=>setHint(true),6000);return()=>clearTimeout(t)},[id]);
@@ -195,11 +234,15 @@ function Datei({r}){
       ${f&&html`<${FIcon} f=${f} s=${22}/><h1 style=${{fontSize:18,margin:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',maxWidth:'50vw'}} title=${f.name}>${f.name}</h1>`}
       ${club&&html`<a className="gw-chip" href=${'#club-'+encodeURIComponent(club.id)}>${short(club.name)}</a>`}
       <div className="r">${parent&&html`<a className="btn g sm" href=${'#dateien-'+encodeURIComponent(parent)}><${I} n="folder" s=${15}/>Ordner</a>`}
-        ${f&&RAWOK(f.mime)&&html`<a className="btn g sm" href=${rawUrl(f)+'&download=1'} download><${I} n="note" s=${15}/>Herunterladen</a>`}
+        ${f&&!kindOf(f.mime)[3]&&!f.folder&&html`<a className="btn g sm" href=${rawUrl(f)+'&download=1'} download><${I} n="note" s=${15}/>Herunterladen</a>`}
         ${f&&html`<a className="btn sm" href=${f.link||embedUrl(f)} target="_blank" rel="noopener"><${I} n="ext" s=${15}/>In Google öffnen</a>`}</div></div>
     <${GBanner} err=${err}/>
+    ${f&&isText(f)&&html`<${TextFile} key=${f.id} f=${f}/>`}
+    ${f&&!isText(f)&&OFFICE.test(f.mime)&&html`<div className="gw-viewer"><iframe key=${f.id} src=${'api.php?a=gw_office&id='+encodeURIComponent(f.id)} title=${f.name}></iframe></div>
+      <div className="xs faint" style=${{marginTop:6}}>Vorschau als PDF (wird beim ersten Öffnen kurz umgewandelt). Bearbeiten: „In Google öffnen“ oder herunterladen.</div>`}
+    ${f&&!isText(f)&&!OFFICE.test(f.mime)&&!RAWOK(f.mime)&&!kindOf(f.mime)[3]&&html`<${FileCard} key=${f.id} f=${f}/>`}
     ${f&&RAWOK(f.mime)&&html`<div className="gw-viewer">${String(f.mime).startsWith('image/')?html`<div style=${{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',overflow:'auto',background:'var(--bg2,#f4f4f5)'}}><img src=${rawUrl(f)} alt=${f.name} style=${{maxWidth:'100%',maxHeight:'100%',objectFit:'contain'}}/></div>`:String(f.mime).startsWith('video/')?html`<video src=${rawUrl(f)} controls style=${{width:'100%',height:'100%',background:'#000'}}></video>`:String(f.mime).startsWith('audio/')?html`<div style=${{padding:40}}><audio src=${rawUrl(f)} controls style=${{width:'100%'}}></audio></div>`:html`<iframe key=${f.id} src=${rawUrl(f)} title=${f.name}></iframe>`}</div>`}
-    ${f&&!RAWOK(f.mime)&&html`<div className="gw-viewer"><iframe key=${f.id} src=${embedUrl(f)} title=${f.name} allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    ${f&&kindOf(f.mime)[3]&&html`<div className="gw-viewer"><iframe key=${f.id} src=${embedUrl(f)} title=${f.name} allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
       ${hint&&html`<div className="xs faint" style=${{marginTop:6}}>Bleibt die Fläche leer oder erscheint eine Google-Anmeldung? Dann ist dieser Browser nicht bei Google angemeldet oder blockiert eingebettete Google-Seiten (z. B. Safari). Mit „In Google öffnen“ geht es immer.</div>`}`}
     ${!f&&!err&&html`<div className="empty">Lädt …</div>`}
   </div>`}

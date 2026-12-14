@@ -314,13 +314,109 @@ function hq_gw_cal_create(array $in): array {
 
 /* ---------------- Schnittstelle (aus api.php) ---------------- */
 
+const HQ_GW_TEXT_EXT = '/\.(md|markdown|mdx|txt|text|csv|tsv|json|jsonl|ya?ml|xml|html?|css|scss|js|mjs|cjs|ts|tsx|jsx|php|py|rb|sh|bash|zsh|ini|conf|cfg|log|env|sql|toml|vtt|srt|tex|bib|gitignore|htaccess)$/i';
+const HQ_GW_OFFICE = [
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'document', 'application/msword' => 'document', 'application/vnd.oasis.opendocument.text' => 'document', 'application/rtf' => 'document', 'text/rtf' => 'document',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'spreadsheet', 'application/vnd.ms-excel' => 'spreadsheet', 'application/vnd.oasis.opendocument.spreadsheet' => 'spreadsheet',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'presentation', 'application/vnd.ms-powerpoint' => 'presentation', 'application/vnd.oasis.opendocument.presentation' => 'presentation',
+];
+
+function hq_gw_meta(string $id, string $fields = 'id,name,mimeType,size,modifiedTime'): array {
+    if (!preg_match('/^[A-Za-z0-9_\-]{10,}$/', $id)) out(['error' => 'Ungültige Datei'], 400);
+    return hq_gapi('GET', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($id) . '?supportsAllDrives=true&fields=' . rawurlencode($fields));
+}
+function hq_gw_is_text(string $mime, string $name): bool {
+    if (isset(HQ_GW_OFFICE[$mime])) return false;
+    if (str_starts_with($mime, 'text/') || preg_match('#^application/(json|xml|javascript|x-javascript|x-yaml|yaml|x-sh|sql|x-httpd-php|toml|ld\+json)$#', $mime)) return true;
+    return (bool)preg_match(HQ_GW_TEXT_EXT, $name) && !str_starts_with($mime, 'application/vnd.google-apps.');
+}
+function hq_gw_media(string $id): array {
+    [$code, $res] = hq_http('GET', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($id) . '?alt=media&supportsAllDrives=true', null, ['Authorization: Bearer ' . hq_g_token()], 120);
+    if ($code >= 400) throw new DomainException('Google hat die Datei nicht geliefert (' . $code . ').');
+    return [$code, $res];
+}
+
+/** Textdatei (Markdown, TXT, CSV, Code …) zum Bearbeiten im HQ laden */
+function hq_gw_text(string $id): array {
+    $f = hq_gw_meta($id);
+    $mime = (string)($f['mimeType'] ?? ''); $name = (string)($f['name'] ?? '');
+    if (!hq_gw_is_text($mime, $name)) out(['error' => 'Keine Textdatei.'], 415);
+    if ((int)($f['size'] ?? 0) > 3 * 1024 * 1024) out(['error' => 'Die Datei ist zu groß für den Editor (über 3 MB) – bitte herunterladen.'], 413);
+    [, $t] = hq_gw_media($id);
+    $bom = str_starts_with($t, "\xEF\xBB\xBF"); if ($bom) $t = substr($t, 3);
+    $enc = 'utf-8';
+    if (!mb_check_encoding($t, 'UTF-8')) { $t = mb_convert_encoding($t, 'UTF-8', 'Windows-1252'); $enc = 'windows-1252'; }
+    return ['id' => $f['id'], 'name' => $name, 'mime' => $mime, 'modified' => $f['modifiedTime'] ?? '', 'content' => $t, 'bom' => $bom, 'enc' => $enc];
+}
+
+/** Textdatei zurück nach Drive schreiben (neue Version derselben Datei); erkennt Änderungen von anderer Seite */
+function hq_gw_text_save(array $in): array {
+    $id = (string)($in['id'] ?? ''); $content = (string)($in['content'] ?? '');
+    if (strlen($content) > 3 * 1024 * 1024) out(['error' => 'Zu groß (über 3 MB).'], 413);
+    $f = hq_gw_meta($id);
+    $mime = (string)($f['mimeType'] ?? ''); $name = (string)($f['name'] ?? '');
+    if (!hq_gw_is_text($mime, $name)) out(['error' => 'Keine Textdatei.'], 415);
+    $base = (string)($in['base'] ?? '');
+    if ($base !== '' && empty($in['force']) && ($f['modifiedTime'] ?? '') !== $base) out(['error' => 'Die Datei wurde inzwischen an anderer Stelle geändert.', 'code' => 'konflikt'], 409);
+    if (($in['enc'] ?? '') === 'windows-1252') { $c = @mb_convert_encoding($content, 'Windows-1252', 'UTF-8'); if (is_string($c) && mb_convert_encoding($c, 'UTF-8', 'Windows-1252') === $content) $content = $c; }
+    if (!empty($in['bom'])) $content = "\xEF\xBB\xBF" . $content;
+    $r = hq_gapi('PATCH', 'https://www.googleapis.com/upload/drive/v3/files/' . rawurlencode($id) . '?uploadType=media&supportsAllDrives=true&fields=id,modifiedTime', $content, ['Content-Type: ' . ($mime !== '' ? $mime : 'text/plain')]);
+    return ['ok' => true, 'modified' => $r['modifiedTime'] ?? ''];
+}
+
+/** Word, Excel, PowerPoint (auch OpenDocument): über eine kurzlebige Google-Kopie in PDF umwandeln, Ergebnis zwischenspeichern */
+function hq_gw_office(string $id): void {
+    $f = hq_gw_meta($id);
+    $mime = (string)($f['mimeType'] ?? '');
+    $kind = HQ_GW_OFFICE[$mime] ?? null;
+    if (!$kind) out(['error' => 'Kein Office-Dokument.'], 415);
+    if ((int)($f['size'] ?? 0) > 50 * 1024 * 1024) out(['error' => 'Zu groß für die Vorschau – bitte herunterladen.'], 413);
+    $dir = hq_data_dir() . '/vorschau'; if (!is_dir($dir)) @mkdir($dir, 0700, true);
+    $cache = $dir . '/' . sha1($id . '|' . ($f['modifiedTime'] ?? '')) . '.pdf';
+    if (!is_file($cache)) {
+        $tmp = hq_gapi('POST', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($id) . '/copy?supportsAllDrives=true&fields=id', ['name' => 'HQ-Vorschau (wird sofort gelöscht) ' . ($f['name'] ?? ''), 'mimeType' => 'application/vnd.google-apps.' . $kind]);
+        $tid = (string)($tmp['id'] ?? '');
+        try {
+            [$code, $pdf] = hq_http('GET', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($tid) . '/export?mimeType=application%2Fpdf', null, ['Authorization: Bearer ' . hq_g_token()], 120);
+            if ($code >= 400 || !str_starts_with($pdf, '%PDF')) throw new DomainException('Google konnte die Datei nicht umwandeln (' . $code . ').');
+        } finally {
+            // nur die eben angelegte Vorschau-Kopie entfernen – das Original bleibt unberührt
+            if ($tid !== '') { try { hq_gapi('DELETE', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($tid) . '?supportsAllDrives=true'); } catch (Throwable $e) { try { hq_gapi('PATCH', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($tid) . '?supportsAllDrives=true', ['trashed' => true]); } catch (Throwable $e2) { error_log('F18 HQ Vorschau-Kopie nicht entfernt: ' . $tid); } } }
+        }
+        file_put_contents($cache, $pdf);
+        foreach (glob($dir . '/*.pdf') ?: [] as $old) if (filemtime($old) < time() - 14 * 86400) @unlink($old);
+    }
+    header('Content-Type: application/pdf');
+    header('Content-Length: ' . filesize($cache));
+    header('Content-Disposition: inline; filename="Vorschau.pdf"');
+    header('Cache-Control: private, max-age=300');
+    readfile($cache);
+    exit;
+}
+
+/** Vorschaubild, das Google für fast jede Datei erzeugt (PSD, AI, ZIP-Inhalte nicht, aber viele Bild- und Layoutformate) */
+function hq_gw_thumb(string $id): void {
+    $f = hq_gw_meta($id, 'id,thumbnailLink,hasThumbnail');
+    $u = (string)($f['thumbnailLink'] ?? '');
+    if ($u === '' || !preg_match('#^https://[a-z0-9.\-]+\.(googleusercontent|google)\.com/#', $u)) out(['error' => 'Kein Vorschaubild'], 404);
+    $u = preg_replace('/=s\d+$/', '=s1600', $u);
+    $ch = curl_init(hq_g_url($u));
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_TIMEOUT => 40, CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . hq_g_token()]]);
+    $img = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $ct = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE); curl_close($ch);
+    if (!is_string($img) || $code >= 400 || !preg_match('#^image/(png|jpeg|gif|webp)#', $ct)) out(['error' => 'Kein Vorschaubild'], 404);
+    header('Content-Type: ' . explode(';', $ct)[0]);
+    header('Cache-Control: private, max-age=600');
+    echo $img; exit;
+}
+
 /** Datei-Inhalt über das verbundene Konto ausliefern (PDF, Bilder, Video, Audio) – unabhängig von der Google-Anmeldung im Browser */
 function hq_gw_raw(string $id, bool $download): void {
     if (!preg_match('/^[A-Za-z0-9_\-]{10,}$/', $id)) out(['error' => 'Ungültige Datei'], 400);
     $f = hq_gapi('GET', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($id) . '?supportsAllDrives=true&fields=id,name,mimeType,size');
     $mime = (string)($f['mimeType'] ?? '');
-    if (!preg_match('#^(application/pdf|image/(png|jpeg|gif|webp|heic|avif)|video/(mp4|quicktime|webm)|audio/(mpeg|mp4|wav|x-wav|aac))$#', $mime)) out(['error' => 'Diese Datei kann nur in Google geöffnet werden.'], 415);
-    if ((int)($f['size'] ?? 0) > 200 * 1024 * 1024) out(['error' => 'Datei zu groß für die Vorschau – bitte in Google öffnen.'], 413);
+    if (str_starts_with($mime, 'application/vnd.google-apps.')) out(['error' => 'Google-Dateien bitte in Google öffnen.'], 415);
+    if (!$download && !preg_match('#^(application/pdf|image/(png|jpeg|gif|webp|heic|avif|svg\+xml|bmp)|video/(mp4|quicktime|webm)|audio/(mpeg|mp4|wav|x-wav|aac|ogg))$#', $mime)) out(['error' => 'Für diese Datei gibt es keine direkte Ansicht.'], 415);
+    if (!$download && (int)($f['size'] ?? 0) > 300 * 1024 * 1024) out(['error' => 'Datei zu groß für die Vorschau – bitte herunterladen.'], 413);
     $name = preg_replace('/[\r\n"\\\\]+/', '_', (string)($f['name'] ?? 'Datei')) ?: 'Datei';
     $ch = curl_init(hq_g_url('https://www.googleapis.com/drive/v3/files/' . rawurlencode($id) . '?alt=media&supportsAllDrives=true'));
     $started = false;
@@ -329,10 +425,11 @@ function hq_gw_raw(string $id, bool $download): void {
             if (!$started) {
                 if ((int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE) >= 400) return 0;
                 $started = true;
-                header('Content-Type: ' . $mime);
+                header('Content-Type: ' . ($mime !== '' ? $mime : 'application/octet-stream'));
                 if (!empty($f['size'])) header('Content-Length: ' . (int)$f['size']);
                 header('Content-Disposition: ' . ($download ? 'attachment' : 'inline') . "; filename=\"" . $name . "\"; filename*=UTF-8''" . rawurlencode((string)($f['name'] ?? 'Datei')));
                 header('X-Content-Type-Options: nosniff');
+                if ($mime === 'image/svg+xml' || $download) header("Content-Security-Policy: sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'");
                 header('Cache-Control: private, max-age=300');
             }
             echo $chunk; flush();
@@ -358,6 +455,10 @@ function hq_gw_api(string $a, string $user): void {
             case 'gw_status': out(['missing' => $miss, 'email' => hq_secret_get('g_email') ?? '', 'root' => hq_secret_get('g_root') ?? '']);
             case 'gw_files': out(hq_gw_files($in));
             case 'gw_file': out(hq_gw_file((string)($in['id'] ?? '')));
+            case 'gw_text': out(hq_gw_text((string)($in['id'] ?? '')));
+            case 'gw_text_save': if ($post) out(hq_gw_text_save($in)); break;
+            case 'gw_office': hq_gw_office((string)($in['id'] ?? ''));
+            case 'gw_thumb': hq_gw_thumb((string)($in['id'] ?? ''));
             case 'gw_raw': hq_gw_raw((string)($in['id'] ?? ''), !empty($in['download']));
             case 'gw_create': if ($post) out(hq_gw_create($in)); break;
             case 'gw_upload': if ($post) out(hq_gw_upload_start($in)); break;

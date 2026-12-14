@@ -311,6 +311,45 @@ const prevPal=window.HQX_PAL;window.HQX_PAL=(add,ql)=>{prevPal&&prevPal(add,ql);
   if(!ql||'neues doc notiz anlegen'.includes(ql))add('Anlegen','Neues Doc','',()=>openTpl({}),'doc');
   if(ql)docsAll().filter(d=>(docTitle(d)+' '+(d.text||'')).toLowerCase().includes(ql)).sort((a,b)=>(b.geaendert||'').localeCompare(a.geaendert||'')).slice(0,6).forEach(d=>add('Docs',docTitle(d),ago(d.geaendert),()=>go('#doc-'+d.id),'doc'))};
 window.HQX_newDoc=(ctx)=>openTpl(ctx||{});
+/* ---------- Markdown-Dateien aus Drive im selben Editor ---------- */
+function mdToHtml(md){
+  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const inl=t=>{const codes=[];t=t.replace(/`([^`\n]+)`/g,(_,c)=>{codes.push(c);return '\u0000'+(codes.length-1)+'\u0000'});t=esc(t);
+    t=t.replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g,(_,a,u)=>/^https:\/\//.test(u)?'<a href="'+u+'">'+(a||'Bild')+'</a>':a);
+    t=t.replace(/\[([^\]]+)\]\(((?:https?:|mailto:)[^)\s]+)\)/g,'<a href="$2">$1</a>');
+    t=t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/__([^_]+)__/g,'<strong>$1</strong>');
+    t=t.replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g,'$1<em>$2</em>').replace(/(^|[^\w])_([^_\s][^_]*?)_(?=[^\w]|$)/g,'$1<em>$2</em>');
+    t=t.replace(/~~([^~]+)~~/g,'<s>$1</s>');
+    return t.replace(/\u0000(\d+)\u0000/g,(_,i)=>'<code>'+esc(codes[i])+'</code>')};
+  const L=String(md||'').replace(/\r\n?/g,'\n').split('\n');const out=[];let i=0;
+  const isList=l=>/^\s*([-*+]|\d+[.)])\s+/.test(l);
+  const isStart=l=>/^\s*(```|~~~|#{1,6}\s|>|\|)/.test(l)||isList(l)||/^\s*(\*\s*\*\s*\*|-\s*-\s*-|_\s*_\s*_)[\s*_-]*$/.test(l);
+  while(i<L.length){const l=L[i];
+    if(!l.trim()){i++;continue}
+    let m;
+    if((m=l.match(/^\s*(```|~~~)/))){const f=m[1];const buf=[];i++;while(i<L.length&&!L[i].trim().startsWith(f)){buf.push(L[i]);i++}i++;out.push('<pre><code>'+esc(buf.join('\n'))+'</code></pre>');continue}
+    if((m=l.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))){const n=Math.min(3,m[1].length);out.push('<h'+n+'>'+inl(m[2])+'</h'+n+'>');i++;continue}
+    if(/^\s*(\*\s*\*\s*\*|-\s*-\s*-|_\s*_\s*_)[\s*_-]*$/.test(l)){out.push('<hr>');i++;continue}
+    if(/^\s*>/.test(l)){const buf=[];while(i<L.length&&/^\s*>/.test(L[i])){buf.push(L[i].replace(/^\s*>\s?/,''));i++}out.push('<blockquote>'+mdToHtml(buf.join('\n'))+'</blockquote>');continue}
+    if(/^\s*\|/.test(l)&&i+1<L.length&&/^\s*\|?\s*:?-{2,}/.test(L[i+1])){const cells=r=>r.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+      const head=cells(l);i+=2;const rows=[];while(i<L.length&&/^\s*\|/.test(L[i])){rows.push(cells(L[i]));i++}
+      out.push('<table><tr>'+head.map(c=>'<th><p>'+inl(c)+'</p></th>').join('')+'</tr>'+rows.map(r=>'<tr>'+head.map((_,k)=>'<td><p>'+inl(r[k]||'')+'</p></td>').join('')+'</tr>').join('')+'</table>');continue}
+    if(isList(l)){const buf=[];while(i<L.length&&(isList(L[i])||(L[i].trim()&&/^\s{2,}/.test(L[i]))||(!L[i].trim()&&i+1<L.length&&(/^\s{2,}\S/.test(L[i+1])||isList(L[i+1]))))){buf.push(L[i]);i++}
+      out.push(listHtml(buf,inl));continue}
+    const buf=[];while(i<L.length&&L[i].trim()&&!(buf.length&&isStart(L[i]))){buf.push(L[i]);i++}
+    out.push('<p>'+buf.map((x,k)=>inl(x.trim())+(k<buf.length-1?(/\s{2,}$/.test(x)?'<br>':' '):'')).join('')+'</p>')}
+  return out.join('')}
+function listHtml(lines,inl){const ind=l=>l.match(/^\s*/)[0].replace(/\t/g,'    ').length;
+  const first=lines.find(l=>l.trim());const base=ind(first);const ord=/^\s*\d+[.)]\s/.test(first);
+  const items=[];lines.forEach(l=>{if(l.trim()&&ind(l)<=base+1&&/^\s*([-*+]|\d+[.)])\s+/.test(l))items.push({head:l.replace(/^\s*([-*+]|\d+[.)])\s+/,''),rest:[]});else if(items.length)items[items.length-1].rest.push(l)});
+  const task=items.length&&items.every(it=>/^\[[ xX]\]\s/.test(it.head));
+  const body=items.map(it=>{let h=it.head,chk=false;if(task){chk=/^\[[xX]\]/.test(h);h=h.replace(/^\[[ xX]\]\s/,'')}
+    const sub=it.rest.length?mdToHtml(it.rest.map(x=>x.replace(new RegExp('^\\s{0,'+(base+4)+'}'),'')).join('\n')):'';
+    return task?'<li data-type="taskItem" data-checked="'+chk+'"><p>'+inl(h)+'</p>'+sub+'</li>':'<li><p>'+inl(h)+'</p>'+sub+'</li>'}).join('');
+  return task?'<ul data-type="taskList">'+body+'</ul>':ord?'<ol>'+body+'</ol>':'<ul>'+body+'</ul>'}
+window.HQX_mdToHtml=mdToHtml;window.HQX_toMd=toMd;
+window.HQX_mdEditor=async(el,md,onChange)=>{const T=await loadEditor();
+  return buildEditor(T,el,{content:mdToHtml(md),docId:null,onUpdate:ed=>onChange(toMd(ed.getJSON())),onClickMention:()=>{}})};
 window.HQX_createDoc=(ctx,v)=>newDoc(ctx||{},v||"leer");
 window.HQX_docTitle=id=>docTitle(S.docs&&S.docs.get(id));
 window.HQX_LAYER=(window.HQX_LAYER||[]).concat([TplModal,VersModal]);
