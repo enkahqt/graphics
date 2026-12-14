@@ -189,6 +189,16 @@ function Dateien({r}){
       <div className="gw-bar" style=${{borderTop:'1px solid var(--border2)',borderBottom:0}}><span className="xs faint">Dateien in die Liste ziehen zum Hochladen. Google-Dateien öffnen sich direkt hier im HQ.</span></div>
     </div></div>`}
 
+/* Google-Fenster der Mac-App: Browser-Kennung und Anpassungen kommen von hier, damit sich Darstellungsfehler ohne neue App-Version beheben lassen.
+   DIAG misst nach dem Laden, wie das Dokument gezeichnet wird, und schickt das Ergebnis ins Server-Log (keine Inhalte, nur Maße und Stile). */
+const GWIN_DIAG=`(function(){if(window.top!==window)return;function run(tag){try{var r={tag:tag,ua:navigator.userAgent,dpr:window.devicePixelRatio,vv:window.visualViewport&&visualViewport.scale,iw:innerWidth,ow:outerWidth,zoom:getComputedStyle(document.documentElement).zoom,
+canvas:[].slice.call(document.querySelectorAll('canvas')).slice(0,6).map(function(c){var s=getComputedStyle(c);return {cls:String(c.className).slice(0,60),w:c.width,h:c.height,cw:c.clientWidth,ch:c.clientHeight,f:s.filter,t:s.transform,ir:s.imageRendering}}),
+blur:[],scaled:[],img:[].slice.call(document.querySelectorAll('.kix-page img,.kix-canvas-tile-content img')).slice(0,4).map(function(i){return {src:String(i.src).slice(0,60),nw:i.naturalWidth,cw:i.clientWidth}})};
+var all=document.querySelectorAll('body *');for(var i=0;i<all.length&&i<20000;i++){var e=all[i],s=getComputedStyle(e);if(s.filter&&s.filter!=='none'&&r.blur.length<8)r.blur.push({n:e.tagName+'.'+String(e.className).slice(0,50),f:s.filter});if((s.backdropFilter&&s.backdropFilter!=='none')&&r.blur.length<8)r.blur.push({n:e.tagName+'.'+String(e.className).slice(0,50),bf:s.backdropFilter});
+if(s.transform&&/matrix\\((0\\.|[2-9])/.test(s.transform)&&r.scaled.length<8&&e.querySelector&&e.querySelector('canvas'))r.scaled.push({n:e.tagName+'.'+String(e.className).slice(0,50),t:s.transform})}
+var old=document.title;document.title='F18DIAG:'+JSON.stringify(r);setTimeout(function(){document.title=old},300)}catch(err){document.title='F18DIAG:'+JSON.stringify({tag:tag,err:String(err)})}}
+setTimeout(function(){run('8s')},8000);setTimeout(function(){run('25s')},25000)})();`;
+const GWIN={ua:'safari',script:GWIN_DIAG};
 function GoogleFile({f}){const LSK='f18hq-gview';const desk=!!window.__TAURI_INTERNALS__;let init='pdf';try{init=desk?'pdf':(localStorage.getItem(LSK)||'pdf')}catch(e){}
   const [m,setM]=useState(init);const [rev,setRev]=useState(0);const [hint,setHint]=useState(false);
   const pick=k=>{setM(k);try{localStorage.setItem(LSK,k)}catch(e){}};
@@ -197,7 +207,7 @@ function GoogleFile({f}){const LSK='f18hq-gview';const desk=!!window.__TAURI_INT
   const what=kindOf(f.mime)[1];
   return html`<div style=${{display:'flex',flexDirection:'column',flex:1,minHeight:0}}>
     <div style=${{display:'flex',alignItems:'center',gap:10,marginBottom:8,flexWrap:'wrap'}}>
-      ${desk?html`<button className="btn p sm" type="button" onClick=${()=>window.open(f.link||embedUrl(f),'_blank')}><${I} n="ext" s=${15}/>Bearbeiten im Browser</button><span className="xs muted">danach hier „Aktualisieren“</span><button className="btn g sm" type="button" onClick=${()=>setRev(rev+1)}>Aktualisieren</button>`:html`<div className="seg">${[['pdf','Ansicht'],['edit','Google-Editor']].map(([k,l])=>html`<button key=${k} type="button" className=${m===k?'on':''} onClick=${()=>pick(k)}>${l}</button>`)}</div>
+      ${desk?html`<button className="btn p sm" type="button" onClick=${()=>window.HQX_openGoogle?window.HQX_openGoogle(embedUrl(f),f.name,GWIN):window.open(f.link||embedUrl(f),'_blank')}><${I} n="ext" s=${15}/>Bearbeiten</button><button className="btn g sm" type="button" onClick=${()=>window.open(f.link||embedUrl(f),'_blank')}>Im Browser</button><span className="xs muted">beim Schließen des Fensters wird die Ansicht aktualisiert</span><button className="btn g sm" type="button" onClick=${()=>setRev(rev+1)}>Aktualisieren</button>`:html`<div className="seg">${[['pdf','Ansicht'],['edit','Google-Editor']].map(([k,l])=>html`<button key=${k} type="button" className=${m===k?'on':''} onClick=${()=>pick(k)}>${l}</button>`)}</div>
       ${m==='pdf'?html`<span className="xs muted">${what} als Ansicht · zum Bearbeiten „In Google öffnen“</span><button className="btn g sm" type="button" onClick=${()=>setRev(rev+1)}>Aktualisieren</button>`
         :html`<span className="xs muted">Bearbeiten direkt hier – klappt nur, wenn dieser Browser Google-Einbettungen erlaubt</span>`}`}</div>
     <div className="gw-viewer">${m==='pdf'?html`<iframe key=${'p'+rev} src=${'api.php?a=gw_export&id='+encodeURIComponent(f.id)+'&r='+rev} title=${f.name}></iframe>`

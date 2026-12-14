@@ -110,7 +110,7 @@ fn is_google(u: &url::Url) -> bool {
 /// Dort ist Google die Hauptseite statt einer Einbettung – so greift die Google-Anmeldung (einmal im Fenster anmelden, bleibt gespeichert).
 /// Dieselbe Datei holt ihr vorhandenes Fenster nach vorn. Schließen meldet dem HQ, die Ansicht neu zu laden.
 #[tauri::command]
-fn open_google(app: AppHandle, url: String, title: Option<String>) -> Result<(), String> {
+fn open_google(app: AppHandle, url: String, title: Option<String>, ua: Option<String>, script: Option<String>) -> Result<(), String> {
     let u = url::Url::parse(&url).map_err(|e| e.to_string())?;
     if !is_google(&u) {
         return Err("Nur Google-Dateien".into());
@@ -126,11 +126,31 @@ fn open_google(app: AppHandle, url: String, title: Option<String>) -> Result<(),
     let ext = app.clone();
     let nav = app.clone();
     let name: String = title.unwrap_or_else(|| "Google".into()).chars().take(120).collect();
-    WebviewWindowBuilder::new(&app, label, WebviewUrl::External(u))
-        .title(name)
+    let diag = app.clone();
+    let mut b = WebviewWindowBuilder::new(&app, label, WebviewUrl::External(u))
+        .title(name.clone())
         .inner_size(1280.0, 900.0)
-        .min_inner_size(700.0, 500.0)
-        .user_agent(SAFARI_UA)
+        .min_inner_size(700.0, 500.0);
+    // Browser-Kennung umschaltbar vom HQ aus: "safari" (Standard), "webkit" (Kennung des Systems) oder eine eigene Kennung
+    b = match ua.as_deref() {
+        None | Some("") | Some("safari") => b.user_agent(SAFARI_UA),
+        Some("webkit") => b,
+        Some(x) if x.len() < 400 && x.starts_with("Mozilla/5.0") => b.user_agent(x),
+        _ => b.user_agent(SAFARI_UA),
+    };
+    // Anpassungen und Messung, die das HQ mitgibt (nur von der HQ-Seite aufrufbar)
+    if let Some(js) = script.filter(|j| !j.is_empty() && j.len() < 60_000) {
+        b = b.initialization_script(&js);
+    }
+    b.on_document_title_changed(move |w, t| {
+            // Messwerte kommen als Fenstertitel „F18DIAG:…“ und gehen ans HQ weiter
+            if let Some(data) = t.strip_prefix("F18DIAG:") {
+                if let Some(m) = main_window(&diag) {
+                    let _ = m.eval(&format!("window.HQX_desktop&&window.HQX_desktop('diag',{:?})", data.chars().take(20_000).collect::<String>()));
+                }
+                let _ = w.set_title(&name);
+            }
+        })
         .on_download(on_download)
         .on_navigation(move |u| {
             if u.scheme() == "mailto" || u.scheme() == "tel" {

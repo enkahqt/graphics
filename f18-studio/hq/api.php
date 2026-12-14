@@ -28,6 +28,12 @@ session_write_close();
 try {
     hq_gw_api($a, $user); // Google-Arbeitsplatz: Dateien, Posteingang, Kalender (gw_…)
     hq_docs_api($a, $user); // Docs: Versionen und PDF (doc_…)
+    if ($a === 'desk_diag' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        // Messwerte aus dem Google-Fenster der Mac-App (Darstellungsprobleme); landen nur im Server-Log
+        $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        error_log('F18 DIAG ' . substr(preg_replace('/[\r\n]+/', ' ', (string)($in['data'] ?? '')), 0, 20000));
+        out(['ok' => true]);
+    }
     if ($a === 'pull') {
         try { if (hq_daily_backup()) hq_drive_mirror(); } catch (Throwable $e) { error_log('F18 HQ Sicherung: ' . $e->getMessage()); }
         $since = max(0, (int)($_GET['since'] ?? 0));
